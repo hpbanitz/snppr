@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>snppr: Screenshots im Browser</title>
-<meta name="description" content="Browsererweiterung für Chrome, Brave und Firefox: Screenshots von ganzen Webseiten, Bereichen und Seitenelementen sowie Videoaufnahmen.">
-<meta property="og:title" content="snppr"><meta property="og:description" content="Browsererweiterung für Chrome, Brave und Firefox: Screenshots von ganzen Webseiten, Bereichen und Seitenelementen sowie Videoaufnahmen."><meta property="og:type" content="website"><meta property="og:url" content="https://snppr.de/"><meta property="og:image" content="https://snppr.de/bilder/vorschau.png">
+<meta name="description" content="Browsererweiterung für Chrome, Brave und Firefox: Screenshots von ganzen Webseiten, Bereichen und Seitenelementen sowie Videoaufnahmen. Dazu eine App für Windows 10 und 11.">
+<meta property="og:title" content="snppr"><meta property="og:description" content="Browsererweiterung für Chrome, Brave und Firefox: Screenshots von ganzen Webseiten, Bereichen und Seitenelementen sowie Videoaufnahmen. Dazu eine App für Windows 10 und 11."><meta property="og:type" content="website"><meta property="og:url" content="https://snppr.de/"><meta property="og:image" content="https://snppr.de/bilder/vorschau.png">
 <link rel="icon" href="bilder/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="bilder/icon-192.png">
-<link rel="stylesheet" href="stil.css?v=8c9c8972">
+<link rel="stylesheet" href="stil.css?v=5bc14218">
 </head>
 <body>
 <header class="leiste dunkel"><nav aria-label="Hauptmenü"><a class="marke" href="index.html" aria-label="snppr, zur Startseite"><svg viewBox="48 56 434 354" aria-hidden="true"><path fill="#fff3dc" fill-rule="evenodd" d="M52 200C52 176 80 165 97 182L138 218C147 198 161 180 179 164C189 140 186 116 172 96C160 78 172 58 194 60C246 65 292 90 318 129C355 134 387 150 412 176C420 185 419 197 411 205L342 270L404 326C413 334 414 346 406 355C376 388 336 406 290 406C222 406 164 376 137 324L97 360C80 377 52 366 52 342ZM288 172a30 30 0 1 0 .1 0Z"/><rect x="404" y="232" width="74" height="74" rx="16" fill="#ffb52e"/></svg><span>snppr</span></a><a href="#arten">Funktionen</a><a href="#klartext">Grenzen</a><a href="#holen">Installieren</a></nav></header>
@@ -17,7 +17,7 @@
 <h1>Schnapp dir die ganze Webseite.</h1>
 <p>snppr macht Screenshots im Browser: von der ganzen Seite, einem Bereich oder genau einem Element. Videos nimmt es auch auf.</p>
 <a class="knopf" href="#holen">snppr holen</a>
-<small>Kostenlos für Chrome, Brave und Firefox. Ohne Konto.</small>
+<small>Kostenlos für Chrome, Brave und Firefox. Ohne Konto.<br>Neu: <a href="#windows">die App für Windows</a></small>
 </div><svg class="szene" viewBox="0 0 800 640" role="img" aria-label="Der snppr-Fisch beißt ein Stück aus einer Webseite heraus">
 <path fill="#096f76" d="M-1600 440C-1300 400 -1000 520 -700 480S-200 520 0 470C120 430 220 500 360 470S640 420 800 465V660H-1600Z"/>
 <path fill="#075a61" d="M-1600 560C-1300 520 -1000 590 -700 560S-160 584 0 548C140 516 250 580 410 552S660 520 800 548V660H-1600Z"/>
@@ -74,10 +74,10 @@
 <section class="band klar" id="klartext"><div class="innen">
 <div><h2>Deine Bilder bleiben bei dir</h2><ul>
 <li>snppr überträgt keine Aufnahmen und hat keinen Server.</li>
-<li>Die letzten 10 Screenshots liegen nur in deinem Browser, bis du sie selbst speicherst oder kopierst.</li>
-<li>Zugriff auf eine Seite bekommt snppr erst, wenn du es dort aufrufst.</li>
+<li>Deine letzten Aufnahmen liegen nur auf deinem Rechner, bis du sie selbst weitergibst.</li>
+<li>Zugriff auf eine Seite bekommt die Erweiterung erst, wenn du es dort aufrufst.</li>
 <li>Der Code ist auf <a href="https://github.com/hpbanitz/snppr" target="_blank" rel="noopener">GitHub</a> einsehbar.</li></ul></div>
-<div class="nicht"><h2>Das kann snppr nicht</h2><ul>
+<div class="nicht"><h2>Das kann die Erweiterung nicht</h2><ul>
 <li>Aufnahmen nachträglich zuschneiden oder Videos schneiden.</li>
 <li>Inhalte aufnehmen, die man nur durch seitliches Scrollen erreicht.</li>
 <li>Interne Browserseiten, den Web Store oder die PDF-Ansicht aufnehmen.</li>
@@ -85,7 +85,7 @@
 </div></section>
 <section class="band holen" id="holen"><div class="innen">
 <h2>snppr installieren</h2>
-<p>snppr gibt es noch nicht in den Stores der Browser. Du lädst eine ZIP-Datei von GitHub und fügst sie selbst hinzu. Neue Versionen installieren sich deshalb nicht von allein.</p>
+<p>Die Erweiterung gibt es noch nicht in den Stores der Browser. Du lädst eine ZIP-Datei von GitHub und fügst sie selbst hinzu. Neue Versionen installieren sich deshalb nicht von allein.</p>
 <a class="knopf" href="https://github.com/hpbanitz/snppr/releases/latest" target="_blank" rel="noopener">Zum Download auf GitHub</a>
 <div class="wege">
 <div class="weg"><h3>Chrome und Brave</h3><ol>
@@ -100,7 +100,16 @@
 <li>Unter „Assets“ die Datei laden, die auf <code>firefox.zip</code> endet. Nicht entpacken.</li>
 <li><code>about:debugging#/<wbr>runtime/<wbr>this-firefox</code> in die Adresszeile eingeben.</li>
 <li>„Temporäres Add-on laden“ anklicken und die ZIP-Datei wählen.</li></ol></div>
-</div><p class="apps"><b>Apps für den Rechner:</b> Eine Version für Windows ist in Arbeit, eine für den Mac soll folgen.</p></div></section>
+<div class="weg win" id="windows"><div><h3>App für Windows 10 und 11</h3>
+<p>Nimmt in jedem Programm auf, nicht nur im Browser: Bereiche, Fenster, lange Inhalte und Videos. Zusätzlich kannst du Bilder zuschneiden und Schritte nummerieren.</p>
+<p>Das ist eine frühe Fassung. Sie ist nicht signiert, deshalb warnt Windows beim ersten Start. Mit eingeschaltetem „Smart App Control“ in Windows 11 startet sie gar nicht.</p>
+<a class="knopf" href="https://github.com/hpbanitz/snppr/releases?q=windows" target="_blank" rel="noopener">Windows-App auf GitHub</a></div><ol>
+<li>Unter „Assets“ die Datei laden, die auf <code>windows.zip</code> endet.</li>
+<li>In einen Ordner entpacken, der dort bleiben kann.</li>
+<li><code>snppr.exe</code> doppelklicken. Eine Installation ist nicht nötig.</li>
+<li>Bei der Warnung von Windows auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.</li>
+<li>snppr läuft danach als Fisch neben der Uhr weiter.</li></ol></div>
+</div><p class="apps">Eine App für den Mac soll folgen.</p></div></section>
 </main>
 <footer class="band dunkel"><div class="innen"><span>snppr</span><a href="https://github.com/hpbanitz/snppr" target="_blank" rel="noopener">GitHub</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>
 <script>
