@@ -95,7 +95,7 @@ namespace Snppr
                 b.Leave += (s, e) => { if (!IsDisposed) app.RegisterKeys(); };
                 b.Refused += t => msg.Text = t;
                 b.Chosen += k => Choose(info, k);
-                Controls.Add(b); y += S(32);
+                Controls.Add(b); y += S(29);
             }
             msg = Lab(text != "" ? text : app.Keys.Conflicts.Count > 0 ? "Rote Kürzel sind von Windows oder einem anderen Programm belegt." : "", p, y, w - 2 * p, S(36), 12, false, Theme.Red); y += S(38);
 

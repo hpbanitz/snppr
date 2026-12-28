@@ -1,6 +1,6 @@
 # snppr für Windows – Projektstand
 
-Stand: 28.12.2026, Version 1.1.0
+Stand: 28.12.2026, Version 1.2.0
 
 Eigenständiges Programm für Windows 10 und 11, unabhängig von der Browsererweiterung. Maßstab ist Screenpresso, das Hans-Peter bisher nutzt; Auslöser war, dass dort bei Videos der Anfang fehlt.
 
@@ -22,6 +22,7 @@ C# mit .NET Framework 4.7.2 und Windows Forms, keine Fremdbibliotheken, eine ein
 | `Notes.cs` | Pfeil, Rahmen, Text usw.: Zeichnen, Speichern, vorgefertigte Varianten |
 | `Canvas.cs` | Bildfläche: auswählen, verschieben, ändern, rückgängig |
 | `Preview.cs` | Vorschaufenster mit Werkzeug- und Optionsleiste |
+| `Ocr.cs` | „Text kopieren“: Texterkennung von Windows, Ergebnisfenster |
 | `Pdf.cs` | JPG- und PDF-Ausgabe |
 | `Forms.cs`, `Theme.cs` | Hauptfenster, Einstellungen, Aussehen |
 
@@ -38,12 +39,15 @@ Bauen: `dotnet build windows/quelle/snppr.csproj -c Release -o bau` (auch unter 
 - **Objekte werden nie verändert, sondern ersetzt.** Dadurch ist Rückgängig eine Liste alter Stände.
 - **Original bleibt neben dem fertigen Bild.** Nur so sind Pfeile und Texte später änderbar. Folge: Geschwärztes ist auf dem eigenen Rechner noch vorhanden, in weitergegebenen Bildern nicht.
 - **Ziehen gibt Dateien weiter, immer als Kopie.** So nehmen Ordner, Chats und Webformulare sie an, und die Aufnahme bleibt in der Liste.
+- **Texterkennung von Windows statt Tesseract.** Microsoft unterstützt sie offiziell nur für Programme mit Paketidentität; auf Server 2022 und 2025 läuft sie auch aus der einfachen EXE. Vorteil: nichts wird mitgeliefert, nichts verlässt den Rechner. Fehlt sie, sagt snppr, wie man sie installiert. Geschwärztes wird vor dem Lesen geschwärzt.
+- **Ordner im ZIP heißt wie das Archiv** (Wunsch von Hans-Peter). Eine neue Fassung aus einem anderen Ordner bietet an, die laufende alte zu beenden, und stellt den Autostart um. Einstellungen und Aufnahmen liegen im Benutzerprofil und bleiben.
 - **Keine Signatur.** Azure Artifact Signing gibt es für Privatpersonen nur in USA und Kanada (Microsoft, Stand 12/2026). Der kostenlose Weg ohne Warnung ist der Microsoft Store.
 
 ## Getestet und nicht getestet
 
 - **Auf echtem Windows bei GitHub geprüft** (Server 2022 und 2025, gleiche Basis wie Windows 10 und 11, mit echten Tasten- und Mausereignissen, 100 % und 150 % Skalierung): Start, Auswahl von Bereich, Fenster und Element, Pfeiltasten, Zeichenwerkzeuge, Zuschneiden, Zwischenablage, PNG speichern, PDF und JPG schreiben, lange Aufnahme in Edge (feste Kopf- und Fußzeile, 900 px leere Fläche, 150 Zeilen) und Notepad, Video samt Pause, Einstellungen, Bild mit 60.000 Zeilen.
 - **Neu in 1.1.0 geprüft:** Objekte umfärben, verschieben, vergrößern, Text neu schreiben, rückgängig und wiederholen, Varianten, automatisches Sichern, Wiederöffnen mit änderbaren Objekten, Ziehen aus der Liste (eine und zwei Aufnahmen) und aus dem Editor in ein fremdes Fenster, in ein Dateifeld und auf eine Ablagefläche in Edge. WhatsApp selbst ist nicht geprüft.
+- **Neu in 1.2.0 geprüft:** Text kopieren per Kürzel (Umlaute, ß, Datum, Beträge), hohes Bild mit 300 Zeilen, Ablösen einer laufenden Fassung, Autostart zeigt auf den neuen Ordner.
 - **Videoanfang gemessen:** Ein Testfenster zeigte die Uhrzeit als Bildmuster. Das erste Bild der Datei lag 0 bis 50 ms nach dem Startbefehl, das letzte am Stoppbefehl.
 - **Ton nur mit künstlicher Quelle geprüft**, weil die Testrechner keine Soundkarte haben. Echter Systemton und echtes Mikrofon: nicht geprüft.
 - **Nicht geprüft:** Windows 10 und 11 als Heimversion, deutsche Tastatur, mehrere Bildschirme, HDR, 4K-Video, Windows 7 und 8, Umstellen der Kürzel von Hand, Autostart.

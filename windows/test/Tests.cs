@@ -97,7 +97,7 @@ namespace SnpprTests
             Application.EnableVisualStyles();
             Console.WriteLine("Bildschirm " + SystemInformation.VirtualScreen);
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
-            foreach (var step in new Dictionary<string, Action> { { "schrift", Fonts }, { "video", Videos }, { "app", AppTests }, { "groß", Big } })
+            foreach (var step in new Dictionary<string, Action> { { "schrift", Fonts }, { "schatten", Popups }, { "video", Videos }, { "app", AppTests }, { "groß", Big } })
             {
                 if (only != "" && only != step.Key && only != "dpi150") continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
@@ -266,6 +266,37 @@ namespace SnpprTests
                 if (pv != IntPtr.Zero) { Native.SetForegroundWindow(pv); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(1600); var after = File.Exists(Path.ChangeExtension(edited, ".notizen")) ? File.ReadAllLines(Path.ChangeExtension(edited, ".notizen")) : new string[0]; Check(before.Length > 5 && after.Length == before.Length && after[0] != before[0], "Zuschnitt nach dem Wiederöffnen rückgängig: " + before[0] + " zu " + after.FirstOrDefault()); CloseWin("snppr – Aufnahme"); }
             }
             CloseWin("Letzte Aufnahmen"); clock.Invoke((Action)(() => clock.Show()));
+        }
+        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Native.RECT r);
+        static void Tree(AutomationElement e, int depth)
+        {
+            if (depth > 7) return; int n = 0;
+            foreach (AutomationElement c in e.FindAll(TreeScope.Children, Condition.TrueCondition)) { if (++n > 4) break; Console.WriteLine("SCHATTEN " + new string(' ', depth * 2) + c.Current.ControlType.ProgrammaticName + " '" + c.Current.Name + "' " + c.Current.ClassName + " " + c.Current.BoundingRectangle); Tree(c, depth + 1); }
+        }
+        static void Popups()
+        {
+            foreach (var exe0 in new[] { @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\Program Files\Google\Chrome\Application\chrome.exe" })
+            {
+                string nm = Path.GetFileNameWithoutExtension(exe0); clock.Invoke((Action)(() => clock.Hide()));
+                Process.Start(exe0, "\"file:///" + page.Replace('\\', '/') + "\" --no-first-run --no-default-browser-check --user-data-dir=\"" + Path.Combine(Path.GetTempPath(), nm + "pop") + "\" --window-position=0,0 --window-size=1000,800");
+                var h = Wait("snppr Testseite", 30000); Thread.Sleep(3000); Native.SetForegroundWindow(h); Click(400, 500);
+                foreach (var keys in new[] { new[] { Keys.Menu, Keys.F }, new[] { Keys.ControlKey, Keys.D } })
+                {
+                    var before = new HashSet<IntPtr>(Native.Windows().Select(w => w.Handle)); Key(keys); Thread.Sleep(2000); Screenshot("schatten-" + nm + "-" + keys[1]).Dispose();
+                    foreach (var w in Native.Windows().Where(q => !before.Contains(q.Handle)))
+                    {
+                        var cls = new System.Text.StringBuilder(200); GetWindowText(w.Handle, cls, 200); Native.RECT wr; GetWindowRect(w.Handle, out wr);
+                        Console.WriteLine("SCHATTEN " + nm + " " + keys[1] + " '" + cls + "' dwm=" + w.Bounds + " win=" + wr.ToRect() + " style=" + GetWindowLong(w.Handle, -16).ToString("x") + " ex=" + GetWindowLong(w.Handle, -20).ToString("x"));
+                        try { Tree(AutomationElement.FromHandle(w.Handle), 1); } catch (Exception e) { Console.WriteLine("SCHATTEN " + e.Message); }
+                        using (var g = new Grabber(w.Bounds.Width, w.Bounds.Height)) { PrintWindow(w.Handle, g.Dc, 2); string a = ""; for (int x = 0; x < 24; x++) a += Marshal.ReadInt32(g.Bits, (w.Bounds.Height / 2 * w.Bounds.Width + x) * 4).ToString("x8") + " "; Console.WriteLine("SCHATTEN Alpha " + a); }
+                    }
+                    Key(Keys.Escape); Thread.Sleep(500); Key(Keys.Escape); Thread.Sleep(500);
+                }
+                CloseWin("snppr Testseite"); Thread.Sleep(1000);
+            }
+            clock.Invoke((Action)(() => clock.Show()));
         }
         static void Fonts()
         {
