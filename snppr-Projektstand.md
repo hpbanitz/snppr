@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 28.12.2026, Version 1.10.1
+Stand: 28.12.2026, Version 1.10.2
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -113,7 +113,7 @@ Grenzen der Testumgebung, die man kennen muss:
 ## Offene Punkte
 
 - Firefox-Paket bei Mozilla signieren lassen.
-- Chrome Web Store: Eintrag ist vorbereitet (`store/Store-Eintrag.html`, Bilder, Paket mit `manifest.json` auf der obersten Ebene). Konto, Gebühr und Einreichen macht Hans-Peter. Datenschutzseite: https://snppr.de/datenschutz
+- Chrome Web Store: Eintrag ist vorbereitet (`store/Store-Eintrag.html`, Bilder, Paket mit `manifest.json` auf der obersten Ebene). Zuerst nur auf Deutsch und mit dem Zusatz „Screenshot“ im Namen (Entscheidung vom 29.12.2026 nach der Namensrecherche). Konto, Gebühr und Einreichen macht Hans-Peter. Datenschutzseite: https://snppr.de/datenschutz
 - Nicht gebaut: Nummern und Zuschneiden im Bild (kann die Windows-App); Schneiden von Videos; Hervorhebung von Mausklicks; GIF-Export; Aufnahme mit seitlichem Scrollen.
 
 ## Versionen
@@ -134,3 +134,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.9.1 | Menüsymbole beim Überfahren invertiert; entpackter Ordner heißt wie das Archiv |
 | 1.10.0 | Pfeil, Rahmen, Text, Marker und Schwärzen in der Vorschau |
 | 1.10.1 | Fehler behoben: Startete bei offener Auswahl eine andere Aufnahme per Tastenkürzel, war die Abdunklung mit im Bild; eigenes Paket für den Chrome Web Store |
+| 1.10.2 | Voller Name „snppr: Screenshot und Bildschirmvideo“ für die Stores, Kurzname bleibt snppr; keine Funktionsänderung |
