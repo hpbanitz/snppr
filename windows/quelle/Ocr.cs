@@ -40,29 +40,10 @@ namespace Snppr
             var e = OcrEngine.TryCreateFromUserProfileLanguages();
             if (e == null) { var any = OcrEngine.AvailableRecognizerLanguages.OrderBy(l => l.LanguageTag.StartsWith("de") ? 0 : 1).FirstOrDefault(); if (any != null) e = OcrEngine.TryCreateFromLanguage(any); }
             if (e == null) throw new Unavailable(Missing);
-            return string.Join("\r\n", Best(Lines(e, b, First), Lines(e, b, Second)).ToArray());
-        }
-
-        /// Bildschirmschrift ist klein und wird zum Lesen vergrößert. Kommas und Punkte gehen je nach Vergrößerung verloren,
-        /// deshalb zwei Durchgänge; bei fast gleicher Zeile gilt die mit mehr Zeichen.
-        internal static float First = 2, Second = 3;
-        internal sealed class Line { public string Text; public RectangleF At; }
-
-        internal static List<string> Best(List<Line> a, List<Line> b)
-        {
-            return a.Select(x =>
-            {
-                Func<Line, int> size = q => q.Text.Count(c => !char.IsWhiteSpace(c));
-                var y = b.Where(q => { var i = RectangleF.Intersect(q.At, x.At); return i.Width > 0.9f * Math.Max(q.At.Width, x.At.Width) && i.Height > 0.5f * x.At.Height; }).OrderByDescending(size).FirstOrDefault();
-                return y != null && size(y) > size(x) && size(y) <= size(x) + 3 ? y.Text : x.Text;
-            }).ToList();
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static List<Line> Lines(OcrEngine e, Bitmap b, float zoom)
-        {
+            // Bildschirmschrift ist klein: doppelt so groß liest Windows sie am besten (gemessen mit 1,5 bis 5).
+            // Ein zweiter Durchgang mit anderer Größe brachte kaum etwas (112 statt 109 von 180 Zeilen fehlerfrei).
             // Hohe Bilder in Streifen.
-            int max = (int)OcrEngine.MaxImageDimension; float z = Math.Min(zoom, (float)(max - 2 * Pad) / b.Width); int strip = Math.Max(1, (int)(Math.Min(max, 4000) / z)); var all = new List<Line>();
+            int max = (int)OcrEngine.MaxImageDimension; float z = Math.Min(2, (float)(max - 2 * Pad) / b.Width); int strip = Math.Max(1, (int)(Math.Min(max, 4000) / z)); var all = new List<string>();
             for (int y = 0; y < b.Height;)
             {
                 int h = b.Height - y; if (h > strip) h = Quiet(b, y + strip * 3 / 4, y + strip) - y;
@@ -72,16 +53,11 @@ namespace Snppr
                     try { Marshal.Copy(d.Scan0, raw, 0, raw.Length); } finally { part.UnlockBits(d); }
                     for (int i = 3; i < raw.Length; i += 4) raw[i] = 255;
                     using (var s = SoftwareBitmap.CreateCopyFromBuffer(raw.AsBuffer(), BitmapPixelFormat.Bgra8, part.Width, part.Height, BitmapAlphaMode.Premultiplied))
-                        foreach (var line in e.RecognizeAsync(s).AsTask().Result.Lines)
-                        {
-                            var w = line.Words.Select(q => q.BoundingRect).ToArray(); if (w.Length == 0) continue;
-                            float l = (float)w.Min(q => q.Left), t = (float)w.Min(q => q.Top), r = (float)w.Max(q => q.Right), u = (float)w.Max(q => q.Bottom);
-                            all.Add(new Line { Text = line.Text, At = RectangleF.FromLTRB((l - Pad) / z, (t - Pad) / z + y, (r - Pad) / z, (u - Pad) / z + y) });
-                        }
+                        foreach (var line in e.RecognizeAsync(s).AsTask().Result.Lines) all.Add(line.Text);
                 }
                 y += h;
             }
-            return all;
+            return string.Join("\r\n", all.ToArray());
         }
 
         const int Pad = 24;       // schmaler Rand, sonst übersieht die Erkennung Schrift direkt an der Kante

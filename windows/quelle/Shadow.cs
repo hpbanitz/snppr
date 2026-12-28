@@ -33,20 +33,22 @@ namespace Snppr
         static unsafe Rectangle Inner(Grabber own, Grabber screen, Rectangle b, Rectangle area)
         {
             int* p = (int*)own.Bits, s = (int*)screen.Bits; int ox = b.X - area.X, oy = b.Y - area.Y;
-            Func<int, int, int> kind = (x, y) =>      // 1 deckend, 2 Schatten oder durchsichtig, 0 unklar
+            // 1 deckend, 2 durchscheinend (vor Schwarz dunkler als vor dem Hintergrund), 3 fast ganz durchsichtig, 0 passt nicht
+            Func<int, int, int> kind = (x, y) =>
             {
-                int a = p[y * b.Width + x], c = s[(y + oy) * area.Width + x + ox];
-                int d = Math.Max(Math.Abs((a & 255) - (c & 255)), Math.Max(Math.Abs((a >> 8 & 255) - (c >> 8 & 255)), Math.Abs((a >> 16 & 255) - (c >> 16 & 255))));
-                if (d <= 6) return 1; return Math.Max(a & 255, Math.Max(a >> 8 & 255, a >> 16 & 255)) < 90 ? 2 : 0;
+                int a = p[y * b.Width + x], c = s[(y + oy) * area.Width + x + ox], far = 0, over = 0, light = 0;
+                for (int i = 0; i < 24; i += 8) { int m = a >> i & 255, q = c >> i & 255; far = Math.Max(far, Math.Abs(m - q)); over = Math.Max(over, m - q); light = Math.Max(light, m); }
+                return far <= 6 ? 1 : over > 6 ? 0 : light < 90 ? 3 : 2;
             };
             // Wie viele Reihen von einer Kante aus sind Schatten? -1, wenn das Bild nicht dazu passt.
             Func<int, int, Func<int, int, int>, int> depth = (length, across, at) =>
             {
+                int line = 0;       // halbdeckende Rahmenlinie, bei 150 % zum Beispiel zwei Reihen breit
                 for (int d = 0; d < Math.Min(64, across / 3); d++)
                 {
-                    int solid = 0, soft = 0, n = 0; for (int i = length / 5; i < length * 4 / 5; i++, n++) { int k = at(i, d); if (k == 1) solid++; else if (k == 2) soft++; }
+                    int solid = 0, soft = 0, dark = 0, n = 0; for (int i = length / 5; i < length * 4 / 5; i++, n++) { int k = at(i, d); if (k == 1) solid++; else if (k == 2) soft++; else if (k == 3) dark++; }
                     if (solid * 10 >= n * 6) return d;
-                    if (soft * 10 < n * 6) return -1;
+                    if ((soft + dark) * 10 < n * 6 || dark * 10 < n * 6 && ++line > 4) return -1;
                 }
                 return -1;
             };
