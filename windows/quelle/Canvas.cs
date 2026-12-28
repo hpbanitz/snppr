@@ -24,7 +24,7 @@ namespace Snppr
         // laufende Mausbewegung
         enum Grip { None, Draw, Move, A, B, Corner }
         Grip grip; Note live, before; Point from, corner; bool moved; int hitOnDown;
-        TextBox box; Note boxNote; int boxIndex;
+        TextBox box; Font boxFont; Note boxNote; int boxIndex;
         public event Action Changed;       // Auswahl, Werkzeug, Zoom oder Inhalt
         public event Action Edited;        // Inhalt
 
@@ -295,7 +295,7 @@ namespace Snppr
         }
         void DressBox()
         {
-            var old = box.Font; box.Font = boxNote.MakeFont(Zoom * Math.Max(1, 9 / Math.Max(1, boxNote.FontSize * Zoom))); if (old != null && old != Font) old.Dispose();
+            var old = boxFont; box.Font = boxFont = boxNote.MakeFont(Zoom * Math.Max(1, 9 / Math.Max(1, boxNote.FontSize * Zoom))); if (old != null) old.Dispose();
             var c = boxNote.Color; bool bright = c.GetBrightness() > 0.72f; box.ForeColor = c; box.BackColor = bright ? Theme.Text : Color.White;
             var b = boxNote.Bounds; var p = ToScreen(b.Location); box.Location = new Point(p.X - 2, p.Y - 2); SizeBox();
         }
@@ -305,7 +305,7 @@ namespace Snppr
         {
             if (box == null) return;
             var b = box; var n = boxNote; int i = boxIndex; box = null; boxNote = null; boxIndex = -1;
-            string t = b.Text.Replace("\r\n", "\n").TrimEnd(); Controls.Remove(b); b.Dispose(); if (!IsDisposed) Focus();
+            string t = b.Text.Replace("\r\n", "\n").TrimEnd(); Controls.Remove(b); b.Dispose(); boxFont.Dispose(); boxFont = null; if (!IsDisposed) Focus();
             bool change = false;
             if (keep && i < 0 && t != "") { Push(); Notes.Add(n.With(q => q.Text = t)); sel = Notes.Count - 1; change = true; }
             else if (keep && i >= 0 && i < Notes.Count && !(t == Notes[i].Text && n.SameStyle(Notes[i])))

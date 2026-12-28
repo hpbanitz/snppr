@@ -73,7 +73,7 @@ namespace Snppr
                     long tick = System.IO.File.GetLastWriteTimeUtc(f).Ticks; ShelfItem o;
                     if (old.TryGetValue(f, out o) && o.Tick == tick) { next.Add(o); old.Remove(f); return; }
                     var n = new ShelfItem { File = f, Video = video, Tick = tick, Time = History.TimeOf(f) };
-                    if (video) { n.Thumb = ShellThumb.Get(f, new Size(400, 260)); n.Info = (new FileInfo(f).Length / 1048576.0).ToString("0.0") + " MB"; }
+                    if (video) { n.Thumb = ShellThumb.Get(f, new Size(400, 260)); n.Info = Math.Max(0.1, new FileInfo(f).Length / 1048576.0).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) + " MB"; }
                     else { n.Thumb = History.Thumb(f); var s = History.SizeOf(f); n.Info = s.Width + " × " + s.Height; }
                     next.Add(n);
                 }

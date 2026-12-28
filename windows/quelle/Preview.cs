@@ -99,8 +99,8 @@ namespace Snppr
 
         protected override void OnLoad(EventArgs e)
         {
-            MinimumSize = new Size(Math.Min(want.Width, S(980)), Math.Min(want.Height, S(460)));
-            Size = new Size(Math.Min((int)(want.Width * 0.92), Math.Max(S(1000), canvas.Img.Width + S(70))), Math.Min((int)(want.Height * 0.92), Math.Max(S(540), canvas.Img.Height + S(210))));
+            MinimumSize = new Size(Math.Min(want.Width, S(1046)), Math.Min(want.Height, S(460)));
+            Size = new Size(Math.Min((int)(want.Width * 0.92), Math.Max(S(1046), canvas.Img.Width + S(70))), Math.Min((int)(want.Height * 0.92), Math.Max(S(540), canvas.Img.Height + S(210))));
             Center(); base.OnLoad(e); canvas.Relayout(); Sync();
         }
         protected override void OnShown(EventArgs e) { base.OnShown(e); Activate(); Native.SetForegroundWindow(Handle); canvas.Focus(); }
@@ -202,11 +202,11 @@ namespace Snppr
             }
             else
             {
-                var font = new ComboBox { Left = x, Top = S(11), Width = S(150), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.System, Font = Theme.Ui(K, 13), AccessibleName = "Schriftart", MaxDropDownItems = 16 };
+                var font = new ComboBox { Left = x, Top = S(11), Width = S(150), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.Ui(K, 13), AccessibleName = "Schriftart", MaxDropDownItems = 16 };
                 using (var all = new InstalledFontCollection()) font.Items.AddRange(all.Families.Where(f => f.IsStyleAvailable(FontStyle.Regular)).Select(f => (object)f.Name).ToArray());
                 font.SelectedIndexChanged += (s, e) => { if (!syncing) { canvas.Restyle(n => n.Font = (string)font.SelectedItem); canvas.Focus(); } }; options.Controls.Add(font); x += font.Width + S(6);
                 refresh.Add(() => { int i = font.Items.IndexOf(canvas.Style.Font); if (font.SelectedIndex != i) font.SelectedIndex = i; });
-                var size = new ComboBox { Left = x, Top = S(11), Width = S(60), DropDownStyle = ComboBoxStyle.DropDown, Font = Theme.Ui(K, 13), AccessibleName = "Schriftgröße" };
+                var size = new ComboBox { Left = x, Top = S(11), Width = S(60), DropDownStyle = ComboBoxStyle.DropDown, FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Text, Font = Theme.Ui(K, 13), AccessibleName = "Schriftgröße" };
                 foreach (int v in new[] { 10, 12, 14, 18, 22, 26, 30, 36, 48, 64, 96 }) size.Items.Add(v.ToString());
                 Action take = () => { float v; if (!syncing && float.TryParse(size.Text, out v) && v >= 4 && v <= 400 && Math.Abs(v * K - canvas.Style.FontSize) > 0.3f) canvas.Restyle(n => n.FontSize = v * K); };
                 size.SelectedIndexChanged += (s, e) => { if (size.SelectedIndex >= 0 && !syncing) BeginInvoke(take); }; size.Leave += (s, e) => take(); size.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; take(); canvas.Focus(); } };

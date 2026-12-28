@@ -157,7 +157,7 @@ namespace SnpprTests
             // Fenster per Klick, dann im Editor zeichnen
             b0 = Newest(); Key(Keys.ControlKey, Keys.PrintScreen); Wait("snppr Auswahl"); Click(r.Left + 60, r.Top + 200);
             t = Taken("6-fenster", b0); if (t != null) Check(t.Width == r.Width && t.Height == r.Height, "Fenster " + t.Size + " statt " + r.Size);
-            pv = Wait("snppr – Aufnahme"); string edited = Newest(); Editor(pv); CloseWin("snppr – Aufnahme");
+            pv = Wait("snppr – Aufnahme"); string edited = Newest(); clock.Invoke((Action)(() => clock.Hide())); Editor(pv); clock.Invoke((Action)(() => clock.Show())); CloseWin("snppr – Aufnahme");
 
             // Element im Hauptfenster-Nachbau: Rechner-Ersatz ist die Taskleiste bzw. das Uhrfenster
             Browser();
