@@ -188,7 +188,7 @@ namespace SnpprTests
             using (var ef = new ElementFinder())
             {
                 var gate = new AutoResetEvent(false); ElementFinder.Node nn = null; ef.Found += (n, q) => { nn = n; gate.Set(); };
-                for (int i = 0; i < 3; i++) { ef.At(h, Native.WindowBounds(h), new Point(60, 300), i); gate.WaitOne(8000); Thread.Sleep(700); }
+                for (int i = 0; i < 6; i++) { ef.At(h, Native.WindowBounds(h), new Point(60, 300), i); gate.WaitOne(8000); Thread.Sleep(700); }
                 for (var n = nn; n != null; n = n.Parent) Console.WriteLine("   UIA " + n.El.Current.ControlType.ProgrammaticName + " '" + n.El.Current.Name + "' " + n.Rect + " scrollt=" + n.Scrolls);
             }
             // etwas nach unten scrollen: die lange Aufnahme muss trotzdem oben anfangen
@@ -199,7 +199,7 @@ namespace SnpprTests
 
             Native.SetForegroundWindow(h); Thread.Sleep(300);
             b0 = Newest(); Key(Keys.ControlKey, Keys.ShiftKey, Keys.PrintScreen); Wait("snppr Auswahl"); Move(400, 400); Thread.Sleep(1500); Move(402, 401); Thread.Sleep(800); Screenshot("8-lang-auswahl").Dispose();
-            var sw = Stopwatch.StartNew(); Click(402, 401); t = Taken("8-lang-browser", b0); if (t != null) Console.WriteLine("   lange Aufnahme " + t.Size + " in " + sw.ElapsedMilliseconds / 1000.0 + " s"); Check(t != null && t.Height > 5000, "lange Aufnahme im Browser");
+            var sw = Stopwatch.StartNew(); Click(402, 401); t = Taken("8-lang-browser", b0); if (t != null) Console.WriteLine("   lange Aufnahme " + t.Size + " in " + sw.ElapsedMilliseconds / 1000.0 + " s"); Check(t != null && t.Height > 6500, "lange Aufnahme im Browser");
             Wait("snppr – Aufnahme"); Screenshot("8-lang-vorschau").Dispose(); CloseWin("snppr – Aufnahme"); CloseWin("snppr Testseite");
 
             // Editor von Windows

@@ -59,11 +59,15 @@ namespace Snppr
             if (changed.Count == 0) { Blank = IsBlank(b); return Result.NoMove; }
             int[] ch = changed.ToArray();
 
+            // Der Rollbalken am rechten Rand bewegt sich auch neben festen Leisten, deshalb dort nicht mitvergleichen.
+            int edge = Blocks - Math.Min(Blocks / 4, (int)Math.Ceiling(34.0 * Blocks / W));
+            int[] inner = changed.FindAll(c => c < edge).ToArray(); if (inner.Length == 0) inner = ch;
+
             // Feste Kopf- und Fußleisten: Zeilen, die in beiden Abzügen gleich sind.
             // Reicht die Gleichheit sehr weit, ist es eher leere Fläche: dann nur bis zur letzten Zeile mit Inhalt.
             int cap = H * 2 / 5, head = 0, foot = 0, headText = 0, footText = 0;
-            for (; head < cap && Same(a, b, head, ch); head++) if (Textured(b, head, ch)) headText = head + 1;
-            for (; foot < cap && Same(a, b, H - 1 - foot, ch); foot++) if (Textured(b, H - 1 - foot, ch)) footText = foot + 1;
+            for (; head < cap && Same(a, b, head, inner); head++) if (Textured(b, head, inner)) headText = head + 1;
+            for (; foot < cap && Same(a, b, H - 1 - foot, inner); foot++) if (Textured(b, H - 1 - foot, inner)) footText = foot + 1;
             if (head == cap) head = headText;
             if (foot == cap) foot = footText;
             if (footer >= 0) foot = Math.Max(foot, footer);

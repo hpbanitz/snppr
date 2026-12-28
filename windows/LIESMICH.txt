@@ -1,0 +1,55 @@
+snppr für Windows 1.0.0
+=======================
+
+Screenshots, lange Aufnahmen und Videos in jedem Programm. Für Windows 10 und 11.
+Ältere Fassungen (ab Windows 7) brauchen .NET Framework 4.7.2 und sind nicht geprüft.
+
+Starten
+1. ZIP in einen Ordner entpacken, der dauerhaft bleibt.
+2. snppr.exe doppelklicken. Eine Installation ist nicht nötig.
+3. Meldet Windows "Der Computer wurde durch Windows geschützt": "Weitere Informationen" und dann
+   "Trotzdem ausführen". Der Hinweis kommt, weil snppr nicht mit einem Zertifikat signiert ist.
+   Ist unter Windows 11 "Smart App Control" eingeschaltet, blockiert Windows unsignierte Programme
+   ohne Ausnahme; dann läuft snppr dort nicht.
+
+Nach dem Schließen des Fensters läuft snppr als Fisch-Symbol neben der Uhr weiter (eventuell hinter dem
+kleinen Pfeil). Beenden: Rechtsklick auf das Symbol, "snppr beenden".
+
+Tastenkürzel (alle änderbar unter "Einstellungen")
+- Bereich oder Fenster     Strg+Druck             aufziehen oder anklicken; Enter nimmt den ganzen Bildschirm
+- Element                  Umschalt+Druck         Pfeil hoch/runter = größer/kleiner, links/rechts = Nachbar
+- Lange Aufnahme           Strg+Umschalt+Druck    Inhalt anklicken; snppr scrollt nach oben und nimmt alles auf
+                                                  Umschalt+Klick beginnt an der aktuellen Stelle
+                                                  Esc beendet früher und behält das bisher Aufgenommene
+- Video                    Strg+Umschalt+F9       starten und beenden
+- Ganzer Bildschirm        nicht vergeben
+- Video Pause/Weiter       nicht vergeben
+Steht im Hauptfenster "Kürzel belegt", benutzt ein anderes Programm (zum Beispiel Screenpresso) dieses Kürzel.
+Dann das andere Programm beenden oder in den Einstellungen ein anderes Kürzel wählen.
+
+Nach dem Screenshot
+Im Vorschaufenster gibt es Pfeil, Rahmen, Text, Nummern, Markieren, Schwärzen und Zuschneiden. Speichern als
+PNG, JPG, PDF (eine lange Seite) oder PDF auf A4-Seiten, oder in die Zwischenablage kopieren.
+Die letzten 10 Aufnahmen bleiben auf diesem Rechner unter "Letzte Aufnahmen", dort ohne Zeichnungen und
+Schwärzungen. "Verlauf leeren" löscht sie.
+
+Video
+Bereich aufziehen, Fenster anklicken oder Enter für den ganzen Bildschirm. In der Leiste Systemton und Mikrofon
+wählen, dann "Aufnahme starten". snppr bereitet die Aufnahme vor und zählt erst danach 3 Sekunden herunter
+(abschaltbar). Der rote Punkt mit der laufenden Zeit erscheint erst, wenn das erste Bild geschrieben ist.
+Gespeichert wird als MP4 im Ordner Videos\snppr.
+- Leiste und Rahmen sind im Film nicht zu sehen (ab Windows 10 Version 2004).
+- Ein aufgenommenes Fenster wird verfolgt, wenn es verschoben wird. Liegt etwas davor, ist das im Film.
+- Wird der Rechner während der Aufnahme hart ausgeschaltet, ist die Datei unbrauchbar.
+
+Bekannte Grenzen
+- Die lange Aufnahme braucht Inhalt, der sich mit dem Mausrad scrollen lässt. Während sie läuft, Maus nicht bewegen.
+- In Programmen, die als Administrator laufen, wirken Kürzel und Scrollen nicht.
+- Kopiergeschützte Filme (Netflix und ähnliche) bleiben schwarz.
+- Bei eingeschaltetem HDR können Farben blass wirken.
+
+Entfernen
+snppr beenden, Ordner löschen. War "Mit Windows starten" eingeschaltet, vorher ausschalten. Einstellungen liegen in
+%APPDATA%\snppr, die letzten Aufnahmen in %LOCALAPPDATA%\snppr.
+
+Webseite: https://snppr.de

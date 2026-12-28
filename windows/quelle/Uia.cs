@@ -54,6 +54,8 @@ namespace Snppr
                     if (best == null) break;
                     n = best;
                 }
+                // Browser tauschen Teile aus, sobald jemand nach ihrem Inhalt fragt: Sackgassen beim nächsten Mal neu abfragen.
+                if (n.Kids == null) for (var q = n.Parent; q != null; q = q.Parent) if (Area(q) <= Area(n) * 3 / 2 || q.Parent == null) q.Kids = null;
                 var f = Found; if (f != null) f(n, ticket);
             });
         }
