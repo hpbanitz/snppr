@@ -1,16 +1,34 @@
-snppr – Screenshot-Erweiterung für Chrome und Brave
+snppr – Screenshot-Erweiterung für Chrome, Brave und Firefox
 ========================================================
 
-Installation
+Pakete
+- snppr-<Version>-chrome-brave.zip   für Chrome und Brave
+- snppr-<Version>-firefox.zip        für Firefox ab Version 153
+Die Pakete sind nicht austauschbar.
+
+Installation in Chrome und Brave
 1. ZIP in einen Ordner entpacken, der dauerhaft bleibt (die Erweiterung wird aus diesem Ordner geladen).
 2. brave://extensions bzw. chrome://extensions öffnen.
 3. Oben rechts "Entwicklermodus" einschalten.
 4. "Entpackte Erweiterung laden" und den Ordner "snppr" wählen.
 5. Das Symbol (petrolfarbener Fisch) über das Puzzleteil in die Leiste heften.
 
-Aktualisieren
+Aktualisieren in Chrome und Brave
 Dateien im selben Ordner ersetzen, dann unter brave://extensions bzw. chrome://extensions bei snppr
 auf den Neu-laden-Pfeil klicken.
+
+Installation in Firefox
+Firefox behält nur Erweiterungen, die Mozilla signiert hat. Ohne Signatur lässt sich snppr nur zum
+Ausprobieren laden und ist nach dem Neustart von Firefox wieder weg:
+1. about:debugging#/runtime/this-firefox öffnen.
+2. "Temporäres Add-on laden" und das Firefox-ZIP auswählen (nicht entpacken).
+Dauerhaft geht es mit einer von Mozilla signierten Fassung (.xpi).
+
+Unterschiede in Firefox
+- Video nur als WebM, von Fenster oder ganzem Bildschirm, ohne System- oder Tab-Ton. Mikrofon ist wählbar.
+- Aufnahmen über 32.000 Bildpunkte Kantenlänge werden verkleinert (Chrome und Brave: 65.000).
+- Tastenkürzel ändern: about:addons, Zahnrad, Tastenkombinationen verwalten. Bei englischer Oberfläche
+  öffnen Alt+Umschalt+F, S, E und V stattdessen die Menüleiste; dort andere Kürzel vergeben.
 
 Bedienung
 - Ganze Seite              Alt+Umschalt+F
@@ -38,6 +56,7 @@ Der Aufnahme-Tab muss offen bleiben; die Aufnahme liegt bis zum Speichern im Arb
 und Qualität "Hoch" bis etwa 90 MB pro Minute, bei ruhigem Bild weniger).
 
 Hinweise
+- Die genannten brave://-Adressen heißen in Chrome chrome://.
 - Lange Aufnahmen entstehen abschnittsweise: Die Seite scrollt sichtbar durch, pro Bildschirmhöhe
   etwa eine halbe Sekunde. Der Tab muss so lange im Vordergrund bleiben.
 - Liegt über der Seite ein eigener Scrollbereich (Overlay, Web-App mit innerem Scrollen), nimmt

@@ -1,8 +1,8 @@
 # snppr – Projektstand
 
-Stand: 28.12.2026, Version 1.5.1
+Stand: 28.12.2026, Version 1.6.0
 
-snppr ist eine selbst gebaute Erweiterung für Chrome und Brave (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
+snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
 Der Name „snppr“ (klein geschrieben) hat Hans-Peter am 28.12.2026 festgelegt; bis Version 1.4 hieß das Projekt „Seitenfang“. Eine Websuche fand keine Software dieses Namens; gesprochen klingt er wie „Snapper“, eine bestehende Screenshot-Erweiterung im Chrome Web Store. Markenregister und Domains sind nicht geprüft.
 
@@ -33,6 +33,7 @@ Video: Tab, Fenster oder ganzer Bildschirm, wahlweise mit Ton und Mikrofon, als 
 | `result.html`, `result.js` | Vorschau, Speichern, PDF-Erzeugung ohne Fremdbibliothek |
 | `recorder.html`, `recorder.js` | Videoaufnahme und schwebende Steuerung |
 | `db.js` | IndexedDB-Ablage der Screenshots |
+| `paketieren.py` | Baut aus `snppr/` die Pakete für Chrome/Brave und Firefox und leitet das Firefox-Manifest ab |
 | `icons/` | Symbol „Schnapper“ in 16, 32, 48 und 128 px |
 | `LIESMICH.txt` | Installation und Bedienung |
 
@@ -62,6 +63,9 @@ Sonderfälle:
 - **Schwebende Steuerung** über Document Picture-in-Picture. Freigabe und Steuerfenster müssen im selben Klick angestoßen werden, erst die Freigabe, dann das Fenster.
 - **Video-Start braucht eine Eingabe im Aufnahme-Tab.** Deshalb öffnet das Kürzel nur den Tab; Enter startet.
 - **Symbol „Schnapper“.** Fisch, der ein Stück Bildschirm schnappt; Motiv und Farbe Petrol hat Hans-Peter am 28.12.2026 gewählt. 16 und 32 px sind eigens vereinfacht gezeichnet und dürfen nicht aus der großen Fassung verkleinert werden. In der Leiste ohne Kachel (#0E9AA0), bei 128 px mit Kachel (#0B7F86, Fisch #FFF3DC, Happen #FFB52E).
+- **Ein Code, zwei Pakete.** `snppr/` ist die gemeinsame Quelle und zugleich die Chrome-Fassung. Unterschiede stehen im Manifest (`paketieren.py`) oder hinter `IS_FIREFOX`. Firefox nutzt eine Hintergrundseite statt eines Service Workers.
+- **Firefox-Kennung `snppr@hpbanitz`.** Darf sich nicht mehr ändern, sonst gilt snppr dort als neue Erweiterung.
+- **Firefox-Grenzen.** Kantenlänge höchstens 32.000 px; Video nur WebM, ohne Tab- und Systemton, keine Tab-Auswahl. Dauerhafte Installation nur mit Signatur von Mozilla.
 - **Tastenkürzel.** Chrome lässt höchstens vier vorbelegte zu. Im Test wurden Alt+Umschalt+R und Alt+Umschalt+A nicht vergeben, Alt+Umschalt+V schon.
 
 ## Getestet und nicht getestet
@@ -71,11 +75,15 @@ Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright a
 - **Bestätigt durch Hans-Peter am echten Rechner:** Screenshots einschließlich Fenster im Fenster (Version 1.2); Videoaufnahme grundsätzlich (Version 1.3); Version 1.4 geprüft, „alles ok“ (28.12.2026, ohne Aufschlüsselung nach Einzelfunktionen).
 - **Im Testbrowser geprüft:** ganze Seite mit sticky Kopf und fixierter Fußleiste, Overlay im Shadow-DOM, Fenster mit innerem Scrollbereich, Element- und Bereichsauswahl, PNG-Download, beide PDF-Varianten (mit Version 1.0), Videokette mit Ersatzquelle, schwebende Steuerung, Pause, Beenden über das Symbol.
 - **Im Testbrowser geprüft (Version 1.5.1):** Erweiterung lädt, Symbol erscheint in der Leiste, auf der Erweiterungsseite und in den Tabs von Vorschau und Video. Aufnahmefunktionen wurden nicht erneut geprüft, ihr Code ist unverändert.
+- **Im Testbrowser geprüft (Version 1.6.0), mit echten Tastendrücken und ohne Zusatzrechte:**
+  - Firefox 162 und Firefox ESR 153.9 (Linux, englisch): ganze Seite mit sticky Kopf und fixierter Fußleiste, Overlay im Shadow-DOM, Fenster mit innerem Scrollbereich, Bereichsauswahl, PNG, JPG, beide PDF, Zwischenablage, Bildschirmaufnahme als WebM starten und per Kürzel beenden. Nur in 162: Menü, Seite mit 42.000 px, vorzeitig beendete Hintergrundseite. Bildinhalte per Farbvergleich geprüft. Die Kürzel gingen nur bei abgeschalteter Alt-Taste für die Menüleiste, siehe LIESMICH.
+  - Chrome for Testing 159: ganze Seite, Overlay im Shadow-DOM, Bereichsauswahl, Videoseite öffnet mit MP4 und WebM.
+- **Nicht geprüft (Version 1.6.0):** Firefox unter Windows und mit deutscher Oberfläche, Mikrofon und schwebende Steuerung in Firefox, Brave.
 - **Im Testbrowser nicht prüfbar bzw. nicht einzeln bestätigt:** Zwischenablage, JPG-Export, PDF-Export seit 1.1, Ton und Mikrofon, Pause per Tastenkürzel.
 
 Grenzen der Testumgebung, die man kennen muss:
 
-- `activeTab` lässt sich ohne echten Klick nicht erteilen. Für Tests gibt es eine Kopie der Erweiterung mit `host_permissions: ["<all_urls>"]`; ausgeliefert wird ohne.
+- `activeTab` braucht einen echten Klick oder Tastendruck. Unter `xvfb-run` lassen sie sich über XTest erzeugen; eine Kopie mit erweiterten Rechten ist dann nicht nötig.
 - Die Bildschirmfreigabe startet dort nicht. Die Videokette wird mit einer Canvas-Quelle anstelle von `getDisplayMedia` geprüft.
 - Das Steuerfenster braucht einen Browser mit Oberfläche (`xvfb-run`), nicht den Headless-Modus.
 
@@ -91,6 +99,7 @@ Grenzen der Testumgebung, die man kennen muss:
 
 ## Offene Punkte
 
+- Firefox-Paket bei Mozilla signieren lassen.
 - Nicht gebaut: Pfeile, Text und Schwärzen im Bild; Schneiden von Videos; Hervorhebung von Mausklicks; GIF-Export; Aufnahme mit seitlichem Scrollen.
 
 ## Versionen
@@ -104,3 +113,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.4 | Schwebende Steuerung, Qualitätsstufen, Video-Kürzel |
 | 1.5 | Umbenannt von Seitenfang in snppr (Anzeige, interne Bezeichner, Datenbankname); keine Funktionsänderung |
 | 1.5.1 | Neues Symbol „Schnapper“; Hinweis zum Aktualisieren in der LIESMICH; keine Funktionsänderung |
+| 1.6.0 | Fassung für Firefox; Pakete nach Browser benannt; klarere Fehlermeldung bei internen Browser-Seiten |

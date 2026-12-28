@@ -1,9 +1,13 @@
-importScripts('db.js');
+// Chrome und Brave starten diese Datei als Service Worker. Firefox lädt db.js
+// schon über das Manifest und kennt importScripts hier nicht.
+if (typeof importScripts === 'function') importScripts('db.js');
+
+const IS_FIREFOX = chrome.runtime.getURL('').startsWith('moz-extension:');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Grenzen einer Canvas in Chrome (mit Sicherheitsabstand).
-const MAX_SIDE = 65000;
+// Grenzen einer Canvas (mit Sicherheitsabstand): Chrome 65535, Firefox 32767 px je Seite.
+const MAX_SIDE = IS_FIREFOX ? 32000 : 65000;
 const MAX_AREA = 240e6;
 // Der Browser erlaubt höchstens zwei Bildschirmaufnahmen pro Sekunde.
 const SHOT_INTERVAL_MS = 550;
@@ -108,7 +112,7 @@ async function run(tab, fn) {
 
 function errText(e) {
   const m = String((e && e.message) || e);
-  if (/Cannot access|chrome:\/\/|chrome-extension:\/\/|extensions gallery|cannot be scripted/i.test(m)) {
+  if (/Cannot access|chrome:\/\/|chrome-extension:\/\/|extensions gallery|cannot be scripted|Missing host permission/i.test(m)) {
     return 'Diese Seite lässt der Browser nicht aufnehmen (interne Browser-Seiten, Web Store, PDF-Viewer).';
   }
   if (/activeTab|permission|not in effect/i.test(m)) {
@@ -166,7 +170,7 @@ async function captureClient(tab, c) {
 // jeweils das Fenster aufnehmen und die Streifen zusammensetzen.
 async function captureScroll(tab, opts) {
   const info = await exec(tab.id, (o) => window.__snpprEngine.prepare(o), [opts]);
-  if (!info) throw new Error('Die Seite hat nicht geantwortet. Seite neu laden und noch einmal versuchen.');
+  if (!info) throw new Error('Die Seite hat nicht geantwortet. Seite neu laden und noch einmal versuchen. Interne Browser-Seiten und Erweiterungsseiten lassen sich nicht aufnehmen.');
   if (info.error) throw new Error(info.error);
 
   try {

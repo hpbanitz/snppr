@@ -10,8 +10,16 @@ const FORMATS = [
     v: ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'] },
 ];
 const pick = (list) => list.find((m) => MediaRecorder.isTypeSupported(m)) || null;
+const IS_FIREFOX = chrome.runtime.getURL('').startsWith('moz-extension:');
 const available = FORMATS.filter((f) => pick(f.v));
 for (const f of available) $('optFormat').add(new Option(f.label, f.ext));
+
+// Firefox nimmt bei der Bildschirmfreigabe keinen Ton auf und bietet keine einzelnen Tabs an.
+if (IS_FIREFOX) {
+  $('optAudio').checked = false;
+  $('optAudioWrap').hidden = true;
+  $('sources').textContent = 'ein Fenster oder der ganze Bildschirm';
+}
 
 let recorder = null;
 let chunks = [];

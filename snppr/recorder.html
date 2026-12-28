@@ -36,7 +36,7 @@
 
   <div id="setup">
     <div class="row">
-      <label><input type="checkbox" id="optAudio" checked> Ton des Tabs bzw. Systems</label>
+      <label id="optAudioWrap"><input type="checkbox" id="optAudio" checked> Ton des Tabs bzw. Systems</label>
       <label><input type="checkbox" id="optMic"> Mikrofon</label>
       <label>Format <select id="optFormat"></select></label>
       <label>Qualität <select id="optQuality">
@@ -49,8 +49,8 @@
     <div class="row">
       <button id="start" class="primary" autofocus>Aufnahme starten</button>
     </div>
-    <p class="hint">Nach dem Start fragt der Browser, was aufgenommen werden soll: ein Tab, ein Fenster oder der
-      ganze Bildschirm. Beenden über den Knopf hier, über das snppr-Symbol oder über „Freigabe beenden“
+    <p class="hint">Nach dem Start fragt der Browser, was aufgenommen werden soll: <span id="sources">ein Tab, ein Fenster oder der
+      ganze Bildschirm</span>. Beenden über den Knopf hier, über das snppr-Symbol oder über „Freigabe beenden“
       in der Leiste des Browsers. Dieser Tab muss während der Aufnahme offen bleiben.
       Die schwebende Steuerung ist ein kleines Fenster, das immer oben liegt: Es ist auf dem Bildschirm zu sehen,
       im Film aber nur, wenn der ganze Bildschirm aufgenommen wird.</p>
