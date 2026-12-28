@@ -15,14 +15,14 @@ namespace Snppr
         static void Main(string[] args)
         {
             bool first; Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);      // geht nur vor dem ersten Fenster
+            Application.ThreadException += (s, e) => Report(e.Exception);
             using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\snppr.beenden"))
             using (var one = new Mutex(true, @"Local\snppr.app", out first))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\snppr.zeigen"))
             {
                 if (!first && !(!args.Contains("--leise") && Replace(one, quit))) { show.Set(); return; }
                 quit.Reset();
-                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-                Application.ThreadException += (s, e) => Report(e.Exception);
                 Settings.Load(); if (Settings.Autostart) Settings.Autostart = true;     // nach einem Update auf den neuen Ordner zeigen lassen
                 using (var app = new App(!args.Contains("--leise")))
                 {
