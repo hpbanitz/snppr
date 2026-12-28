@@ -282,8 +282,8 @@ namespace SnpprTests
                     string b0 = Newest(); Key(Keys.ControlKey, Keys.PrintScreen); Wait("snppr Auswahl"); Click(pop.Bounds.X + pop.Bounds.Width / 2, pop.Bounds.Y + pop.Bounds.Height / 2);
                     var t = Taken("schatten-" + nm + "-" + keys[1] + "-bild", b0); if (t == null) continue;
                     Console.WriteLine("SCHATTEN " + nm + " " + keys[1] + " Fenster " + pop.Bounds.Size + " Bild " + t.Size);
-                    // Seite ist weiß mit Schrift: am Rand müsste sonst Schatten oder Seite durchscheinen
-                    int shade = 0; for (int y = t.Height / 4; y < t.Height * 3 / 4; y++) { var c = At(t, 0, y); if (c.GetBrightness() < 0.97 && c.GetBrightness() > 0.2 && !Near(c, At(t, 3, y))) shade++; }
+                    // Schatten ist ein Verlauf über mehrere Spalten, eine einzelne Rahmenlinie gehört zum Menü
+                    int shade = 0; for (int y = t.Height / 4; y < t.Height * 3 / 4; y++) { var c = At(t, 0, y); var c1 = At(t, 1, y); if (c != c1 && c1 != At(t, 2, y)) shade++; }
                     Check(shade < t.Height / 20 && t.Width <= pop.Bounds.Width, "kein Hintergrundrand (" + shade + ")"); CloseWin("snppr – Aufnahme"); Native.SetForegroundWindow(h); Thread.Sleep(300);
                     Key(Keys.Escape); Thread.Sleep(500); Key(Keys.Escape); Thread.Sleep(500);
                 }
