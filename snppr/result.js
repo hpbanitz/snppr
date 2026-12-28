@@ -6,6 +6,7 @@ const noteEl = document.getElementById('note');
 const btnPng = document.getElementById('png');
 const btnJpg = document.getElementById('jpg');
 const btnCopy = document.getElementById('copy');
+const btnText = document.getElementById('text');
 const btnPdf1 = document.getElementById('pdf1');
 const btnPdfA4 = document.getElementById('pdfa4');
 
@@ -14,7 +15,7 @@ let rec = null;
 function fail(text) {
   errorEl.textContent = text;
   errorEl.style.display = 'block';
-  for (const b of [btnPng, btnJpg, btnCopy, btnPdf1, btnPdfA4]) b.disabled = true;
+  for (const b of [btnPng, btnJpg, btnCopy, btnText, btnPdf1, btnPdfA4]) b.disabled = true;
 }
 
 function fileName(ext) {
@@ -82,6 +83,41 @@ btnCopy.addEventListener('click', async () => {
     flash(btnCopy, 'Kopieren fehlgeschlagen');
   }
 });
+
+// ---------------------------------------------------------------- Text
+
+const textBox = document.getElementById('textbox');
+const textOut = document.getElementById('textout');
+const textInfo = document.getElementById('textinfo');
+
+btnText.addEventListener('click', async () => {
+  const label = btnText.textContent;
+  btnText.disabled = true;
+  btnText.textContent = 'Text wird gelesen …';
+  try {
+    const text = await ocrImage(img, (p) => {
+      btnText.textContent = 'Text wird gelesen … ' + Math.round(p * 100) + ' %';
+    });
+    textOut.value = text;
+    textBox.hidden = false;
+    // Nach längerem Lesen lässt der Browser das Kopieren evtl. nur noch per Klick zu.
+    const copied = text && await navigator.clipboard.writeText(text).then(() => true, () => false);
+    textInfo.textContent = !text ? 'Kein Text gefunden.'
+      : (copied ? 'Bereits kopiert. ' : '') + 'Automatisch erkannt, bitte Zahlen und Namen prüfen.';
+  } catch (e) {
+    errorEl.textContent = 'Texterkennung fehlgeschlagen: ' + ((e && e.message) || e);
+    errorEl.style.display = 'block';
+  }
+  btnText.textContent = label;
+  btnText.disabled = false;
+});
+
+document.getElementById('textcopy').addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  await navigator.clipboard.writeText(textOut.value).then(() => flash(btn, 'Kopiert'), () => flash(btn, 'Kopieren fehlgeschlagen'));
+});
+
+document.getElementById('textclose').addEventListener('click', () => { textBox.hidden = true; });
 
 // ---------------------------------------------------------------- PDF
 // Schreibt ein PDF ohne Fremdbibliothek: jede Seite enthält einen JPEG-Ausschnitt.

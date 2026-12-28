@@ -1,0 +1,11 @@
+Texterkennung für snppr. Alle Dateien sind unverändert von registry.npmjs.org übernommen:
+
+tesseract.min.js, worker.min.js          tesseract.js 7.0.0, Ordner dist (Apache-2.0)
+                                         https://github.com/naptha/tesseract.js
+tesseract-core-simd-lstm.wasm.js         tesseract.js-core 7.0.0 (Apache-2.0)
+                                         https://github.com/naptha/tesseract.js-core
+deu.traineddata.gz                       @tesseract.js-data/deu 1.0.0, Ordner 4.0.0_best_int
+                                         Deutsches Sprachmodell von Tesseract (Apache-2.0)
+                                         https://github.com/tesseract-ocr/tessdata_best
+
+Lizenztext: LICENSE.txt
