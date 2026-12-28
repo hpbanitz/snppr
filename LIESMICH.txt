@@ -1,0 +1,11 @@
+Webseite snppr.de
+
+index.html        Startseite
+impressum.html    Impressum
+datenschutz.html  Datenschutz, geschrieben für GitHub Pages als Hoster
+stil.css          Farben und Gestaltung
+bilder/menue.png  Bild des Menüs. Zum Austauschen neue Datei mit gleichem Namen ablegen.
+bilder/vorschau.png  Vorschaubild für geteilte Links (1200 x 630)
+schrift/          Schrift Gabarito, liegt bewusst lokal, damit nichts von Google geladen wird
+
+Online über GitHub Pages aus dem Zweig gh-pages des Repositorys hpbanitz/snppr.

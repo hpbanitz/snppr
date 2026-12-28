@@ -1,0 +1,111 @@
+@font-face{font-family:Gabarito;src:url(schrift/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:light;--petrol:#0b7f86;--tief:#075a61;--nacht:#04363b;--creme:#fff3dc;--happen:#ffb52e;--weiss:#fffdf8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;min-height:100vh;margin:0;background:var(--nacht);color:var(--nacht);font:400 18px/1.55 Gabarito,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul,figure{margin:0}
+h1,h2{font-weight:800;line-height:1.05;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(40px,5.2vw,68px)}
+h2{font-size:clamp(32px,4vw,48px)}
+h3{font-size:23px;line-height:1.2;font-weight:700}
+a{color:inherit;text-underline-offset:.18em}
+:focus-visible{outline:3px solid var(--nacht);outline-offset:3px;border-radius:6px}
+.dunkel :focus-visible{outline-color:var(--happen)}
+.band{padding:clamp(56px,8vw,112px) max(5vw,20px)}
+.innen{max-width:1180px;margin-inline:auto}
+.dunkel{color:var(--creme)}
+.knopf{display:inline-flex;align-items:center;min-height:54px;padding:12px 26px;border-radius:14px;background:var(--happen);color:var(--nacht);font-weight:700;font-size:19px;text-decoration:none}
+.knopf:hover{background:#ffc65c}
+.knopf:active{transform:translateY(1px)}
+kbd{display:inline-block;padding:2px 9px;border-radius:7px;background:var(--creme);font:600 15px/1.5 Gabarito,system-ui,sans-serif;white-space:nowrap}
+
+/* Kopf */
+.kopf{position:relative;overflow:hidden;padding-top:26px;padding-bottom:0;background:var(--petrol)}
+nav{display:flex;flex-wrap:wrap;gap:4px 26px;align-items:center}
+nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:500}
+nav a:hover{text-decoration:underline}
+.marke{gap:12px;margin-right:auto;font-weight:800;font-size:28px;letter-spacing:-.02em}
+.marke:hover{text-decoration:none!important}
+.marke svg{width:46px;height:auto}
+.start{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:center}
+.start>div{position:relative;z-index:1;padding-block:48px 96px}
+.start p{max-width:30em;margin:22px 0 30px;font-size:20px}
+.start small{display:block;margin-top:16px;font-size:16px}
+.szene{display:block;overflow:visible;width:calc(100% + max(5vw,(100vw - 1180px)/2));height:auto;align-self:end}
+
+/* Aufnahmearten */
+.arten{background:var(--creme)}
+.arten .innen{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:40px clamp(32px,6vw,88px);align-items:center}
+.arten h2{grid-column:1/-1;max-width:17em}
+.wahl{display:grid;gap:8px}
+.wahl button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;width:100%;padding:16px 20px;border:0;border-radius:16px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wahl button:hover{background:#ffe9c2}
+.wahl button[aria-pressed=true]{background:var(--petrol);color:var(--creme)}
+.wahl button[aria-pressed=true] kbd{color:var(--nacht)}
+.wahl button:not([aria-pressed=true]) kbd{background:var(--weiss)}
+.wahl b{font-size:22px;font-weight:700;line-height:1.2}
+.wahl span{grid-column:1/-1;font-size:17px;line-height:1.45}
+.demo{position:relative;width:100%;max-width:560px;aspect-ratio:560/690;container-type:inline-size;justify-self:center}
+.demo svg{display:block;width:100%;height:auto}
+.fang{transition:all .45s cubic-bezier(.3,1.3,.5,1)}
+
+/* Danach */
+.danach{background:var(--tief)}
+.danach .innen{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px clamp(32px,6vw,88px);align-items:center}
+.danach h2+p{margin-top:20px;max-width:34em}
+.formate{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 48px;padding:0;list-style:none}
+.formate li{padding:10px 18px;border-radius:12px;background:var(--petrol);font-weight:700;font-size:20px}
+.danach h3+p{margin-top:8px;max-width:34em}
+.danach .abstand{margin-bottom:32px}
+.menue{justify-self:center;width:100%;max-width:380px}
+.menue div{padding:clamp(20px,3vw,36px);border-radius:28px;background:var(--happen)}
+.menue img{display:block;width:100%;height:auto;border-radius:12px}
+figcaption{margin-top:14px;font-size:16px}
+
+/* Klartext */
+.klar{background:var(--weiss)}
+.klar .innen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px clamp(32px,6vw,88px)}
+.klar ul{margin-top:22px;padding:0;list-style:none}
+.klar li{position:relative;padding:12px 0 12px 32px}
+.klar li::before{content:"";position:absolute;left:0;top:19px;width:14px;height:14px;border-radius:4px;background:var(--petrol)}
+.klar .nicht li::before{background:none;box-shadow:inset 0 0 0 3px var(--happen)}
+
+/* Holen */
+.holen{background:var(--happen)}
+.holen h2+p{margin:18px 0 28px;max-width:36em}
+.holen .knopf{background:var(--nacht);color:var(--creme)}
+.holen .knopf:hover{background:var(--tief)}
+.wege{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:44px}
+.weg{padding:clamp(24px,3vw,38px);border-radius:24px;background:var(--creme)}
+.apps{margin-top:32px;font-size:20px}
+.weg ol{margin-top:16px;padding-left:1.3em}
+.weg li{padding:6px 0 6px 6px}
+.weg li::marker{font-weight:800;color:var(--petrol)}
+.weg p{margin-top:14px}
+code{font:600 .92em/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.weg code{box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:1px 6px;border-radius:6px;background:#ffe3ae}
+
+/* Fuß, Textseiten */
+footer{background:var(--nacht)}
+footer.band{padding-block:36px}
+footer .innen{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center}
+footer span{margin-right:auto}
+footer a{display:inline-flex;align-items:center;min-height:44px}
+.text{flex:1;background:var(--weiss)}
+.text .innen{max-width:760px}
+.text h1{font-size:clamp(34px,5vw,48px);margin-bottom:28px}
+.text h2{font-size:25px;margin:38px 0 10px}
+.text p+p{margin-top:12px}
+.textkopf{background:var(--petrol);padding:20px max(5vw,20px)}
+.textkopf nav{max-width:760px;margin-inline:auto}
+.fehlt{padding:1px 8px;border-radius:6px;background:var(--happen);font-weight:600;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+@media(max-width:860px){
+ .start,.arten .innen,.danach .innen,.klar .innen,.wege{grid-template-columns:minmax(0,1fr)}
+ .start>div{padding-block:32px 0}
+ .szene{width:calc(100% + max(5vw,20px) + 12px);margin-left:-12px}
+ .demo{max-width:430px}
+ .wahl{order:-1}.arten h2{order:-2}
+ nav{gap:0 20px}.marke{width:100%}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fang{transition:none}}
