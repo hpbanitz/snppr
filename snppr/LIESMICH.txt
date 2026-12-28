@@ -10,11 +10,12 @@ Installation in Chrome und Brave
 1. ZIP in einen Ordner entpacken, der dauerhaft bleibt (die Erweiterung wird aus diesem Ordner geladen).
 2. brave://extensions bzw. chrome://extensions öffnen.
 3. Oben rechts "Entwicklermodus" einschalten.
-4. "Entpackte Erweiterung laden" und den Ordner "snppr" wählen.
+4. "Entpackte Erweiterung laden" und den entpackten Ordner "snppr-<Version>-chrome-brave" wählen.
 5. Das Symbol (petrolfarbener Fisch) über das Puzzleteil in die Leiste heften.
 
 Aktualisieren in Chrome und Brave
-Dateien im selben Ordner ersetzen, dann unter brave://extensions bzw. chrome://extensions bei snppr
+Dateien im bisher geladenen Ordner durch die neuen ersetzen (nicht den neuen Ordner laden, sonst gehen
+gespeicherte Aufnahmen und geänderte Kürzel verloren), dann unter brave://extensions bzw. chrome://extensions bei snppr
 auf den Neu-laden-Pfeil klicken.
 
 Installation in Firefox
