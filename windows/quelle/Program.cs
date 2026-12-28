@@ -43,7 +43,11 @@ namespace Snppr
                 catch (System.ComponentModel.Win32Exception) { } catch (InvalidOperationException) { }
             if (old == null) return false;
             string v = FileVersionInfo.GetVersionInfo(path).ProductVersion ?? ""; int plus = v.IndexOf('+'); if (plus > 0) v = v.Substring(0, plus);
-            if (MessageBox.Show("Es läuft noch snppr " + v + " aus einem anderen Ordner:\n" + Path.GetDirectoryName(path) + "\n\nBeenden und snppr " + Application.ProductVersion.Split('+')[0] + " starten? Einstellungen und Aufnahmen bleiben erhalten. Eine laufende Videoaufnahme bitte vorher beenden.", "snppr", MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1, MessageBoxOptions.DefaultDesktopOnly) != DialogResult.OK) return false;
+            using (var front = new Form { TopMost = true, ShowInTaskbar = false, FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.CenterScreen, Size = Size.Empty, Opacity = 0 })
+            {
+                front.Show(); Native.SetForegroundWindow(front.Handle);
+                if (MessageBox.Show(front, "Es läuft noch snppr " + v + " aus einem anderen Ordner:\n" + Path.GetDirectoryName(path) + "\n\nBeenden und snppr " + Application.ProductVersion.Split('+')[0] + " starten? Einstellungen und Aufnahmen bleiben erhalten. Eine laufende Videoaufnahme bitte vorher beenden.", "snppr", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return false;
+            }
             try
             {
                 // Ab 1.2 beendet sich snppr auf Zuruf selbst, ältere Fassungen kennen das nicht.
