@@ -42,6 +42,7 @@ jobs:
         name: Ergebnisse ins Protokoll
         shell: powershell
         run: |
+          if (!(Test-Path ergebnis\*)) { exit 0 }
           Remove-Item ergebnis\gross-?.* -ErrorAction SilentlyContinue
           Compress-Archive ergebnis\* ergebnis.zip
           $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\ergebnis.zip"))

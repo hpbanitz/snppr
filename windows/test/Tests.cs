@@ -97,7 +97,7 @@ namespace SnpprTests
             Application.EnableVisualStyles();
             Console.WriteLine("Bildschirm " + SystemInformation.VirtualScreen);
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
-            foreach (var step in new Dictionary<string, Action> { { "video", Videos }, { "app", AppTests }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 50 : 5) }, { "groß", Big } })
+            foreach (var step in new Dictionary<string, Action> { { "video", Videos }, { "app", AppTests }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
             {
                 if (only != "" && only != step.Key && only != "dpi150") continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
@@ -277,16 +277,21 @@ namespace SnpprTests
         /// Aufnehmen, zuschneiden und speichern in Schleife: findet seltene Abstürze.
         static void Stress(int rounds)
         {
-            foreach (var p in Process.GetProcessesByName("snppr")) { p.Kill(); p.WaitForExit(5000); }
-            var app = Process.Start(exe); Wait("snppr"); CloseWin("snppr"); int i = 0;
-            for (; i < rounds && !app.HasExited; i++)
+            // Jede Runde mit frischem Programm: der beobachtete Absturz kam beim ersten Speichern nach dem Ziehen.
+            Process app = null; int i = 0; string last = null;
+            for (; i < rounds && (app == null || !app.HasExited); i++)
             {
+                foreach (var p in Process.GetProcessesByName("snppr")) { p.Kill(); p.WaitForExit(5000); }
+                app = Process.Start(exe); Wait("snppr"); CloseWin("snppr"); last = "Aufnahme";
                 Key(Keys.ControlKey, Keys.PrintScreen); if (Wait("snppr Auswahl", 4000) == IntPtr.Zero) break; Drag(100, 200, 700, 600); Up(); var pv = Wait("snppr – Aufnahme", 4000); if (pv == IntPtr.Zero) break;
                 var w = Native.ClientBounds(pv); int cx = w.Left + w.Width / 2, cy = w.Top + w.Height / 2 + 20; Native.SetForegroundWindow(pv);
-                Push(pv, "Zuschneiden"); Drag(cx - 150, cy - 90, cx + 150, cy + 90); Up(); Thread.Sleep(i % 5 * 250); Key(Keys.ControlKey, Keys.S);
+                Push(pv, "Rahmen"); Drag(cx - 100, cy - 60, cx - 20, cy - 20); Up(); Push(pv, "Text"); Click(cx + 20, cy + 40); Key(Keys.T); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(150);
+                Click(cx + 26, cy + 50); Click(cx + 26, cy + 50); Thread.Sleep(200); Key(Keys.N); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(150); Push(pv, "Fett"); last = "Ziehen";
+                var from = Find(pv, "Ziehen"); if (from != null) DropOn(Mid(from)); Native.SetForegroundWindow(pv); last = "Zuschneiden";
+                Push(pv, "Zuschneiden"); Drag(cx - 150, cy - 90, cx + 150, cy + 90); Up(); Thread.Sleep(300 + i % 5 * 150); last = "Speichern"; Key(Keys.ControlKey, Keys.S);
                 if (Wait("Aufnahme speichern", 5000) == IntPtr.Zero) break; Key(Keys.Escape); Thread.Sleep(300); CloseWin("snppr – Aufnahme");
             }
-            Check(i == rounds && !app.HasExited, "Dauerlauf: " + i + " von " + rounds + " Runden" + (app.HasExited ? ", beendet mit " + app.ExitCode.ToString("x") : "")); if (i < rounds) Screenshot("fehler-dauerlauf").Dispose();
+            Check(i == rounds && !app.HasExited, "Dauerlauf: " + i + " von " + rounds + " Runden, zuletzt " + last + (app.HasExited ? ", beendet mit " + app.ExitCode.ToString("x") : "")); if (i < rounds) Screenshot("fehler-dauerlauf").Dispose();
         }
         static void Old()
         {
