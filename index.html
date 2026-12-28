@@ -112,7 +112,7 @@
 </div><p class="apps">Eine App für den Mac soll folgen.</p></div></section>
 </main>
 <footer class="band dunkel"><div class="innen"><span class="fussmarke"><svg viewBox="48 56 434 354" aria-hidden="true"><path fill="#fff3dc" fill-rule="evenodd" d="M52 200C52 176 80 165 97 182L138 218C147 198 161 180 179 164C189 140 186 116 172 96C160 78 172 58 194 60C246 65 292 90 318 129C355 134 387 150 412 176C420 185 419 197 411 205L342 270L404 326C413 334 414 346 406 355C376 388 336 406 290 406C222 406 164 376 137 324L97 360C80 377 52 366 52 342ZM288 172a30 30 0 1 0 .1 0Z"/><rect x="404" y="232" width="74" height="74" rx="16" fill="#ffb52e"/></svg><span>snppr © <span id="jahr">2026</span></span></span><a href="https://github.com/hpbanitz/snppr" target="_blank" rel="noopener">GitHub</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>
-<script>{const j=new Date().getFullYear();if(j>2026)document.getElementById('jahr').textContent='2026–'+j}</script>
+<script>document.getElementById('jahr').textContent=new Date().getFullYear()</script>
 <script>
 {const f=document.getElementById('fang'),alle=document.querySelectorAll('.arten .wahl button');
 for(const b of alle)b.addEventListener('click',()=>{for(const x of alle)x.setAttribute('aria-pressed',x===b);
