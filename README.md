@@ -9,6 +9,6 @@ Screenshot- und Video-Erweiterung für Chrome und Brave (Manifest V3).
 - Videoaufnahme von Tab, Fenster oder Bildschirm als MP4 oder WebM
 - Aufnahmen bleiben lokal im Browser
 
-Installation, Bedienung und bekannte Grenzen stehen in [snppr/LIESMICH.txt](snppr/LIESMICH.txt).
+Fertiges Paket zum Installieren: [snppr.zip](snppr.zip). Installation, Bedienung und bekannte Grenzen stehen in [snppr/LIESMICH.txt](snppr/LIESMICH.txt).
 
 Für die Weiterentwicklung: [Projektstand](snppr-Projektstand.md) (Aufbau, Entscheidungen, Teststand) und [Projektanweisungen](snppr-Projektanweisungen.md).
