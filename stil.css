@@ -1,7 +1,7 @@
 @font-face{font-family:Gabarito;src:url(schrift/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
 :root{color-scheme:light;--petrol:#0b7f86;--tief:#075a61;--nacht:#04363b;--creme:#fff3dc;--happen:#ffb52e;--weiss:#fffdf8}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:24px;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;scroll-padding-top:68px;-webkit-text-size-adjust:100%}
 body{display:flex;flex-direction:column;min-height:100vh;margin:0;background:var(--nacht);color:var(--nacht);font:400 18px/1.55 Gabarito,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,p,ol,ul,figure{margin:0}
 h1,h2{font-weight:800;line-height:1.05;letter-spacing:-.015em;text-wrap:balance}
@@ -20,7 +20,9 @@ a{color:inherit;text-underline-offset:.18em}
 kbd{display:inline-block;padding:2px 9px;border-radius:7px;background:var(--creme);font:600 15px/1.5 Gabarito,system-ui,sans-serif;white-space:nowrap}
 
 /* Kopf */
-.kopf{position:relative;overflow:hidden;padding-top:26px;padding-bottom:0;background:var(--petrol)}
+.leiste{position:sticky;top:0;z-index:10;padding:12px max(5vw,20px);background:var(--petrol);box-shadow:0 1px 0 #04363b40}
+.leiste nav{max-width:1180px;margin-inline:auto}
+.kopf{position:relative;overflow:hidden;padding-top:12px;padding-bottom:0;background:var(--petrol)}
 nav{display:flex;flex-wrap:wrap;gap:4px 26px;align-items:center}
 nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:500}
 nav a:hover{text-decoration:underline}
@@ -96,8 +98,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 .text h1{font-size:clamp(34px,5vw,48px);margin-bottom:28px}
 .text h2{font-size:25px;margin:38px 0 10px}
 .text p+p{margin-top:12px}
-.textkopf{background:var(--petrol);padding:20px max(5vw,20px)}
-.textkopf nav{max-width:760px;margin-inline:auto}
+.leiste.textkopf nav{max-width:760px;margin-inline:auto}
 .fehlt{padding:1px 8px;border-radius:6px;background:var(--happen);font-weight:600;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 
 @media(max-width:860px){
@@ -106,6 +107,6 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
  .szene{width:calc(100% + max(5vw,20px) + 12px);margin-left:-12px}
  .demo{max-width:430px}
  .wahl{order:-1}.arten h2{order:-2}
- nav{gap:0 20px}.marke{width:100%}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fang{transition:none}}
+@media(max-width:520px){html{scroll-padding-top:56px}nav{flex-wrap:nowrap;gap:0 14px;font-size:16px}.leiste{padding-block:6px}.leiste:not(.textkopf) .marke span{display:none}}
