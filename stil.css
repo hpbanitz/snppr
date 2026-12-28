@@ -53,16 +53,22 @@ nav a:hover{text-decoration:underline}
 
 /* Danach */
 .danach{background:var(--tief)}
-.danach .innen{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px clamp(32px,6vw,88px);align-items:center}
-.danach h2+p{margin-top:20px;max-width:34em}
-.formate{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 48px;padding:0;list-style:none}
-.formate li{padding:10px 18px;border-radius:12px;background:var(--petrol);font-weight:700;font-size:20px}
-.danach h3+p{margin-top:8px;max-width:34em}
-.danach .abstand{margin-bottom:32px}
-.menue{justify-self:center;width:100%;max-width:380px}
-.menue div{padding:clamp(20px,3vw,36px);border-radius:28px;background:var(--happen)}
+.schau{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px clamp(24px,4vw,56px);align-items:center;margin-top:36px}
+.danach .wahl{margin-left:-20px}
+.danach .wahl button:hover{background:#0b7f8680}
+.danach .wahl button[aria-pressed=true]{background:var(--petrol)}
+.film{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:24px}
+.film::-webkit-scrollbar{display:none}
+.film svg{flex:0 0 100%;width:100%;height:auto;scroll-snap-align:start;scroll-snap-stop:always}
+.punkte{display:flex;justify-content:center;margin-top:8px}
+.punkte button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.punkte button::before{content:"";width:14px;height:14px;border-radius:50%;background:#4f9ca1}
+.punkte button:hover::before{background:var(--creme)}
+.punkte button[aria-pressed=true]::before{background:var(--happen)}
+.menuezeile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px clamp(24px,4vw,56px);align-items:center;margin-top:clamp(56px,8vw,96px)}
+.menuezeile p{margin-top:18px;max-width:30em}
+.menue{justify-self:center;width:100%;max-width:380px;padding:clamp(20px,3vw,36px);border-radius:28px;background:var(--happen)}
 .menue img{display:block;width:100%;height:auto;border-radius:12px}
-figcaption{margin-top:14px;font-size:16px}
 
 /* Klartext */
 .klar{background:var(--weiss)}
@@ -102,11 +108,14 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 .fehlt{padding:1px 8px;border-radius:6px;background:var(--happen);font-weight:600;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 
 @media(max-width:860px){
- .start,.arten .innen,.danach .innen,.klar .innen,.wege{grid-template-columns:minmax(0,1fr)}
+ .start,.arten .innen,.schau,.menuezeile,.klar .innen,.wege{grid-template-columns:minmax(0,1fr)}
  .start>div{padding-block:32px 0}
  .szene{width:calc(100% + max(5vw,20px) + 12px);margin-left:-12px}
  .demo{max-width:430px}
  .wahl{order:-1}.arten h2{order:-2}
+ .danach .wahl{margin-inline:-12px;order:0}
+ .buehne{order:-1;position:sticky;top:56px;z-index:2;padding-top:12px;margin-inline:-4px;background:var(--tief)}
+ .schau{gap:8px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fang{transition:none}}
 @media(max-width:520px){html{scroll-padding-top:56px}nav{flex-wrap:nowrap;gap:0 14px;font-size:16px}.leiste{padding-block:6px}.leiste:not(.textkopf) .marke span{display:none}}
