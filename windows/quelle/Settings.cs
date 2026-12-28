@@ -47,6 +47,9 @@ namespace Snppr
         public static void Set(string k, string val) { v[k] = val; Save(); }
         public static bool GetBool(string k, bool def) { return Get(k, def ? "ja" : "nein") == "ja"; }
         public static void SetBool(string k, bool b) { Set(k, b ? "ja" : "nein"); }
+        /// Systemton ist von Haus aus an: Ein stummes Video überrascht mehr als eines mit Ton. Das Mikrofon schaltet nur der Nutzer ein.
+        public static bool SystemAudio { get { return GetBool("Systemton", true); } set { SetBool("Systemton", value); } }
+        public static bool Microphone { get { return GetBool("Mikrofon", false); } set { SetBool("Mikrofon", value); } }
         public static int GetInt(string k, int def) { int i; return int.TryParse(Get(k, ""), NumberStyles.Integer, CultureInfo.InvariantCulture, out i) ? i : def; }
 
         static string Folder(string key, Environment.SpecialFolder root)

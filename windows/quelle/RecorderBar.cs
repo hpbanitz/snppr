@@ -71,8 +71,9 @@ namespace Snppr
             if (setup)
             {
                 time.Text = "Bereit"; time.Width = S(64); x = time.Right + S(4);
-                sys = Btn(this, "Systemton", Settings.GetBool("Systemton", false) ? "\uE767" : "\uE74F", FlatButton.Look.Dark, x, y, 0, bh, () => Flip("Systemton")); sys.Toggled = Settings.GetBool("Systemton", false); x += sys.Width + S(4);
-                mic = Btn(this, "Mikrofon", "\uE720", FlatButton.Look.Dark, x, y, 0, bh, () => Flip("Mikrofon")); mic.Toggled = Settings.GetBool("Mikrofon", false); x += mic.Width + S(8);
+                bool so = Settings.SystemAudio, mo = Settings.Microphone;
+                sys = Btn(this, so ? "Systemton an" : "Systemton aus", so ? "\uE767" : "\uE74F", FlatButton.Look.Dark, x, y, 0, bh, () => { Settings.SystemAudio = !so; Refill(); }); sys.Toggled = so; x += sys.Width + S(4);
+                mic = Btn(this, mo ? "Mikrofon an" : "Mikrofon aus", "\uE720", FlatButton.Look.Dark, x, y, 0, bh, () => { Settings.Microphone = !mo; Refill(); }); mic.Toggled = mo; x += mic.Width + S(8);
                 Ticks(sys); Ticks(mic);
                 main = Btn(this, "Aufnahme starten", "", FlatButton.Look.Primary, x, y, 0, bh, Begin); x += main.Width + S(4);
             }
@@ -92,7 +93,6 @@ namespace Snppr
             Tick();
         }
         void Ticks(FlatButton b) { b.Text = (b.Toggled ? "\u2713 " : "") + b.Text; b.Width = b.Fit(); }
-        void Flip(string key) { Settings.SetBool(key, !Settings.GetBool(key, false)); Refill(); }
 
         int center; Point grab;
         void Place()
@@ -112,7 +112,7 @@ namespace Snppr
             if (phase != Phase.Setup) return;
             string file = Path.Combine(Settings.VideoFolder, "snppr " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".mp4");
             double[] q = { 0.1, 0.2, 0.35 };
-            rec = new Recorder(source, new RecordOptions { File = file, SystemAudio = Settings.GetBool("Systemton", false), Microphone = Settings.GetBool("Mikrofon", false), Quality = q[Math.Max(0, Math.Min(2, Settings.GetInt("Videoqualität", 1)))] });
+            rec = new Recorder(source, new RecordOptions { File = file, SystemAudio = Settings.SystemAudio, Microphone = Settings.Microphone, Quality = q[Math.Max(0, Math.Min(2, Settings.GetInt("Videoqualität", 1)))] });
             Cursor = Cursors.WaitCursor;
             // Erst alles aufbauen, dann herunterzählen: Beim Start läuft der Kodierer schon.
             try { rec.Prepare(); }

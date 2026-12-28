@@ -27,7 +27,23 @@ jobs:
         timeout-minutes: 4
         shell: powershell
         run: Add-WindowsCapability -Online -Name 'Language.OCR~~~de-DE~0.0.1.0'
+      # Die Testrechner haben keine Soundkarte. Das virtuelle Kabel ist Lautsprecher und Mikrofon zugleich.
+      - name: Virtuelles Tongerät
+        timeout-minutes: 4
+        shell: powershell
+        run: |
+          Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip -OutFile kabel.zip
+          Expand-Archive kabel.zip kabel
+          $st = New-Object Security.Cryptography.X509Certificates.X509Store 'TrustedPublisher', 'LocalMachine'; $st.Open('ReadWrite')
+          Get-ChildItem kabel -Include *.cat, *.sys -Recurse | ForEach-Object { $c = (Get-AuthenticodeSignature $_.FullName).SignerCertificate; if ($c) { $st.Add($c) } }
+          $st.Close()
+          foreach ($k in 'HKLM:', 'HKCU:') { foreach ($n in '', '\NonPackaged') { $p = "$k\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$n"; New-Item $p -Force | Out-Null; Set-ItemProperty $p Value Allow } }
+          Set-Service Audiosrv -StartupType Automatic; Start-Service Audiosrv
+          $i = Start-Process kabel\VBCABLE_Setup_x64.exe '-i','-h' -PassThru; if (!$i.WaitForExit(90000)) { 'Einrichtung hängt'; $i.Kill() }
+          Start-Sleep 5; Restart-Service Audiosrv -Force; Start-Sleep 3
+          Get-CimInstance Win32_SoundDevice | ForEach-Object { "SOUND $($_.Name) $($_.Status)" }
       - name: Tests
+        env: { TONGERAET: ja }
         shell: powershell
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue

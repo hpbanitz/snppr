@@ -1,4 +1,4 @@
-snppr für Windows 1.2.0
+snppr für Windows 1.2.1
 =======================
 
 Screenshots, lange Aufnahmen und Videos in jedem Programm. Für Windows 10 und 11.
@@ -56,10 +56,12 @@ Vorschaufenster und per Rechtsklick in "Letzte Aufnahmen". Einzelne Zeichen kön
 also prüfen. Fehlen Umlaute, ist in Windows das deutsche Sprachpaket mit Texterkennung nicht installiert.
 
 Video
-Bereich aufziehen, Fenster anklicken oder Enter für den ganzen Bildschirm. In der Leiste Systemton und Mikrofon
-wählen, dann "Aufnahme starten". snppr bereitet die Aufnahme vor und zählt erst danach 3 Sekunden herunter
-(abschaltbar). Der rote Punkt mit der laufenden Zeit erscheint erst, wenn das erste Bild geschrieben ist.
+Bereich aufziehen, Fenster anklicken oder Enter für den ganzen Bildschirm. In der Leiste schalten zwei Knöpfe den
+Ton: Systemton ist von Haus aus an, das Mikrofon aus. snppr merkt sich die Wahl. Dann "Aufnahme starten": snppr
+bereitet die Aufnahme vor und zählt erst danach 3 Sekunden herunter (abschaltbar). Der rote Punkt mit der
+laufenden Zeit erscheint erst, wenn das erste Bild geschrieben ist.
 Gespeichert wird als MP4 im Ordner Videos\snppr.
+- Blieb ein Video ohne Ton, sagt snppr das direkt nach der Aufnahme und nennt den Grund.
 - Leiste und Rahmen sind im Film nicht zu sehen (ab Windows 10 Version 2004).
 - Ein aufgenommenes Fenster wird verfolgt, wenn es verschoben wird. Liegt etwas davor, ist das im Film.
 - Wird der Rechner während der Aufnahme hart ausgeschaltet, ist die Datei unbrauchbar.
