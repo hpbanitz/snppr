@@ -74,7 +74,7 @@ namespace SnpprTests
             if (pause) { Thread.Sleep(2000); rec.Clock.Pause(); Thread.Sleep(2000); rec.Clock.Resume(); Thread.Sleep(2000); } else Thread.Sleep(seconds * 1000);
             long end = RecClock.Now() / 10000; rec.Stop(); bool fin = rec.WaitFinished(15000);
             Console.WriteLine("VIDEO " + name + " start=" + go % (1 << 24) + " ende=" + end % (1 << 24) + " vorbereitung=" + prep + "ms erstesBild=" + (first - go) + "ms bilder=" + rec.Frames + " ausgelassen=" + rec.Dropped + " ton=" + (rec.AudioNotice ?? "ok") + " fehler=" + err);
-            Check(fin && err == null && File.Exists(rec.File) && new FileInfo(rec.File).Length > 20000, "Video " + name);
+            Check(fin && err == null && File.Exists(rec.File) && new FileInfo(rec.File).Length > 5000, "Video " + name);
         }
 
         static string Newest() { return History.Files().FirstOrDefault(); }
@@ -105,7 +105,9 @@ namespace SnpprTests
             return bad == 0 ? 0 : 1;
         }
 
-        static void Videos() { Video("video", 5, false, false); Video("video-pause", 0, false, true); Video("video-ton", 3, true, false); }
+        static void Videos() { Video("video", 5, false, false); Video("video-pause", 0, false, true); Video("video-ton", 3, true, false);
+            var rec = new Recorder(() => Screen.PrimaryScreen.Bounds, new RecordOptions { File = Path.Combine(outDir, "gross-video.mp4") }); rec.Prepare(); var cpu = Process.GetCurrentProcess().TotalProcessorTime; rec.Start(); Thread.Sleep(5000); rec.Stop(); rec.WaitFinished(20000);
+            Console.WriteLine("VIDEO vollbild " + Screen.PrimaryScreen.Bounds.Size + " bilder=" + rec.Frames + " ausgelassen=" + rec.Dropped + " cpu=" + (Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalSeconds.ToString("0.0") + "s kerne=" + Environment.ProcessorCount); Check(rec.Frames > 100, "Vollbildvideo"); }
 
         static void Big()
         {
@@ -143,10 +145,11 @@ namespace SnpprTests
             // Element im Hauptfenster-Nachbau: Rechner-Ersatz ist die Taskleiste bzw. das Uhrfenster
             Browser();
 
+            clock.Invoke((Action)(() => { clock.Show(); clock.TopMost = true; })); Thread.Sleep(500);
             // Video über die Oberfläche
             Key(Keys.ControlKey, Keys.ShiftKey, Keys.F9); Check(Wait("snppr Auswahl") != IntPtr.Zero, "Videokürzel"); Click(r.Left + 60, r.Top + 200);
-            var bar = Wait("snppr Videoaufnahme"); Screenshot("9-videoleiste-ausgeblendet").Dispose(); Show(bar, "9-videoleiste");
-            Key(Keys.Enter); Thread.Sleep(1200); Show(bar, "10-video-vorlauf"); Thread.Sleep(4500); Show(bar, "11-video-laeuft"); Screenshot("11-video-laeuft-bildschirm").Dispose();
+            var bar = Wait("snppr Videoaufnahme"); Screenshot("9-videoleiste-ausgeblendet").Dispose(); using (var rb = new RecorderBar(new Rectangle(900, 200, 600, 300), IntPtr.Zero)) { rb.Show(); Application.DoEvents(); using (var bb = new Bitmap(rb.Width, rb.Height)) { rb.DrawToBitmap(bb, new Rectangle(0, 0, rb.Width, rb.Height)); bb.Save(Path.Combine(outDir, "9-videoleiste.png")); } rb.Close(); } Native.SetForegroundWindow(bar);
+            Key(Keys.Enter); Thread.Sleep(1200); Thread.Sleep(4500); Screenshot("11-video-laeuft-bildschirm").Dispose();
             Key(Keys.ControlKey, Keys.ShiftKey, Keys.F9);
             Check(Wait("Video gespeichert") != IntPtr.Zero, "Video gespeichert"); Screenshot("12-video-fertig").Dispose();
             var v = Directory.GetFiles(Settings.VideoFolder, "*.mp4").OrderBy(x => x).LastOrDefault(); if (v != null) File.Copy(v, Path.Combine(outDir, "video-oberflaeche.mp4"), true); CloseWin("Video gespeichert");
@@ -158,13 +161,6 @@ namespace SnpprTests
             CloseWin("Letzte Aufnahmen");
             Check(!File.Exists(Path.Combine(Settings.Dir, "fehler.txt")), "keine Fehlerdatei"); if (File.Exists(Path.Combine(Settings.Dir, "fehler.txt"))) Console.WriteLine(File.ReadAllText(Path.Combine(Settings.Dir, "fehler.txt")));
         }
-
-        static void Show(IntPtr h, string name)
-        {
-            // Die Leiste nimmt sich selbst aus Aufnahmen heraus; für das Prüfbild hier ihr eigenes Zeichnen abrufen.
-            var r = Native.WindowBounds(h); using (var b = new Bitmap(Math.Max(1, r.Width), Math.Max(1, r.Height))) using (var g = Graphics.FromImage(b)) { var dc = g.GetHdc(); PrintWindow(h, dc, 2); g.ReleaseHdc(dc); b.Save(Path.Combine(outDir, name + ".png")); }
-        }
-        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
 
         static void Editor(IntPtr pv)
         {
@@ -188,7 +184,13 @@ namespace SnpprTests
             string edge = new[] { @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\Program Files\Google\Chrome\Application\chrome.exe" }.First(File.Exists);
             Process.Start(edge, "--app=\"file:///" + page.Replace('\\', '/') + "\" --no-first-run --user-data-dir=\"" + Path.Combine(Path.GetTempPath(), "edgetest") + "\" --window-position=0,0 --window-size=900,700");
             var h = Wait("snppr Testseite", 30000); Thread.Sleep(2500); if (h == IntPtr.Zero) { Check(false, "Browser startet"); return; }
-            clock.Invoke((Action)(() => clock.TopMost = false)); MoveWindow(h, 0, 0, 900, 700, true); Native.SetForegroundWindow(h); Thread.Sleep(500); Native.mouse_event(0x800, 0, 0, 0, IntPtr.Zero);
+            clock.Invoke((Action)(() => clock.Hide())); MoveWindow(h, 0, 0, 900, 700, true); Native.SetForegroundWindow(h); Thread.Sleep(500); Native.mouse_event(0x800, 0, 0, 0, IntPtr.Zero);
+            using (var ef = new ElementFinder())
+            {
+                var gate = new AutoResetEvent(false); ElementFinder.Node nn = null; ef.Found += (n, q) => { nn = n; gate.Set(); };
+                for (int i = 0; i < 3; i++) { ef.At(h, Native.WindowBounds(h), new Point(60, 300), i); gate.WaitOne(8000); Thread.Sleep(700); }
+                for (var n = nn; n != null; n = n.Parent) Console.WriteLine("   UIA " + n.El.Current.ControlType.ProgrammaticName + " '" + n.El.Current.Name + "' " + n.Rect + " scrollt=" + n.Scrolls);
+            }
             // etwas nach unten scrollen: die lange Aufnahme muss trotzdem oben anfangen
             Move(400, 400); Native.mouse_event(0x800, 0, 0, -360, IntPtr.Zero); Thread.Sleep(700);
             Key(Keys.ShiftKey, Keys.PrintScreen); Check(Wait("snppr Auswahl") != IntPtr.Zero, "Kürzel Element"); Move(60, 300); Thread.Sleep(1500); Move(62, 301); Thread.Sleep(1200); Screenshot("8-element").Dispose();

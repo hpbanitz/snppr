@@ -118,8 +118,8 @@ namespace Snppr
             writer.AddStream(t, out vStream);
 
             MF.MFCreateMediaType(out t); ta = (MF.IMFAttributes)t;
-            MF.Set(ta, MF.MajorType, MF.Video); MF.Set(ta, MF.Subtype, MF.Rgb32); MF.Set(ta, MF.Stride, w * 4);
-            Common(ta);
+            MF.Set(ta, MF.MajorType, MF.Video); MF.Set(ta, MF.Subtype, MF.Nv12); MF.Set(ta, MF.Stride, w);
+            Common(ta); Colors(ta);
             writer.SetInputMediaType(vStream, t, null);
 
             if (opt.SystemAudio || opt.Microphone) SetupAudio();
@@ -132,9 +132,9 @@ namespace Snppr
             MF.Set(t, MF.FrameSize, w, h); MF.Set(t, MF.FrameRate, Fps, 1); MF.Set(t, MF.PixelAspect, 1, 1);
         }
 
-        static void Colors(MF.IMFAttributes t)
+        void Colors(MF.IMFAttributes t)
         {
-            MF.Set(t, MF.YuvMatrix, 1); MF.Set(t, MF.Primaries, 2); MF.Set(t, MF.Transfer, 5); MF.Set(t, MF.Range, 2);
+            MF.Set(t, MF.YuvMatrix, h >= 720 ? 1 : 2); MF.Set(t, MF.Primaries, 2); MF.Set(t, MF.Transfer, 5); MF.Set(t, MF.Range, 2);
         }
 
         // ---------- Bild ----------
@@ -191,17 +191,42 @@ namespace Snppr
         long Queued()
         {
             var s = new MF.Stats(); s.cb = Marshal.SizeOf(typeof(MF.Stats));
-            try { writer.GetStatistics(vStream, ref s); return (s.received - s.encoded) * w * h * 4L; }
+            try { writer.GetStatistics(vStream, ref s); return (s.received - s.encoded) * w * h * 3L / 2; }
             catch (COMException) { return 0; }
             catch (ArgumentException) { return 0; }
         }
 
         void WriteVideo(long time)
         {
-            MF.IMFMediaBuffer b; IntPtr p; int a, c; int n = w * h * 4;
+            MF.IMFMediaBuffer b; IntPtr p; int a, c; int n = w * h * 3 / 2;
             MF.MFCreateMemoryBuffer(n, out b);
-            b.Lock(out p, out a, out c); Native.CopyMemory(p, grab.Bits, (IntPtr)n); b.Unlock(); b.SetCurrentLength(n);
+            b.Lock(out p, out a, out c); ToNv12(grab.Bits, p); b.Unlock(); b.SetCurrentLength(n);
             Write(vStream, b, time, 10000000 / Fps);
+        }
+
+        /// Eigene Umrechnung von RGB nach YUV: Der Wandler von Windows rechnet mal nach BT.601, schreibt aber BT.709
+        /// in die Datei, dann stimmen die Farben nicht. Kleine Bilder nach 601, ab 720 Zeilen nach 709, wie es Abspieler erwarten.
+        unsafe void ToNv12(IntPtr src, IntPtr dst)
+        {
+            int[] k = h >= 720 ? new[] { 11966, 40254, 4064, -6596, -22189, 28784, 28784, -26145, -2639 }
+                               : new[] { 16829, 33039, 6416, -9714, -19070, 28784, 28784, -24103, -4681 };
+            int yr = k[0], yg = k[1], yb = k[2], ur = k[3], ug = k[4], ub = k[5], vr = k[6], vg = k[7], vb = k[8];
+            int bands = Math.Min(8, Math.Max(1, Environment.ProcessorCount - 1)), rows = h / 2;
+            byte* s0 = (byte*)src, d0 = (byte*)dst;
+            System.Threading.Tasks.Parallel.For(0, bands, i =>
+            {
+                for (int r = rows * i / bands; r < rows * (i + 1) / bands; r++)
+                {
+                    byte* a = s0 + (long)r * 2 * w * 4, b = a + w * 4, y1 = d0 + (long)r * 2 * w, y2 = y1 + w, uv = d0 + (long)w * h + (long)r * w;
+                    for (int x = 0; x < w; x += 2, a += 8, b += 8, y1 += 2, y2 += 2, uv += 2)
+                    {
+                        y1[0] = (byte)((yr * a[2] + yg * a[1] + yb * a[0] + 1081344) >> 16); y1[1] = (byte)((yr * a[6] + yg * a[5] + yb * a[4] + 1081344) >> 16);
+                        y2[0] = (byte)((yr * b[2] + yg * b[1] + yb * b[0] + 1081344) >> 16); y2[1] = (byte)((yr * b[6] + yg * b[5] + yb * b[4] + 1081344) >> 16);
+                        int R = a[2] + a[6] + b[2] + b[6], G = a[1] + a[5] + b[1] + b[5], B = a[0] + a[4] + b[0] + b[4];
+                        uv[0] = (byte)((ur * R + ug * G + ub * B + 33685504) >> 18); uv[1] = (byte)((vr * R + vg * G + vb * B + 33685504) >> 18);
+                    }
+                }
+            });
         }
 
         void Write(int stream, MF.IMFMediaBuffer b, long time, long dur)

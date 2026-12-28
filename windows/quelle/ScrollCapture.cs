@@ -82,17 +82,17 @@ namespace Snppr
                     }
 
                     var st = new Stitcher(area.Width, area.Height, cur);
-                    int notches = 1, idle = 0;
+                    int notches = 1, idle = 0; double perNotch = 0;
                     while (!Stopped())
                     {
                         Wheel(-notches);
-                        var r = st.Add(Settled(90));
+                        var r = st.Add(Settled(90), (int)(notches * perNotch));
                         if (r == Stitcher.Result.NoMatch && notches > 1)
                         {
                             // zu weit gescrollt: halb zurück und noch einmal vergleichen
                             int back = notches - Math.Max(1, notches / 3);
                             Wheel(back); notches -= back;
-                            r = st.Add(Settled(120));
+                            r = st.Add(Settled(120), (int)(notches * perNotch));
                         }
                         if (r == Stitcher.Result.NoMatch)
                         {
@@ -103,7 +103,11 @@ namespace Snppr
                         }
                         if (r == Stitcher.Result.NoMove)
                         {
-                            if (++idle >= 2) break;
+                            if (++idle >= 2)
+                            {
+                                if (st.Blank) Notice = "Die Aufnahme endet auf einer leeren Fläche. Falls darunter noch etwas kommt, dort mit Umschalt+Klick eine zweite Aufnahme beginnen.";
+                                break;
+                            }
                             Thread.Sleep(350);         // nachladende Inhalte abwarten
                             continue;
                         }
@@ -114,7 +118,8 @@ namespace Snppr
                             Notice = "Die Aufnahme endet hier, weil die größte Bildhöhe erreicht ist.";
                             break;
                         }
-                        double perNotch = (double)st.LastShift / notches;
+                        double now = (double)st.LastShift / notches;
+                        if (now > perNotch) perNotch = now;      // am Seitenende ist der letzte Schritt kürzer
                         notches = Math.Max(1, Math.Min(30, (int)(st.Usable * 0.6 / Math.Max(1, perNotch))));
                     }
                     if (stop) Notice = "Die Aufnahme wurde vorzeitig beendet.";

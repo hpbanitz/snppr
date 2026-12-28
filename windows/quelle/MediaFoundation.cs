@@ -36,7 +36,7 @@ namespace Snppr
         public static readonly Guid Video = new Guid("73646976-0000-0010-8000-00aa00389b71");
         public static readonly Guid Audio = new Guid("73647561-0000-0010-8000-00aa00389b71");
         public static readonly Guid H264 = new Guid("34363248-0000-0010-8000-00aa00389b71");
-        public static readonly Guid Rgb32 = new Guid("00000016-0000-0010-8000-00aa00389b71");
+        public static readonly Guid Nv12 = new Guid("3231564e-0000-0010-8000-00aa00389b71");
         public static readonly Guid Aac = new Guid("00001610-0000-0010-8000-00aa00389b71");
         public static readonly Guid Pcm = new Guid("00000001-0000-0010-8000-00aa00389b71");
 

@@ -44,7 +44,8 @@ namespace Snppr
             return s;
         }
 
-        public Result Add(int[] px)
+        /// expected: aus den bisherigen Schritten erwartete Verschiebung, 0 wenn unbekannt.
+        public Result Add(int[] px, int expected)
         {
             float[] a = lastSig, b = Signature(px);
 
@@ -55,13 +56,16 @@ namespace Snppr
                 for (int y = 0; y < H; y++) if (Math.Abs(a[y * Blocks + c] - b[y * Blocks + c]) > 2f) n++;
                 if (n > 2) changed.Add(c);
             }
-            if (changed.Count == 0) return Result.NoMove;
+            if (changed.Count == 0) { Blank = IsBlank(b); return Result.NoMove; }
             int[] ch = changed.ToArray();
 
             // Feste Kopf- und Fußleisten: Zeilen, die in beiden Abzügen gleich sind.
-            int head = 0, foot = 0, cap = H * 2 / 5;
-            for (int y = 0; y < cap && Same(a, b, y, ch); y++) if (Textured(b, y, ch)) head = y + 1;
-            for (int y = 0; y < cap && Same(a, b, H - 1 - y, ch); y++) if (Textured(b, H - 1 - y, ch)) foot = y + 1;
+            // Reicht die Gleichheit sehr weit, ist es eher leere Fläche: dann nur bis zur letzten Zeile mit Inhalt.
+            int cap = H * 2 / 5, head = 0, foot = 0, headText = 0, footText = 0;
+            for (; head < cap && Same(a, b, head, ch); head++) if (Textured(b, head, ch)) headText = head + 1;
+            for (; foot < cap && Same(a, b, H - 1 - foot, ch); foot++) if (Textured(b, H - 1 - foot, ch)) footText = foot + 1;
+            if (head == cap) head = headText;
+            if (foot == cap) foot = footText;
             if (footer >= 0) foot = Math.Max(foot, footer);
             if (H - head - foot < 40) { head = 0; foot = Math.Max(0, footer); }
 
@@ -94,11 +98,13 @@ namespace Snppr
             float best = float.MaxValue;
             for (int d = 0; d <= maxShift; d++) if (trimmed[d] <= limit && full[d] < best) best = full[d];
             if (best == float.MaxValue) return Result.NoMatch;
-            int shift = 0;
+            // Auf leeren Flächen passen viele Verschiebungen gleich gut; dann entscheidet die erwartete.
+            int shift = -1;
             for (int d = 0; d <= maxShift; d++)
-                if (trimmed[d] <= limit && full[d] <= best + 0.1f) { shift = d; break; }
+                if (trimmed[d] <= limit && full[d] <= best + 0.1f && (shift < 0 || expected > 0 && Math.Abs(d - expected) < Math.Abs(shift - expected))) shift = d;
             // innerhalb derselben Mulde das genaue Minimum nehmen
             while (shift < maxShift && full[shift + 1] < full[shift]) shift++;
+            while (shift > 0 && full[shift - 1] < full[shift]) shift--;
             if (shift == 0) return Result.NoMove;
 
             if (footer < 0)
@@ -111,6 +117,16 @@ namespace Snppr
             Height += shift; LastShift = shift;
             last = px; lastSig = b;
             return Result.Appended;
+        }
+
+        /// Beim letzten Vergleich war außer festen Leisten nichts zu sehen, an dem sich Bewegung erkennen ließe.
+        public bool Blank { get; private set; }
+
+        bool IsBlank(float[] s)
+        {
+            for (int y = H * 2 / 5; y < H * 4 / 5; y++)
+                for (int c = 1; c < Blocks - 2; c++) if (Math.Abs(s[y * Blocks + c] - s[(y - 1) * Blocks + 1]) > 2f) return false;
+            return true;
         }
 
         static bool Same(float[] a, float[] b, int y, int[] ch)

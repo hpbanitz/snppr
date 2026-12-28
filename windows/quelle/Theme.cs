@@ -102,7 +102,7 @@ namespace Snppr
                 if (Badge != "") using (var f = Theme.Ui(s, 12))
                     {
                         bw = TextRenderer.MeasureText(Badge, f).Width + (int)(4 * s);
-                        TextRenderer.DrawText(g, Badge, f, new Rectangle(Width - bw - pad, 0, bw, Height), BadgeWarn ? Theme.Red : Theme.Muted, F | TextFormatFlags.Right);
+                        TextRenderer.DrawText(g, Badge, f, new Rectangle(Width - bw - pad, (int)(9 * s), bw, (int)(22 * s)), BadgeWarn ? Theme.Red : Theme.Muted, F | TextFormatFlags.Right);
                     }
                 int tw = Width - x - bw - pad - (int)(6 * s);
                 using (var f = Theme.Ui(s, 15, true)) TextRenderer.DrawText(g, Text, f, new Rectangle(x, (int)(9 * s), tw, (int)(22 * s)), Theme.Text, F);
@@ -114,7 +114,7 @@ namespace Snppr
             {
                 bool icon = Glyph != "" || Draw != null;
                 if (icon) gw = (int)(20 * s);
-                if (Text != "" && Style != Look.Tool || Text != "" && !icon) tw2 = TextRenderer.MeasureText(g, Text, ft, Size.Empty, F | TextFormatFlags.NoPadding).Width + 2;
+                if (Text != "" && Style != Look.Tool || Text != "" && !icon) tw2 = TextRenderer.MeasureText(g, Text, ft, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Width + 2;
                 if (gw > 0 && tw2 > 0) gap = (int)(6 * s);
                 int x = Math.Max(2, (Width - gw - gap - tw2) / 2);
                 if (Draw != null) Draw(g, new Rectangle(x, (Height - gw) / 2, gw, gw), fg);
