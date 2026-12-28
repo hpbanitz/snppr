@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "snppr",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Screenshots von ganzen Webseiten, Bereichen und Seitenelementen sowie Videoaufnahmen von Tab, Fenster oder Bildschirm.",
   "minimum_chrome_version": "116",
   "permissions": [

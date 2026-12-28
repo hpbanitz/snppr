@@ -31,6 +31,7 @@ document.getElementById('site').addEventListener('click', async () => {
 
 chrome.commands.getAll().then((cmds) => {
   for (const c of cmds) {
+    c.shortcut = (c.shortcut || '').replace('Umschalttaste', 'Umschalt');
     if (c.name === 'video-toggle' && c.shortcut) videoBtn.querySelector('kbd').textContent = c.shortcut;
     const btn = document.querySelector('button[data-mode="' + c.name.replace('capture-', '') + '"]');
     if (btn && c.shortcut) btn.querySelector('kbd').textContent = c.shortcut;

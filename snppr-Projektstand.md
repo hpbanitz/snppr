@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 28.12.2026, Version 1.9.0
+Stand: 28.12.2026, Version 1.9.1
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -78,6 +78,7 @@ Sonderfälle:
 
 Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright an nachgebauten Seiten mit Overlays, inneren Scrollbereichen und Shadow-DOM.
 
+- **Im Testbrowser geprüft (Version 1.9.1):** Menü in Chrome 159, hell und dunkel; Menü und ganze Seite in Firefox 162.
 - **Im Testbrowser geprüft (Version 1.9.0):** Texterkennung in Chrome 159 an vier selbst gebauten Textseiten (hell, dunkel, 11 px, Serifen): 0,4 bis 0,9 % falsche Zeichen, 1.846 px Höhe in 8 s, keine Netzwerkzugriffe, Bild ohne Text ergibt „Kein Text gefunden“. In Firefox 162 eine Seite samt Kopieren. Alle übrigen Aufnahme- und Exporttests in Chrome und Firefox bestanden. Nicht geprüft: Fotos, Scans, Tabellen, mehrspaltige Seiten, sehr lange Seiten, Brave, Windows.
 - **Im Testbrowser geprüft (Version 1.8.0), Firefox 162 und Chrome for Testing 159:** neues Menü, beide Fußzeilen-Knöpfe öffnen die richtige Adresse; hell und dunkel in Chrome; in Firefox zusätzlich ganze Seite über das Menü, Fehlermeldung, Video starten und beenden. Der Zustand „Aufnahme beenden“ wurde nur nachgestellt angesehen. Nicht geprüft: Brave, Windows, das Umstellen eines Kürzels selbst.
 - **Im Testbrowser geprüft (Version 1.7.0), Firefox 162 und Chrome for Testing 159:** neun Tastenfolgen der Elementauswahl, auch mit Shadow-DOM, Hüllen ohne eigene Fläche und Elementen außerhalb des Fensters; dazu ganze Seite und Bereich in Chrome, Fenster mit Scrollbereich in Firefox.
@@ -127,3 +128,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.7.0 | Elementauswahl: Eltern-, Kind- und Nachbarelemente mit den Pfeiltasten |
 | 1.8.0 | Menü neu gestaltet, hell und dunkel; „Tastenkürzel ändern“ und Link zu snppr.de im Menü |
 | 1.9.0 | „Text kopieren“: Text im Bild erkennen, lokal mit Tesseract |
+| 1.9.1 | Menüsymbole beim Überfahren invertiert; entpackter Ordner heißt wie das Archiv |
