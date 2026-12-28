@@ -280,6 +280,7 @@ namespace SnpprTests
         {
             // Jede Runde mit frischem Programm: der beobachtete Absturz kam beim ersten Speichern nach dem Ziehen.
             Process app = null; int i = 0; string last = null;
+            clock.Invoke((Action)(() => clock.Hide())); // liegt bei 150 % sonst über der Werkzeugleiste
             for (; i < rounds && (app == null || !app.HasExited); i++)
             {
                 foreach (var p in Process.GetProcessesByName("snppr")) { p.Kill(); p.WaitForExit(5000); }
@@ -293,6 +294,7 @@ namespace SnpprTests
                 if (Wait("Aufnahme speichern", 5000) == IntPtr.Zero) break; Key(Keys.Escape); Thread.Sleep(300); CloseWin("snppr – Aufnahme");
             }
             Check(i == rounds && !app.HasExited, "Dauerlauf: " + i + " von " + rounds + " Runden, zuletzt " + last + (app.HasExited ? ", beendet mit " + app.ExitCode.ToString("x") : "")); if (i < rounds) Screenshot("fehler-dauerlauf").Dispose();
+            clock.Invoke((Action)(() => clock.Show()));
         }
         static void Old()
         {
