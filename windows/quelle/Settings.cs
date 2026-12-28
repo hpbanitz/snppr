@@ -69,7 +69,7 @@ namespace Snppr
         }
     }
 
-    enum Command { Region = 1, Element, Scroll, Screen, Video, VideoPause, Shelf }
+    enum Command { Region = 1, Element, Scroll, Screen, Video, VideoPause, Shelf, Text }
 
     sealed class CommandInfo
     {
@@ -79,6 +79,7 @@ namespace Snppr
             new CommandInfo { Id = Command.Region, Title = "Bereich oder Fenster", Key = "Bereich", Default = Keys.Control | Keys.PrintScreen, Glyph = "\uE7A8", Hint = "Rechteck aufziehen oder ein Fenster anklicken" },
             new CommandInfo { Id = Command.Element, Title = "Element", Key = "Element", Default = Keys.Shift | Keys.PrintScreen, Glyph = "\uE8B3", Hint = "Knopf, Liste oder Fensterteil; Pfeiltasten verfeinern" },
             new CommandInfo { Id = Command.Scroll, Title = "Lange Aufnahme", Key = "Lang", Default = Keys.Control | Keys.Shift | Keys.PrintScreen, Glyph = "\uE8CB", Hint = "Scrollt den Inhalt durch und setzt ihn zusammen" },
+            new CommandInfo { Id = Command.Text, Title = "Text kopieren", Key = "Text", Default = Keys.Control | Keys.Shift | Keys.F8, Glyph = "\uE8E9", Hint = "Bereich aufziehen, Schrift im Bild wird zu Text" },
             new CommandInfo { Id = Command.Screen, Title = "Ganzer Bildschirm", Key = "Bildschirm", Default = Keys.None, Glyph = "\uE740", Hint = "Der Bildschirm, auf dem der Mauszeiger steht" },
             new CommandInfo { Id = Command.Video, Title = "Video", Key = "Video", Default = Keys.Control | Keys.Shift | Keys.F9, Glyph = "\uE714", Hint = "Bereich, Fenster oder Bildschirm als MP4" },
             new CommandInfo { Id = Command.VideoPause, Title = "Video: Pause/Weiter", Key = "VideoPause", Default = Keys.None, Glyph = "\uE769", Hint = "" },

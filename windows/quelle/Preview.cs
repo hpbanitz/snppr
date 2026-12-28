@@ -31,6 +31,17 @@ namespace Snppr
                 }
             g.Restore(st);
         }
+        /// Textzeilen in Sucher-Ecken.
+        public static void Read(Graphics g, RectangleF r, Color c)
+        {
+            var st = g.Save(); g.SmoothingMode = SmoothingMode.AntiAlias; g.TranslateTransform(r.X, r.Y); g.ScaleTransform(r.Width / 20, r.Height / 20);
+            using (var p = new Pen(c, 1.7f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            {
+                foreach (int sx in new[] { 0, 1 }) foreach (int sy in new[] { 0, 1 }) { Func<float, float, PointF> q = (a, b) => new PointF(sx == 0 ? a : 20 - a, sy == 0 ? b : 20 - b); g.DrawLines(p, new[] { q(2.5f, 6), q(2.5f, 2.5f), q(6, 2.5f) }); }
+                g.DrawLine(p, 6, 7.2f, 14, 7.2f); g.DrawLine(p, 6, 10.2f, 14, 10.2f); g.DrawLine(p, 6, 13.2f, 11, 13.2f);
+            }
+            g.Restore(st);
+        }
         public static void Turn(Graphics g, RectangleF r, Color c, bool back)
         {
             var st = g.Save(); g.SmoothingMode = SmoothingMode.AntiAlias; g.TranslateTransform(r.X, r.Y); g.ScaleTransform(r.Width / 20, r.Height / 20);
@@ -99,8 +110,8 @@ namespace Snppr
 
         protected override void OnLoad(EventArgs e)
         {
-            MinimumSize = new Size(Math.Min(want.Width, S(1046)), Math.Min(want.Height, S(460)));
-            Size = new Size(Math.Min((int)(want.Width * 0.92), Math.Max(S(1046), canvas.Img.Width + S(70))), Math.Min((int)(want.Height * 0.92), Math.Max(S(540), canvas.Img.Height + S(210))));
+            MinimumSize = new Size(Math.Min(want.Width, S(1142)), Math.Min(want.Height, S(460)));
+            Size = new Size(Math.Min((int)(want.Width * 0.92), Math.Max(S(1142), canvas.Img.Width + S(70))), Math.Min((int)(want.Height * 0.92), Math.Max(S(540), canvas.Img.Height + S(210))));
             Center(); base.OnLoad(e); canvas.Relayout(); Sync();
         }
         protected override void OnShown(EventArgs e) { base.OnShown(e); Activate(); Native.SetForegroundWindow(Handle); canvas.Focus(); }
@@ -126,6 +137,8 @@ namespace Snppr
             add(Tool.Text, "Text", "Stelle anklicken und schreiben; Strg+Enter übernimmt"); add(Tool.Number, "Nummer", "Fortlaufende Nummern setzen");
             add(Tool.Marker, "Marker", "Stelle farbig hervorheben"); add(Tool.Redact, "Schwärzen", "Stelle deckend schwärzen"); add(Tool.Crop, "Zuschneiden", "Ausschnitt aufziehen");
             x += Gap(bar, x);
+            var ocr = Tb(bar, "Text kopieren", x, y, S(88), h, ToolIcon.Read, () => { Say("Text wird gelesen …"); Ocr.Copy(canvas.Readable(), a => { try { BeginInvoke((Action)(() => { a(); Say(notice); })); } catch (InvalidOperationException) { } }); });
+            tip.SetToolTip(ocr, "Schrift im Bild erkennen und als Text in die Zwischenablage legen"); x += S(90);
             undo = Tb(bar, "", x, y + S(5), S(36), S(38), (g, r, c) => ToolIcon.Turn(g, Mid(r, 20), c, true), canvas.Undo); undo.AccessibleName = "Rückgängig"; tip.SetToolTip(undo, "Rückgängig (Strg+Z)"); x += S(38);
             redo = Tb(bar, "", x, y + S(5), S(36), S(38), (g, r, c) => ToolIcon.Turn(g, Mid(r, 20), c, false), canvas.Redo); redo.AccessibleName = "Wiederholen"; tip.SetToolTip(redo, "Wiederholen (Strg+Y)");
             int by = S(14), bh = S(34);

@@ -52,7 +52,7 @@ namespace Snppr
     sealed class ShelfView : ScrollableControl
     {
         public float K = 1; public List<ShelfItem> Items = new List<ShelfItem>(); readonly HashSet<string> marked = new HashSet<string>();
-        public event Action<ShelfItem> Open; public event Action<string> Said; public Action<ShelfItem[]> Remove;
+        public event Action<ShelfItem> Open; public event Action<string> Said; public Action<ShelfItem[]> Remove; public Action<ShelfItem> ReadText;
         ShelfItem hover, pressed; Point down; int hoverButton = -1; readonly ToolTip tip = new ToolTip();
         static readonly string[] Glyphs = { "\uE8C8", "\uE74D" }, Names = { "Kopieren", "Löschen" };
 
@@ -182,6 +182,7 @@ namespace Snppr
             var a = Chosen(i); var m = new ContextMenuStrip { ShowImageMargin = false };
             if (a.Length == 1) m.Items.Add(i.Video ? "Abspielen" : "Öffnen und bearbeiten", null, (s, e) => Open(i));
             m.Items.Add(a.Length == 1 ? "Kopieren" : a.Length + " Dateien kopieren", null, (s, e) => CopyFiles(a));
+            if (a.Length == 1 && !i.Video) m.Items.Add("Text kopieren", null, (s, e) => ReadText(i));
             if (a.Length == 1) m.Items.Add("Im Ordner zeigen", null, (s, e) => System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + i.File + "\""));
             m.Items.Add(new ToolStripSeparator()); m.Items.Add(a.Length == 1 ? "Löschen" : a.Length + " Dateien löschen", null, (s, e) => Remove(a));
             m.Closed += (s, e) => BeginInvoke((Action)m.Dispose); m.Show(this, p);
@@ -233,7 +234,7 @@ namespace Snppr
             });
             var vids = Btn(foot, "Videoordner", "\uE838", FlatButton.Look.Link, 0, S(6), 0, S(32), () => { Directory.CreateDirectory(Settings.VideoFolder); Theme.Open(Settings.VideoFolder); });
             Action place = () => { clear.Left = foot.Width - clear.Width - x; vids.Left = clear.Left - vids.Width; vids.Visible = vids.Left > pin.Right; }; foot.SizeChanged += (s, e) => place();
-            view = new ShelfView { Dock = DockStyle.Fill, K = K }; view.Open += Open; view.Said += t => msg.Text = t ?? Hint; view.Remove = Remove;
+            view = new ShelfView { Dock = DockStyle.Fill, K = K }; view.Open += Open; view.Said += t => msg.Text = t ?? Hint; view.Remove = Remove; view.ReadText = i => app.ReadFile(i.File);
             Controls.Add(view); Controls.Add(top); Controls.Add(foot); place(); view.Reload();
         }
         void Open(ShelfItem i) { if (i.Video) Theme.Open(i.File); else app.OpenFile(i.File); }

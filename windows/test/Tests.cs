@@ -171,6 +171,7 @@ namespace SnpprTests
             Check(Wait("Video gespeichert") != IntPtr.Zero, "Video gespeichert"); Screenshot("12-video-fertig").Dispose();
             var v = Directory.GetFiles(Settings.VideoFolder, "*.mp4").OrderBy(x => x).LastOrDefault(); if (v != null) File.Copy(v, Path.Combine(outDir, "video-oberflaeche.mp4"), true); CloseWin("Video gespeichert");
 
+            TextReading();
             Shelf(edited);
             Process.Start(exe).WaitForExit(5000); h = Wait("snppr"); Check(h != IntPtr.Zero, "Zweiter Start zeigt das Fenster");
             var m = Native.WindowBounds(h); float s = Native.ScaleOf(Control.FromHandle(h) ?? clock);
@@ -260,6 +261,20 @@ namespace SnpprTests
                 if (pv != IntPtr.Zero) { Native.SetForegroundWindow(pv); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(1600); var after = File.Exists(Path.ChangeExtension(edited, ".notizen")) ? File.ReadAllLines(Path.ChangeExtension(edited, ".notizen")) : new string[0]; Check(before.Length > 5 && after.Length == before.Length && after[0] != before[0], "Zuschnitt nach dem Wiederöffnen rückgängig: " + before[0] + " zu " + after.FirstOrDefault()); CloseWin("snppr – Aufnahme"); }
             }
             CloseWin("Letzte Aufnahmen"); clock.Invoke((Action)(() => clock.Show()));
+        }
+        static void TextReading()
+        {
+            try { Console.WriteLine("   Texterkennung kann: " + string.Join(", ", Ocr.Languages())); } catch (Exception e) { Check(false, "Texterkennung ohne Paket: " + e); return; }
+            var lines = new[] { "Rechnung Nr. 4711 vom 28.12.2026", "Straße, Größe, Übung und Äpfel", "Gesamtbetrag 1.234,56 Euro" };
+            Form f = null; clock.Invoke((Action)(() => { f = new Form { Text = "Textfenster", StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(100, 100, 700, 300), BackColor = Color.White, TopMost = true }; f.Paint += (s, e) => { for (int i = 0; i < lines.Length; i++) TextRenderer.DrawText(e.Graphics, lines[i], new Font("Segoe UI", 9 * Native.ScaleOf(clock)), new Point(30, 30 + i * 50), Color.Black); }; f.Show(); })); Thread.Sleep(500);
+            try { Clipboard.Clear(); } catch (ExternalException) { }
+            Key(Keys.ControlKey, Keys.ShiftKey, Keys.F8); Check(Wait("snppr Auswahl") != IntPtr.Zero, "Kürzel Text kopieren"); var sw = Stopwatch.StartNew(); Click(500, 330); var w = Wait("snppr – Text", 30000); Console.WriteLine("   gelesen in " + sw.ElapsedMilliseconds + " ms"); Screenshot("17-text").Dispose();
+            string t = null; for (int i = 0; i < 10 && string.IsNullOrEmpty(t); i++) try { t = Clipboard.GetText(); } catch (ExternalException) { Thread.Sleep(100); }
+            Console.WriteLine("   Text: " + (t ?? "").Replace("\r\n", " | ")); Check(t != null && t.Contains("4711") && t.Contains("28.12.2026") && t.Contains("1.234,56"), "Text in der Zwischenablage");
+            if (Ocr.Languages().Any(l => l.StartsWith("de"))) using (var b = new Bitmap(700, 200)) { using (var g = Graphics.FromImage(b)) { g.Clear(Color.White); for (int i = 0; i < 3; i++) TextRenderer.DrawText(g, lines[i], new Font("Segoe UI", 9), new Point(20, 20 + i * 50), Color.Black); } Console.WriteLine("   deutsch: " + Ocr.Read(b).Replace("\r\n", " | ")); }
+            // hohes Bild: nichts darf an den Streifengrenzen fehlen
+            using (var b = new Bitmap(600, 9000)) { using (var g = Graphics.FromImage(b)) using (var fo = new Font("Segoe UI", 16, GraphicsUnit.Pixel)) { g.Clear(Color.White); for (int i = 1; i <= 300; i++) g.DrawString("Zeile Nummer " + (1000 + i) + " Ende", fo, Brushes.Black, 20, i * 29); } sw.Restart(); var r = Ocr.Read(b); int n = Enumerable.Range(1001, 300).Count(i => r.Contains(i.ToString())); Console.WriteLine("   hohes Bild: " + n + " von 300 Zeilen in " + sw.ElapsedMilliseconds + " ms"); Check(n >= 295, "hohes Bild gelesen"); }
+            CloseWin("snppr – Text"); clock.Invoke((Action)f.Close);
         }
         static void Browse(string file, int w, int h)
         {

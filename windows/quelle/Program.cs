@@ -77,6 +77,7 @@ namespace Snppr
 
         public void RegisterKeys() { Keys.Register(); main.Reload(); }
         public void ShowMain() { main.Show(); if (main.WindowState == FormWindowState.Minimized) main.WindowState = FormWindowState.Normal; main.Activate(); Native.SetForegroundWindow(main.Handle); }
+        public void ReadFile(string f) { try { using (var s = File.OpenRead(f)) using (var i = Image.FromStream(s)) Ocr.Copy(new Bitmap(i), Invoke); } catch (IOException) { } }
         public void HideNote()
         {
             if (Settings.GetBool("HinweisGezeigt", false)) return;
@@ -115,6 +116,7 @@ namespace Snppr
                     case Command.Region: case Command.Element:
                         Bitmap b; if (Overlay.Pick(c == Command.Region ? PickMode.Region : PickMode.Element, out b) != null) Taken(b, null);
                         break;
+                    case Command.Text: Bitmap tb; if (Overlay.Pick(PickMode.Text, out tb) != null) Ocr.Copy(tb, Invoke); break;
                     case Command.Screen: Taken(Native.CaptureScreen(Screen.FromPoint(Cursor.Position).Bounds), null); break;
                     case Command.Scroll: Scroll(); break;
                     case Command.Video:

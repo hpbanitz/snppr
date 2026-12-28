@@ -319,6 +319,14 @@ namespace Snppr
             Fire(change);
         }
 
+        /// Bild für die Texterkennung: ohne Pfeile und Rahmen, aber Geschwärztes bleibt geschwärzt.
+        public Bitmap Readable()
+        {
+            EndText(true); var b = ImageOut.Part(Img, 0, Img.Height);
+            using (var g = Graphics.FromImage(b)) foreach (var n in Notes) if (n.Kind == Tool.Redact) n.Paint(g);
+            return b;
+        }
+
         /// Fertiges Bild mit allen Objekten; der Aufrufer gibt es frei.
         public Bitmap Render()
         {

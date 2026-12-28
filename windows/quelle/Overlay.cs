@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace Snppr
 {
-    enum PickMode { Region, Element, Scroll, Video }
+    enum PickMode { Region, Element, Scroll, Video, Text }
 
     sealed class Picked
     {
@@ -44,6 +44,7 @@ namespace Snppr
             switch (m)
             {
                 case PickMode.Region: hint = "Bereich aufziehen oder Fenster anklicken  ·  Enter: ganzer Bildschirm  ·  Esc: abbrechen"; break;
+                case PickMode.Text: hint = "Text kopieren: Bereich mit dem Text aufziehen oder Fenster anklicken  ·  Esc: abbrechen"; break;
                 case PickMode.Video: hint = "Video: Bereich aufziehen oder Fenster anklicken  ·  Enter: ganzer Bildschirm  ·  Esc: abbrechen"; break;
                 case PickMode.Element: hint = "Element anklicken  ·  Pfeil hoch/runter: größer/kleiner  ·  links/rechts: Nachbar  ·  Esc: abbrechen"; break;
                 case PickMode.Scroll: hint = "Inhalt anklicken, der gescrollt werden soll, oder Bereich aufziehen  ·  Umschalt+Klick: ab hier statt von oben  ·  Esc: abbrechen"; break;
@@ -220,7 +221,7 @@ namespace Snppr
             using (var o = new Overlay(m))
             {
                 o.ShowDialog();
-                if (o.Result != null && (m == PickMode.Region || m == PickMode.Element))
+                if (o.Result != null && (m == PickMode.Region || m == PickMode.Element || m == PickMode.Text))
                     cut = ImageOut.Crop(o.Shot, o.Local(o.Result.Rect));
                 o.Shot.Dispose();
                 return o.Result;
