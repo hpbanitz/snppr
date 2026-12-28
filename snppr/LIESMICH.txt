@@ -27,8 +27,8 @@ Dauerhaft geht es mit einer von Mozilla signierten Fassung (.xpi).
 Unterschiede in Firefox
 - Video nur als WebM, von Fenster oder ganzem Bildschirm, ohne System- oder Tab-Ton. Mikrofon ist wählbar.
 - Aufnahmen über 32.000 Bildpunkte Kantenlänge werden verkleinert (Chrome und Brave: 65.000).
-- Tastenkürzel ändern: about:addons, Zahnrad, Tastenkombinationen verwalten. Bei englischer Oberfläche
-  öffnen Alt+Umschalt+F, S, E und V stattdessen die Menüleiste; dort andere Kürzel vergeben.
+- Bei englischer Oberfläche öffnen Alt+Umschalt+F, S, E und V stattdessen die Menüleiste; dann andere
+  Kürzel vergeben.
 
 Bedienung
 - Ganze Seite              Alt+Umschalt+F
@@ -40,9 +40,11 @@ Bedienung
 - Sichtbarer Bereich       (kein Kürzel vorbelegt)
 - Video starten/beenden    Alt+Umschalt+V   (öffnet den Aufnahme-Tab, dort Enter; während der Aufnahme: beenden)
 - Video Pause/Weiter       (kein Kürzel vorbelegt)
-  Der Browser lässt nur vier vorbelegte Kürzel zu; die übrigen unter brave://extensions/shortcuts vergeben.
+  Der Browser lässt nur vier vorbelegte Kürzel zu; die übrigen selbst vergeben (siehe unten).
 - Esc bricht die Auswahl ab.
-Die Tastenkürzel lassen sich unter brave://extensions/shortcuts ändern.
+Tastenkürzel ändern: auf das snppr-Symbol klicken, dann unten "Tastenkürzel ändern". Es öffnet sich die
+Einstellungsseite des Browsers (Brave: brave://extensions/shortcuts, Firefox: about:addons, Zahnrad,
+Tastenkombinationen verwalten).
 
 Nach der Aufnahme öffnet sich ein Tab mit Vorschau: als PNG, JPG oder PDF speichern oder in die
 Zwischenablage kopieren. PDF gibt es als eine lange Seite oder auf A4-Seiten verteilt (zum Drucken). Aufbewahrt werden die letzten 10 Aufnahmen, nur lokal im Browser.

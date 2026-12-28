@@ -7,12 +7,25 @@ let recording = false;
 chrome.runtime.sendMessage({ type: 'video-status' }).then((res) => {
   if (res && res.recording) {
     recording = true;
-    videoBtn.querySelector('span').textContent = '■ Videoaufnahme beenden';
+    videoBtn.querySelector('span').textContent = 'Aufnahme beenden';
+    videoBtn.classList.add('on');
   }
 }).catch(() => {});
 
 videoBtn.addEventListener('click', async () => {
   await chrome.runtime.sendMessage({ type: recording ? 'video-stop' : 'open-recorder' }).catch(() => {});
+  window.close();
+});
+
+// Kürzel lassen sich nur in den Einstellungen des Browsers ändern, nicht durch die Erweiterung.
+document.getElementById('keys').addEventListener('click', async () => {
+  if (chrome.commands.openShortcutSettings) await chrome.commands.openShortcutSettings();
+  else await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+  window.close();
+});
+
+document.getElementById('site').addEventListener('click', async () => {
+  await chrome.tabs.create({ url: 'https://snppr.de/' });
   window.close();
 });
 

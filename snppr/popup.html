@@ -2,30 +2,54 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<title>snppr</title>
 <style>
-  body { margin: 0; width: 270px; font: 14px/1.4 system-ui, sans-serif; color: #1b1f24; background: #fff; }
-  button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;
-           padding: 11px 14px; border: 0; border-bottom: 1px solid #e6e8eb; background: none;
-           font: inherit; color: inherit; text-align: left; cursor: pointer; }
-  button:hover, button:focus-visible { background: #eef4ff; outline: none; }
-  kbd { font: 11px/1 system-ui, sans-serif; color: #6b7280; white-space: nowrap; }
-  #error { display: none; padding: 10px 14px; color: #b42318; font-size: 13px; }
+  :root { --bg: #fff; --text: #17282b; --muted: #5d7073; --line: #e3eaea; --hover: #e8f4f4;
+          --tint: #dff0f0; --brand: #0b7f86; --rec: #c62828; --rec-tint: #fbe6e4; --error: #b42318; }
   @media (prefers-color-scheme: dark) {
-    body { background: #1e2125; color: #e6e8eb; }
-    button { border-bottom-color: #33383e; }
-    button:hover, button:focus-visible { background: #2a3442; }
-    kbd { color: #9aa3ad; }
-    #error { color: #ff8a80; }
+    :root { --bg: #162023; --text: #e8efef; --muted: #96a9ab; --line: #2a383b; --hover: #203336;
+            --tint: #1d3c3f; --brand: #55c3c8; --rec: #ff8a80; --rec-tint: #45211f; --error: #ff8a80; }
   }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 330px; font: 14px/1.35 system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 9px; height: 50px; padding: 0 16px; background: #0b7f86;
+           color: #fff3dc; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+  header svg { width: 36px; height: 36px; margin-left: -4px; }
+  main { padding: 8px; }
+  button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 6px 8px; border: 0; border-radius: 10px;
+           background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  button:hover { background: var(--hover); }
+  button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  button span { flex: 1; }
+  i { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px;
+      background: var(--tint); color: var(--brand); }
+  button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8;
+               stroke-linecap: round; stroke-linejoin: round; }
+  button svg .solid { fill: currentColor; }
+  kbd { font: 11.5px/1 system-ui, sans-serif; color: var(--muted); white-space: nowrap; }
+  hr { margin: 7px 8px; border: 0; border-top: 1px solid var(--line); }
+  #video i { background: var(--rec-tint); color: var(--rec); }
+  #video.on { background: var(--rec-tint); font-weight: 600; }
+  footer { display: flex; gap: 4px; padding: 6px 8px; border-top: 1px solid var(--line); }
+  footer button { width: auto; gap: 8px; padding: 7px 8px; font-size: 12.5px; color: var(--muted); }
+  footer button:hover { color: var(--text); }
+  footer #keys { flex: 1; }
+  footer svg { width: 17px; height: 17px; }
+  #error { display: none; margin: 0 16px 12px; color: var(--error); font-size: 13px; }
 </style>
 </head>
 <body>
-  <button data-mode="full"><span>Ganze Seite</span><kbd></kbd></button>
-  <button data-mode="region"><span>Bereich auswählen</span><kbd></kbd></button>
-  <button data-mode="element"><span>Seitenelement auswählen</span><kbd></kbd></button>
-  <button data-mode="visible"><span>Sichtbarer Bereich</span><kbd></kbd></button>
-  <button id="video"><span>Video aufnehmen</span><kbd></kbd></button>
-  <div id="error"></div>
+  <header><svg viewBox="0 0 512 512" aria-hidden="true"><g transform="translate(25.4 53.3) scale(0.87)"><path fill="#FFF3DC" fill-rule="evenodd" d="M52 200C52 176 80 165 97 182L138 218C147 198 161 180 179 164C189 140 186 116 172 96C160 78 172 58 194 60C246 65 292 90 318 129C355 134 387 150 412 176C420 185 419 197 411 205L342 270L404 326C413 334 414 346 406 355C376 388 336 406 290 406C222 406 164 376 137 324L97 360C80 377 52 366 52 342ZM288 172a30 30 0 1 0 .1 0Z"/><rect x="404" y="232" width="74" height="74" rx="16" fill="#FFB52E"/></g></svg>snppr</header>
+  <main>
+    <button data-mode="full"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M12 7.5v9M9 13.5l3 3 3-3"/></svg></i><span>Ganze Seite</span><kbd></kbd></button>
+    <button data-mode="region"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/></svg></i><span>Bereich auswählen</span><kbd></kbd></button>
+    <button data-mode="element"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="13" height="11" rx="2"/><path d="m12.5 11 7.5 3.2-3.3 1.2-1.3 3.4z" class="solid"/></svg></i><span>Element auswählen</span><kbd></kbd></button>
+    <button data-mode="visible"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18"/></svg></i><span>Sichtbarer Bereich</span><kbd></kbd></button>
+    <hr>
+    <button id="video"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="12" height="11" rx="2.5"/><path d="m15 11 5.5-3v8L15 13z"/></svg></i><span>Video aufnehmen</span><kbd></kbd></button>
+  </main>
+  <div id="error" role="alert"></div>
+  <footer><button id="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14h8"/></svg><span>Tastenkürzel ändern</span></button><button id="site" title="Webseite öffnen">snppr.de</button></footer>
   <script src="popup.js"></script>
 </body>
 </html>

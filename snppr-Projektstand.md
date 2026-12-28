@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 28.12.2026, Version 1.7.0
+Stand: 28.12.2026, Version 1.8.0
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -20,6 +20,8 @@ Der Name „snppr“ (klein geschrieben) hat Hans-Peter am 28.12.2026 festgelegt
 Nach einem Screenshot öffnet sich ein Tab mit Vorschau und den Ausgaben PNG, JPG, PDF als eine lange Seite, PDF auf A4-Seiten und Zwischenablage. Aufbewahrt werden die letzten 10 Aufnahmen, lokal im Browser.
 
 Video: Tab, Fenster oder ganzer Bildschirm, wahlweise mit Ton und Mikrofon, als MP4 (H.264) oder WebM, Qualität in drei Stufen. Auf Wunsch ein schwebendes Steuerfenster mit Zeit, Pause und Beenden.
+
+Das Menü hinter dem Symbol zeigt die Funktionen mit den aktuell gültigen Kürzeln, öffnet die Kürzel-Einstellungen des Browsers und verlinkt https://snppr.de/. Es folgt dem hellen oder dunklen Design des Systems.
 
 ## Dateien
 
@@ -66,12 +68,13 @@ Sonderfälle:
 - **Ein Code, zwei Pakete.** `snppr/` ist die gemeinsame Quelle und zugleich die Chrome-Fassung. Unterschiede stehen im Manifest (`paketieren.py`) oder hinter `IS_FIREFOX`. Firefox nutzt eine Hintergrundseite statt eines Service Workers.
 - **Firefox-Kennung `snppr@hpbanitz`.** Darf sich nicht mehr ändern, sonst gilt snppr dort als neue Erweiterung.
 - **Firefox-Grenzen.** Kantenlänge höchstens 32.000 px; Video nur WebM, ohne Tab- und Systemton, keine Tab-Auswahl. Dauerhafte Installation nur mit Signatur von Mozilla.
-- **Tastenkürzel.** Chrome lässt höchstens vier vorbelegte zu. Im Test wurden Alt+Umschalt+R und Alt+Umschalt+A nicht vergeben, Alt+Umschalt+V schon.
+- **Tastenkürzel.** Chrome lässt höchstens vier vorbelegte zu. Im Test wurden Alt+Umschalt+R und Alt+Umschalt+A nicht vergeben, Alt+Umschalt+V schon. Ändern lassen sie sich nur auf der Einstellungsseite des Browsers, weil Chrome Erweiterungen das Setzen nicht erlaubt; das Menü öffnet diese Seite.
 
 ## Getestet und nicht getestet
 
 Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright an nachgebauten Seiten mit Overlays, inneren Scrollbereichen und Shadow-DOM.
 
+- **Im Testbrowser geprüft (Version 1.8.0), Firefox 162 und Chrome for Testing 159:** neues Menü, beide Fußzeilen-Knöpfe öffnen die richtige Adresse; hell und dunkel in Chrome; in Firefox zusätzlich ganze Seite über das Menü, Fehlermeldung, Video starten und beenden. Der Zustand „Aufnahme beenden“ wurde nur nachgestellt angesehen. Nicht geprüft: Brave, Windows, das Umstellen eines Kürzels selbst.
 - **Im Testbrowser geprüft (Version 1.7.0), Firefox 162 und Chrome for Testing 159:** neun Tastenfolgen der Elementauswahl, auch mit Shadow-DOM, Hüllen ohne eigene Fläche und Elementen außerhalb des Fensters; dazu ganze Seite und Bereich in Chrome, Fenster mit Scrollbereich in Firefox.
 - **Bestätigt durch Hans-Peter am echten Rechner:** Version 1.6.0 („funktioniert“, 28.12.2026, ohne Aufschlüsselung); Screenshots einschließlich Fenster im Fenster (Version 1.2); Videoaufnahme grundsätzlich (Version 1.3); Version 1.4 geprüft, „alles ok“ (28.12.2026, ohne Aufschlüsselung nach Einzelfunktionen).
 - **Im Testbrowser geprüft:** ganze Seite mit sticky Kopf und fixierter Fußleiste, Overlay im Shadow-DOM, Fenster mit innerem Scrollbereich, Element- und Bereichsauswahl, PNG-Download, beide PDF-Varianten (mit Version 1.0), Videokette mit Ersatzquelle, schwebende Steuerung, Pause, Beenden über das Symbol.
@@ -101,6 +104,7 @@ Grenzen der Testumgebung, die man kennen muss:
 ## Offene Punkte
 
 - Firefox-Paket bei Mozilla signieren lassen.
+- Webseite snppr.de ist noch nicht online; der Link im Menü führt bis dahin ins Leere.
 - Nicht gebaut: Pfeile, Text und Schwärzen im Bild; Schneiden von Videos; Hervorhebung von Mausklicks; GIF-Export; Aufnahme mit seitlichem Scrollen.
 
 ## Versionen
@@ -116,3 +120,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.5.1 | Neues Symbol „Schnapper“; Hinweis zum Aktualisieren in der LIESMICH; keine Funktionsänderung |
 | 1.6.0 | Fassung für Firefox; Pakete nach Browser benannt; klarere Fehlermeldung bei internen Browser-Seiten |
 | 1.7.0 | Elementauswahl: Eltern-, Kind- und Nachbarelemente mit den Pfeiltasten |
+| 1.8.0 | Menü neu gestaltet, hell und dunkel; „Tastenkürzel ändern“ und Link zu snppr.de im Menü |
