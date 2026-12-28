@@ -152,7 +152,7 @@ namespace SnpprTests
             var t = Taken("4-bereich", b0); if (t != null) { Check(Math.Abs(t.Width - 301) <= 1 && Math.Abs(t.Height - 151) <= 1, "Bereich hat " + t.Width + "×" + t.Height); }
             var pv = Wait("snppr – Aufnahme"); Check(pv != IntPtr.Zero, "Vorschau"); Screenshot("5-vorschau").Dispose();
             try { Clipboard.Clear(); } catch (ExternalException) { } Native.SetForegroundWindow(pv); Thread.Sleep(200); Key(Keys.ControlKey, Keys.C); Thread.Sleep(900);
-            Image ci = null; for (int i = 0; i < 10 && ci == null; i++) try { ci = Clipboard.GetImage(); } catch (ExternalException) { Thread.Sleep(200); } Check(ci != null && t != null && ci.Size == t.Size, "Zwischenablage enthält das Bild");
+            Image ci = null; for (int i = 0; i < 10 && ci == null; i++) try { ci = Clipboard.GetImage(); if (ci == null) Thread.Sleep(200); } catch (ExternalException) { Thread.Sleep(200); } Check(ci != null && t != null && ci.Size == t.Size, "Zwischenablage enthält das Bild");
             CloseWin("snppr – Aufnahme");
 
             // Fenster per Klick, dann im Editor zeichnen
@@ -187,7 +187,7 @@ namespace SnpprTests
         static AutomationElement Find(IntPtr w, string name, int nth = 0)
         {
             var all = AutomationElement.FromHandle(w).FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, name)).Cast<AutomationElement>().Where(q => !q.Current.IsOffscreen).ToArray();
-            if (all.Length <= nth) { Check(false, "Bedienelement fehlt: " + name); return null; } return all[nth];
+            if (all.Length <= nth) { Check(false, "Bedienelement fehlt: " + name); Screenshot("fehler-bedienung-" + name.Replace(" ", "")).Dispose(); return null; } return all[nth];
         }
         static Point Mid(AutomationElement e) { var r = e.Current.BoundingRectangle; return new Point((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2)); }
         static void Push(IntPtr w, string name, int nth = 0) { var e = Find(w, name, nth); if (e == null) return; var p = Mid(e); Click(p.X, p.Y); Thread.Sleep(150); }
