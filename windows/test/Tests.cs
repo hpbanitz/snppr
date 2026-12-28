@@ -97,7 +97,7 @@ namespace SnpprTests
             Application.EnableVisualStyles();
             Console.WriteLine("Bildschirm " + SystemInformation.VirtualScreen);
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
-            foreach (var step in new Dictionary<string, Action> { { "video", Videos }, { "app", AppTests }, { "schatten", Popups }, { "groß", Big } })
+            foreach (var step in new Dictionary<string, Action> { { "video", Videos }, { "app", AppTests }, { "schatten", Popups }, { "alt", Old }, { "groß", Big } })
             {
                 if (only != "" && only != step.Key && only != "dpi150") continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
@@ -178,10 +178,7 @@ namespace SnpprTests
             Click(m.Left + (int)(200 * s), m.Bottom - (int)(26 * s)); if (Wait("Einstellungen", 3000) != IntPtr.Zero) { Screenshot("13-einstellungen").Dispose(); CloseWin("Einstellungen"); } else { Check(false, "Einstellungen öffnen"); Screenshot("fehler-einstellungen"); }
             Click(m.Left + (int)(70 * s), m.Bottom - (int)(26 * s)); if (Wait("Letzte Aufnahmen", 3000) != IntPtr.Zero) Screenshot("14-verlauf").Dispose(); else Check(false, "Verlauf öffnen");
             CloseWin("Letzte Aufnahmen");
-            // Neue Fassung aus einem anderen Ordner löst die laufende ab
-            string dir2 = Path.Combine(Path.GetTempPath(), "snppr neu"), exe2 = Path.Combine(dir2, "snppr.exe"); Directory.CreateDirectory(dir2); File.Copy(exe, exe2, true); Settings.Load(); Settings.Autostart = true;
-            var p2 = Process.Start(exe2); Thread.Sleep(2500); Screenshot("18-abloesen").Dispose(); Native.EnumWindows((q, l) => { uint pid; GetWindowThreadProcessId(q, out pid); if (pid == p2.Id && Native.IsWindowVisible(q) && Native.WindowBounds(q).Width > 100) { Native.SetForegroundWindow(q); return false; } return true; }, IntPtr.Zero); Thread.Sleep(200); Key(Keys.Enter); Thread.Sleep(3500);
-            Check(!p2.HasExited && Process.GetProcessesByName("snppr").Length == 1 && FindWin("snppr") != IntPtr.Zero, "Neue Fassung löst die alte ab"); Screenshot("18-abgeloest").Dispose();
+            Takeover(exe, "neu"); Settings.Load(); Check(Settings.Autostart, "Autostart bleibt an");
             using (var rk = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) Check(((string)rk.GetValue("snppr", "")).Contains("snppr neu"), "Autostart zeigt auf den neuen Ordner");
             Check(!File.Exists(Path.Combine(Settings.Dir, "fehler.txt")), "keine Fehlerdatei"); if (File.Exists(Path.Combine(Settings.Dir, "fehler.txt"))) Console.WriteLine(File.ReadAllText(Path.Combine(Settings.Dir, "fehler.txt")));
         }
@@ -269,6 +266,20 @@ namespace SnpprTests
         }
         [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        /// Neue Fassung aus einem anderen Ordner löst die laufende ab.
+        static void Takeover(string from, string name)
+        {
+            string dir2 = Path.Combine(Path.GetTempPath(), "snppr " + name), exe2 = Path.Combine(dir2, "snppr.exe"); Directory.CreateDirectory(dir2); File.Copy(from, exe2, true); Settings.Load(); Settings.Autostart = true;
+            var p2 = Process.Start(exe2); Thread.Sleep(2500); Screenshot("18-abloesen-" + name).Dispose();
+            Native.EnumWindows((q, l) => { uint pid; GetWindowThreadProcessId(q, out pid); if (pid == p2.Id && Native.IsWindowVisible(q) && Native.WindowBounds(q).Width > 100) { Native.SetForegroundWindow(q); return false; } return true; }, IntPtr.Zero); Thread.Sleep(200); Key(Keys.Enter); Thread.Sleep(3500);
+            Check(!p2.HasExited && Process.GetProcessesByName("snppr").Length == 1 && FindWin("snppr") != IntPtr.Zero, "Neue Fassung löst die alte ab (" + name + ")"); Screenshot("18-abgeloest-" + name).Dispose();
+        }
+        static void Old()
+        {
+            string old = Path.GetFullPath("bau-alt\\snppr.exe"); if (!File.Exists(old)) { Check(false, "alte Fassung fehlt"); return; }
+            foreach (var p in Process.GetProcessesByName("snppr")) { p.Kill(); p.WaitForExit(5000); }
+            Process.Start(old); Check(Wait("snppr") != IntPtr.Zero, "Version 1.1 läuft"); Takeover(exe, "von 1.1");
+        }
         static void Popups()
         {
             foreach (var exe0 in new[] { @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\Program Files\Google\Chrome\Application\chrome.exe" })

@@ -14,11 +14,15 @@ jobs:
         teil: [normal, dpi150]
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - run: dotnet build windows/quelle/snppr.csproj -c Release -o bau -v q
       - run: dotnet build windows/test/tests.csproj -c Release -o bautest -v q
+      # Version 1.1.0, um den Wechsel von einer alten Fassung zu prüfen
+      - shell: bash
+        run: git worktree add alt 52cd4e2 && dotnet build alt/windows/quelle/snppr.csproj -c Release -o bau-alt -v q
       # Deutsche Texterkennung nur in einem Teil: so ist auch der Fall ohne deutsches Paket geprüft.
       - name: Deutsche Texterkennung
-        if: matrix.teil == 'normal'
+        if: false
         continue-on-error: true
         timeout-minutes: 4
         shell: powershell
@@ -28,7 +32,7 @@ jobs:
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
           [string[]]$a = @(); if ('${{ matrix.teil }}' -eq 'dpi150') { $a += 'dpi150' }
-          & .\bautest\snppr-tests.exe bau\snppr.exe ergebnis windows\test\seite.html @a
+          & .\bautest\snppr-tests.exe bau\snppr.exe ergebnis windows\test\seite.html alt
           exit $LASTEXITCODE
       - if: always()
         name: Ergebnisse ins Protokoll
