@@ -17,6 +17,7 @@ namespace Snppr
             bool first; Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);      // geht nur vor dem ersten Fenster
             Application.ThreadException += (s, e) => Report(e.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => Log(e.ExceptionObject);      // Fehler in Hintergrundfäden beenden das Programm, sollen aber eine Spur hinterlassen
             using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\snppr.beenden"))
             using (var one = new Mutex(true, @"Local\snppr.app", out first))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\snppr.zeigen"))
@@ -57,9 +58,13 @@ namespace Snppr
             catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { return false; }
             try { return one.WaitOne(5000); } catch (AbandonedMutexException) { return true; }
         }
+        static void Log(object e)
+        {
+            try { Directory.CreateDirectory(Settings.Dir); File.AppendAllText(Path.Combine(Settings.Dir, "fehler.txt"), DateTime.Now + " snppr " + Application.ProductVersion + "\r\n" + e + "\r\n\r\n"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
         static void Report(Exception e)
         {
-            try { Directory.CreateDirectory(Settings.Dir); File.AppendAllText(Path.Combine(Settings.Dir, "fehler.txt"), DateTime.Now + "\r\n" + e + "\r\n\r\n"); } catch (IOException) { }
+            Log(e);
             MessageBox.Show("Es ist ein Fehler aufgetreten:\n" + e.Message + "\n\nEinzelheiten stehen in " + Path.Combine(Settings.Dir, "fehler.txt"), "snppr", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }

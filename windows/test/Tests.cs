@@ -102,6 +102,7 @@ namespace SnpprTests
                 if (only != "" && only != step.Key && only != "dpi150") continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
             }
+            string log = Path.Combine(Settings.Dir, "fehler.txt"); if (File.Exists(log)) Console.WriteLine("PROTOKOLL " + File.ReadAllText(log));
             Console.WriteLine(bad == 0 ? "ALLES OK" : bad + " FEHLER");
             foreach (var p in Process.GetProcessesByName("snppr")) p.Kill();
             return bad == 0 ? 0 : 1;
