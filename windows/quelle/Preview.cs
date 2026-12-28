@@ -258,7 +258,7 @@ namespace Snppr
             var foot = new Panel { Dock = DockStyle.Bottom, Height = S(notice != null ? 34 : 28), BackColor = notice != null ? Theme.Cream : Theme.Back };
             status = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = Theme.Ui(K, 12), ForeColor = notice != null ? Theme.Text : Theme.Muted, Padding = new Padding(S(12), 0, 0, 0), UseMnemonic = false };
             foot.Controls.Add(status);
-            zoom = new FlatButton { Style = FlatButton.Look.Link, Scale_ = K, Dock = DockStyle.Right, Width = S(130) };
+            zoom = new FlatButton { Style = FlatButton.Look.Link, Scale_ = K, Dock = DockStyle.Right, Width = S(180) };
             zoom.Click += (s, e) => canvas.SetZoom(1, !canvas.Fitted); foot.Controls.Add(zoom);
             bar = new Panel { Dock = DockStyle.Top, Height = S(52), BackColor = Theme.Card };
             bar.Paint += (s, e) => { using (var p = new Pen(Theme.Line)) e.Graphics.DrawLine(p, 0, bar.Height - 1, bar.Width, bar.Height - 1); };

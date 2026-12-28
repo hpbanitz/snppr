@@ -45,19 +45,29 @@ namespace Snppr
             {
                 Node n;
                 if (!roots.TryGetValue(window, out n)) roots[window] = n = new Node { El = AutomationElement.FromHandle(window), Rect = bounds };
-                while (true)
-                {
-                    lock (l) if (job != null || quit) return;       // der Zeiger ist schon weiter
-                    Node best = null;
-                    foreach (var k in Kids(n))
-                        if (k.Rect.Contains(p) && (best == null || Area(k) < Area(best))) best = k;
-                    if (best == null) break;
-                    n = best;
-                }
+                n = Deepest(n, p);
+                if (n == null) return;       // der Zeiger ist schon weiter
                 // Browser tauschen Teile aus, sobald jemand nach ihrem Inhalt fragt: Sackgassen beim nächsten Mal neu abfragen.
                 if (n.Kids == null) for (var q = n.Parent; q != null; q = q.Parent) if (Area(q) <= Area(n) * 3 / 2 || q.Parent == null) q.Kids = null;
                 var f = Found; if (f != null) f(n, ticket);
             });
+        }
+
+        /// Kleinster Bestandteil unter dem Punkt. Browser legen eine leere Zeichenfläche deckungsgleich über
+        /// den Inhalt: Führt ein Kind nirgendwohin, kommt das nächste gleich große an die Reihe.
+        Node Deepest(Node n, Point p)
+        {
+            lock (l) if (job != null || quit) return null;
+            var hit = Kids(n).FindAll(k => k.Rect.Contains(p));
+            if (hit.Count == 0) return n;
+            hit.Sort((x, y) => Area(x).CompareTo(Area(y)));
+            foreach (var k in hit)
+            {
+                if (Area(k) > Area(hit[0]) * 11 / 10) break;
+                var r = Deepest(k, p);
+                if (r != k) return r;
+            }
+            return hit[0];
         }
 
         /// Erstes Kind bzw. Nachbar für die Pfeiltasten.
@@ -78,6 +88,7 @@ namespace Snppr
         {
             if (n.Kids != null) return n.Kids;
             var list = new List<Node>();
+            Node top = n; while (top.Parent != null && !top.Scrolls) top = top.Parent;     // Weggescrolltes gehört nicht zur Auswahl
             var cr = new CacheRequest { TreeScope = TreeScope.Element, AutomationElementMode = AutomationElementMode.Full };
             cr.Add(AutomationElement.BoundingRectangleProperty); cr.Add(AutomationElement.IsOffscreenProperty); cr.Add(AutomationElement.IsScrollPatternAvailableProperty);
             cr.Add(ScrollPattern.VerticallyScrollableProperty);
@@ -89,7 +100,7 @@ namespace Snppr
                 if (!(v is System.Windows.Rect)) continue;
                 var r = (System.Windows.Rect)v;
                 if (r.IsEmpty || double.IsInfinity(r.Width) || e.Cached.IsOffscreen) continue;
-                var q = Rectangle.Intersect(Rectangle.FromLTRB((int)r.Left, (int)r.Top, (int)r.Right, (int)r.Bottom), System.Windows.Forms.SystemInformation.VirtualScreen);
+                var q = Rectangle.Intersect(Rectangle.FromLTRB((int)r.Left, (int)r.Top, (int)r.Right, (int)r.Bottom), top.Rect);
                 if (q.Width < 3 || q.Height < 3) continue;
                 var k = new Node { El = e, Parent = n, Rect = q };
                 object sv = e.GetCachedPropertyValue(ScrollPattern.VerticallyScrollableProperty);

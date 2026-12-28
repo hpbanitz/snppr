@@ -198,7 +198,7 @@ namespace Snppr
             if (note != null) { var l = Lab(note, p, y, w - 2 * p, S(54), 12, false, Theme.Red); y += l.Height; }
             y += S(6); int x = p;
             x += Btn(this, "Abspielen", "\uE768", FlatButton.Look.Primary, x, y, 0, S(34), () => Theme.Open(file)).Width + S(8);
-            x += Btn(this, "Im Ordner zeigen", "\uE8B7", FlatButton.Look.Normal, x, y, 0, S(34), () => System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\"")).Width + S(8);
+            x += Btn(this, "Im Ordner zeigen", "\uE838", FlatButton.Look.Normal, x, y, 0, S(34), () => System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\"")).Width + S(8);
             Btn(this, "Datei kopieren", "\uE8C8", FlatButton.Look.Normal, x, y, 0, S(34), () => { try { Clip.Files(file); } catch (System.Runtime.InteropServices.ExternalException) { } });
             ClientSize = new Size(w, y + S(52));
         }

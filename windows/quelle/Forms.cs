@@ -166,7 +166,7 @@ namespace Snppr
             if (i == 0) { Lab("Noch keine Aufnahmen.", p, p, S(300), S(24)); yy = p + S(40); }
             Lab("Aufbewahrt werden die letzten 10 Screenshots, nur auf diesem Rechner.", p, yy + S(8), S(460), S(20), 12, false, Theme.Muted);
             int w = 2 * p + 5 * tw + 4 * gap;
-            var v = Btn(this, "Videoordner öffnen", "\uE8B7", FlatButton.Look.Normal, 0, yy, 0, S(34), () => { Directory.CreateDirectory(Settings.VideoFolder); Theme.Open(Settings.VideoFolder); }); v.Left = w - p - v.Width;
+            var v = Btn(this, "Videoordner öffnen", "\uE838", FlatButton.Look.Normal, 0, yy, 0, S(34), () => { Directory.CreateDirectory(Settings.VideoFolder); Theme.Open(Settings.VideoFolder); }); v.Left = w - p - v.Width;
             if (i > 0) { var c = Btn(this, "Verlauf leeren", "\uE74D", FlatButton.Look.Normal, 0, yy, 0, S(34), () => { foreach (var f in History.Files()) try { File.Delete(f); } catch (IOException) { } Refill(); }); c.Left = v.Left - c.Width - S(8); }
             ClientSize = new Size(w, yy + S(50));
         }
