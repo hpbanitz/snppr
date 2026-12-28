@@ -33,3 +33,15 @@ Bauen: `dotnet build windows/quelle/snppr.csproj -c Release -o bau` (auch unter 
 - **Schwärzen ist deckend.** Weichzeichnen ließe sich teilweise zurückrechnen.
 - **Keine Signatur.** Azure Artifact Signing gibt es für Privatpersonen nur in USA und Kanada (Microsoft, Stand 12/2026). Der kostenlose Weg ohne Warnung ist der Microsoft Store.
 
+## Getestet und nicht getestet
+
+- **Auf echtem Windows bei GitHub geprüft** (Server 2022 und 2025, gleiche Basis wie Windows 10 und 11, mit echten Tasten- und Mausereignissen, 100 % und 150 % Skalierung): Start, Auswahl von Bereich, Fenster und Element, Pfeiltasten, Zeichenwerkzeuge, Zuschneiden, Zwischenablage, PNG speichern, PDF und JPG schreiben, lange Aufnahme in Edge (feste Kopf- und Fußzeile, 900 px leere Fläche, 150 Zeilen) und Notepad, Video samt Pause, Einstellungen, Verlauf, Bild mit 60.000 Zeilen.
+- **Videoanfang gemessen:** Ein Testfenster zeigte die Uhrzeit als Bildmuster. Das erste Bild der Datei lag 0 bis 50 ms nach dem Startbefehl, das letzte am Stoppbefehl.
+- **Ton nur mit künstlicher Quelle geprüft**, weil die Testrechner keine Soundkarte haben. Echter Systemton und echtes Mikrofon: nicht geprüft.
+- **Nicht geprüft:** Windows 10 und 11 als Heimversion, deutsche Tastatur, mehrere Bildschirme, HDR, 4K-Video, Windows 7 und 8, Umstellen der Kürzel von Hand, Autostart.
+
+## Offene Punkte
+
+- Prüfung durch Hans-Peter, vor allem Ton und mehrere Bildschirme.
+- Signatur bzw. Microsoft Store.
+- Nicht gebaut: Schneiden von Videos, GIF, Webcam, Hervorheben von Mausklicks, Hochladen.
