@@ -41,6 +41,7 @@ Bauen: `dotnet build windows/quelle/snppr.csproj -c Release -o bau` (auch unter 
 - **Original bleibt neben dem fertigen Bild.** Nur so sind Pfeile und Texte später änderbar. Folge: Geschwärztes ist auf dem eigenen Rechner noch vorhanden, in weitergegebenen Bildern nicht.
 - **Ziehen gibt Dateien weiter, immer als Kopie.** So nehmen Ordner, Chats und Webformulare sie an, und die Aufnahme bleibt in der Liste.
 - **Schattenrand von Browsermenüs.** Chromium zeichnet ihn in einen durchsichtigen Rand, der für Windows zum Fenster gehört. snppr lässt das Fenster sich allein zeichnen und vergleicht: Wo der Bildschirm abweicht, scheint der Hintergrund durch. So sind keine festen Pixelwerte nötig. In den runden Ecken bleibt ein Rest Hintergrund.
+- **Systemton ab Werk an, Mikrofon aus.** Bis 1.2.0 war beides aus und die Knöpfe zeigten das nicht deutlich; Hans-Peters erstes Video war deshalb stumm. Jetzt steht „an“ oder „aus“ auf den Knöpfen, und bleibt ein Video ohne Ton, nennt das Fenster nach der Aufnahme den Grund.
 - **Texterkennung von Windows statt Tesseract.** Microsoft unterstützt sie offiziell nur für Programme mit Paketidentität; auf Server 2022 und 2025 läuft sie auch aus der einfachen EXE. Vorteil: nichts wird mitgeliefert, nichts verlässt den Rechner. Fehlt sie, sagt snppr, wie man sie installiert. Geschwärztes wird vor dem Lesen geschwärzt.
 - **Ordner im ZIP heißt wie das Archiv** (Wunsch von Hans-Peter). Eine neue Fassung aus einem anderen Ordner bietet an, die laufende alte zu beenden, und stellt den Autostart um. Einstellungen und Aufnahmen liegen im Benutzerprofil und bleiben.
 - **Keine Signatur.** Azure Artifact Signing gibt es für Privatpersonen nur in USA und Kanada (Microsoft, Stand 12/2026). Der kostenlose Weg ohne Warnung ist der Microsoft Store.
@@ -51,12 +52,12 @@ Bauen: `dotnet build windows/quelle/snppr.csproj -c Release -o bau` (auch unter 
 - **Neu in 1.1.0 geprüft:** Objekte umfärben, verschieben, vergrößern, Text neu schreiben, rückgängig und wiederholen, Varianten, automatisches Sichern, Wiederöffnen mit änderbaren Objekten, Ziehen aus der Liste (eine und zwei Aufnahmen) und aus dem Editor in ein fremdes Fenster, in ein Dateifeld und auf eine Ablagefläche in Edge. WhatsApp selbst ist nicht geprüft.
 - **Neu in 1.2.0 geprüft:** Text kopieren per Kürzel (Umlaute, ß, Datum, Beträge), hohes Bild mit 300 Zeilen, Menüs und Sprechblasen von Edge und Chrome ohne Schattenrand, Ablösen einer laufenden Fassung, Autostart zeigt auf den neuen Ordner.
 - **Videoanfang gemessen:** Ein Testfenster zeigte die Uhrzeit als Bildmuster. Das erste Bild der Datei lag 0 bis 50 ms nach dem Startbefehl, das letzte am Stoppbefehl.
-- **Ton nur mit künstlicher Quelle geprüft**, weil die Testrechner keine Soundkarte haben. Echter Systemton und echtes Mikrofon: nicht geprüft.
+- **Neu in 1.2.1 geprüft:** echter Systemton und echtes Mikrofon über ein virtuelles Tongerät (VB-CABLE, wird nur auf dem Testrechner eingerichtet): Tonhöhe, Lautstärke, linke und rechte Seite stimmen, keine Lücken über 10 ms. Nicht geprüft: echte Soundkarten, Bluetooth-Kopfhörer, Gerätewechsel während der Aufnahme.
 - **Nicht geprüft:** Windows 10 und 11 als Heimversion, deutsche Tastatur, mehrere Bildschirme, HDR, 4K-Video, Windows 7 und 8, Umstellen der Kürzel von Hand, Autostart.
 
 ## Offene Punkte
 
 - **Ungeklärter Absturz:** In einem von acht vollen Testläufen am 28.12.2026 (Server 2025, 150 %) war snppr beim Speichern-Dialog plötzlich beendet. 200 Runden Zuschneiden und Speichern bei 100 % sowie je 96 Runden mit frischem Start, Text, Ziehen, Zuschneiden und Speichern bei 100 % und bei 150 % liefen danach ohne Absturz. Seitdem protokolliert snppr auch Fehler aus Hintergrundfäden in `%APPDATA%\snppr\fehler.txt`, und der Testlauf gibt bei Fehlern das Windows-Ereignisprotokoll aus.
-- Prüfung durch Hans-Peter, vor allem Ton und mehrere Bildschirme.
+- Prüfung durch Hans-Peter: Ton in 1.2.1 und mehrere Bildschirme.
 - Signatur bzw. Microsoft Store.
 - Nicht gebaut: Schneiden von Videos, GIF, Webcam, Hervorheben von Mausklicks, Hochladen.
