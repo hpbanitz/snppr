@@ -51,24 +51,55 @@ async function init() {
   img.src = URL.createObjectURL(rec.blob);
   await img.decode().catch(() => {});
   img.hidden = false;
+  editInit(img, rec.marks);
   const mb = rec.blob.size / 1048576;
   info.textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' px · ' +
     (mb >= 1 ? mb.toFixed(1) + ' MB' : Math.round(rec.blob.size / 1024) + ' kB');
   document.title = 'Aufnahme – ' + (rec.title || rec.url);
 }
 
-img.addEventListener('click', () => img.classList.toggle('full'));
+let flat = null;
+let saveTimer = 0;
 
-btnPng.addEventListener('click', () => download(rec.blob, fileName('png')));
+editor.onChange = () => {
+  flat = null;
+  // Änderungen bleiben bei der Aufnahme gespeichert und sind nach dem Neuladen noch da.
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => sfMarks(rec.id, editor.marks).catch(() => {}), 400);
+};
 
-btnJpg.addEventListener('click', () => {
+// Das Bild, wie es ausgegeben wird: unverändert oder mit eingerechneten Objekten.
+function picture() {
+  if (!editor.marks.length) return Promise.resolve(img);
+  if (!flat) flat = editFlatten();
+  return flat;
+}
+
+async function pictureBlob() {
+  const pic = await picture();
+  if (pic === img) return rec.blob;
+  const blob = await new Promise((resolve) => pic.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('Bild zu groß');
+  return blob;
+}
+
+btnPng.addEventListener('click', async () => {
+  try {
+    download(await pictureBlob(), fileName('png'));
+  } catch (e) {
+    flash(btnPng, 'Speichern fehlgeschlagen');
+  }
+});
+
+btnJpg.addEventListener('click', async () => {
+  const pic = await picture();
   const c = document.createElement('canvas');
   c.width = img.naturalWidth;
   c.height = img.naturalHeight;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, c.width, c.height);
-  ctx.drawImage(img, 0, 0);
+  ctx.drawImage(pic, 0, 0);
   c.toBlob((blob) => {
     if (blob) download(blob, fileName('jpg'));
     else flash(btnJpg, 'Zu groß für JPG');
@@ -77,7 +108,7 @@ btnJpg.addEventListener('click', () => {
 
 btnCopy.addEventListener('click', async () => {
   try {
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': rec.blob })]);
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pictureBlob() })]);
     flash(btnCopy, 'Kopiert');
   } catch (e) {
     flash(btnCopy, 'Kopieren fehlgeschlagen');
@@ -95,7 +126,7 @@ btnText.addEventListener('click', async () => {
   btnText.disabled = true;
   btnText.textContent = 'Text wird gelesen …';
   try {
-    const text = await ocrImage(img, (p) => {
+    const text = await ocrImage(await picture(), (p) => {
       btnText.textContent = 'Text wird gelesen … ' + Math.round(p * 100) + ' %';
     });
     textOut.value = text;
@@ -122,7 +153,7 @@ document.getElementById('textclose').addEventListener('click', () => { textBox.h
 // ---------------------------------------------------------------- PDF
 // Schreibt ein PDF ohne Fremdbibliothek: jede Seite enthält einen JPEG-Ausschnitt.
 
-function sliceToJpeg(y, h) {
+function sliceToJpeg(pic, y, h) {
   return new Promise((resolve, reject) => {
     const c = document.createElement('canvas');
     c.width = img.naturalWidth;
@@ -130,7 +161,7 @@ function sliceToJpeg(y, h) {
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, c.width, h);
-    ctx.drawImage(img, 0, y, c.width, h, 0, 0, c.width, h);
+    ctx.drawImage(pic, 0, y, c.width, h, 0, 0, c.width, h);
     c.toBlob(async (blob) => {
       if (!blob) return reject(new Error('Bild zu groß'));
       resolve(new Uint8Array(await blob.arrayBuffer()));
@@ -139,6 +170,7 @@ function sliceToJpeg(y, h) {
 }
 
 async function makePdf(layout) {
+  const pic = await picture();
   const W = img.naturalWidth;
   const H = img.naturalHeight;
   const pages = [];
@@ -148,12 +180,12 @@ async function makePdf(layout) {
     const slicePx = Math.max(1, Math.floor(W * pageH / pageW));
     for (let y = 0; y < H; y += slicePx) {
       const h = Math.min(slicePx, H - y);
-      pages.push({ jpeg: await sliceToJpeg(y, h), w: W, h, pageW, pageH, drawW: pageW, drawH: h * pageW / W });
+      pages.push({ jpeg: await sliceToJpeg(pic, y, h), w: W, h, pageW, pageH, drawW: pageW, drawH: h * pageW / W });
     }
   } else {
     // 1 Bildpunkt = 0,75 pt (96 dpi); PDF-Seiten dürfen höchstens 14400 pt lang sein.
     const s = Math.min(0.75, 14400 / W, 14400 / H);
-    pages.push({ jpeg: await sliceToJpeg(0, H), w: W, h: H, pageW: W * s, pageH: H * s, drawW: W * s, drawH: H * s });
+    pages.push({ jpeg: await sliceToJpeg(pic, 0, H), w: W, h: H, pageW: W * s, pageH: H * s, drawW: W * s, drawH: H * s });
   }
 
   const enc = new TextEncoder();

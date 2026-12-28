@@ -49,6 +49,10 @@ Tastenkombinationen verwalten).
 
 Nach der Aufnahme öffnet sich ein Tab mit Vorschau: als PNG, JPG oder PDF speichern oder in die
 Zwischenablage kopieren. PDF gibt es als eine lange Seite oder auf A4-Seiten verteilt (zum Drucken). Aufbewahrt werden die letzten 10 Aufnahmen, nur lokal im Browser.
+Bearbeiten: Pfeil, Rahmen, Text, Marker und Schwärzen über die Leiste oberhalb des Bildes. "Auswählen"
+verschiebt und ändert Eingezeichnetes, Doppelklick ändert einen Text, Entf löscht, Strg+Z macht rückgängig.
+Im gespeicherten oder kopierten Bild ist Geschwärztes endgültig weg. Die unbearbeitete Aufnahme bleibt aber
+bei den letzten 10 im eigenen Browser erhalten.
 "Text kopieren" erkennt den Text im Bild (Deutsch, einfaches Englisch), kopiert ihn und zeigt ihn zum
 Korrigieren an. Das läuft ohne Internet auf dem eigenen Rechner. Zahlen und Namen bitte prüfen.
 Genutzt wird dafür Tesseract (Apache-Lizenz 2.0), siehe ocr/HERKUNFT.txt.

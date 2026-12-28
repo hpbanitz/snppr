@@ -25,8 +25,31 @@
   #textbox div { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   #textbox span { color: #9aa3ad; font-size: 13px; }
   main { flex: 1; overflow: auto; padding: 16px; text-align: center; }
-  img { max-width: 100%; height: auto; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.5); cursor: zoom-in; }
-  img.full { max-width: none; cursor: zoom-out; }
+  #stage { position: relative; display: inline-block; max-width: 100%; vertical-align: top; }
+  #stage.full { max-width: none; }
+  img { display: block; max-width: 100%; height: auto; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.5); }
+  .full img { max-width: none; }
+  img[hidden] { display: none; }
+  #marks { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; user-select: none; }
+  #stage[data-tool=select] #marks { cursor: zoom-in; }
+  #stage.full[data-tool=select] #marks { cursor: zoom-out; }
+  #stage[data-tool=select] [data-i] { cursor: move; }
+  #stage[data-tool=text] #marks { cursor: text; }
+  .handle { fill: #fff; stroke: #1f6feb; cursor: grab; }
+  .outline { fill: none; stroke: #1f6feb; pointer-events: none; }
+  #stage textarea { position: absolute; box-sizing: content-box; margin: 0; padding: 0; border: 0; outline: 2px dashed #1f6feb;
+                    outline-offset: 3px; background: rgba(255,255,255,.35); resize: none; overflow: hidden; white-space: pre; text-align: left; }
+  #tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 14px; background: #1f2327;
+           border-bottom: 1px solid #33383e; }
+  #tools[hidden] { display: none; }
+  #tools button { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-color: transparent; background: none; }
+  #tools button:hover:enabled { background: #2c3138; }
+  #tools button[aria-pressed=true] { background: #1f3a63; border-color: #3b82f6; }
+  #tools button:disabled { opacity: .35; }
+  #tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #tools .icon, #tools .color { padding: 5px; }
+  #tools i { display: block; width: 18px; height: 18px; box-sizing: border-box; border: 1px solid #777f88; border-radius: 50%; }
+  #tools hr { width: 1px; height: 22px; margin: 0 3px; border: 0; background: #3a4047; }
 </style>
 </head>
 <body>
@@ -39,14 +62,39 @@
     <button id="text" title="Text im Bild erkennen und kopieren">Text kopieren</button>
     <span id="info"></span>
   </header>
+  <div id="tools" role="toolbar" aria-label="Bearbeiten" hidden>
+    <button data-tool="select" title="Objekt anklicken, verschieben, ändern; Entf löscht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5 18.5 10l-5.7 2-2 5.7z"/></svg>Auswählen</button>
+    <button data-tool="arrow" title="Pfeil ziehen; mit Umschalt gerade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M10.5 5H19v8.5"/></svg>Pfeil</button>
+    <button data-tool="frame" title="Rahmen aufziehen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="13" rx="2"/></svg>Rahmen</button>
+    <button data-tool="text" title="Stelle anklicken und schreiben; Strg+Enter übernimmt, Doppelklick ändert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9.5 19h5"/></svg>Text</button>
+    <button data-tool="marker" title="Stelle farbig hervorheben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 17.5 4.5l3 2.7L12 16.5l-4 .8zM4 20.5h9"/></svg>Marker</button>
+    <button data-tool="redact" title="Stelle deckend schwärzen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="8" rx="1" fill="currentColor"/></svg>Schwärzen</button>
+    <hr>
+    <button data-color="#e5352b" class="color" title="Rot" aria-label="Farbe Rot"><i style="background:#e5352b"></i></button>
+    <button data-color="#f59e0b" class="color" title="Orange" aria-label="Farbe Orange"><i style="background:#f59e0b"></i></button>
+    <button data-color="#ffd83d" class="color" title="Gelb" aria-label="Farbe Gelb"><i style="background:#ffd83d"></i></button>
+    <button data-color="#1f9d55" class="color" title="Grün" aria-label="Farbe Grün"><i style="background:#1f9d55"></i></button>
+    <button data-color="#1f6feb" class="color" title="Blau" aria-label="Farbe Blau"><i style="background:#1f6feb"></i></button>
+    <button data-color="#111111" class="color" title="Schwarz" aria-label="Farbe Schwarz"><i style="background:#111111"></i></button>
+    <button data-color="#ffffff" class="color" title="Weiß" aria-label="Farbe Weiß"><i style="background:#ffffff"></i></button>
+    <hr>
+    <button data-size="1" class="icon" title="Strich und Schrift fein" aria-label="Größe fein"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:2"/></svg></button>
+    <button data-size="2" class="icon" title="Strich und Schrift mittel" aria-label="Größe mittel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:4"/></svg></button>
+    <button data-size="3" class="icon" title="Strich und Schrift stark" aria-label="Größe stark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:7"/></svg></button>
+    <hr>
+    <button id="undo" class="icon" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button id="redo" class="icon" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg></button>
+    <button id="delete" class="icon" title="Löschen (Entf)" aria-label="Löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7"/></svg></button>
+  </div>
   <div id="note"></div>
   <div id="error"></div>
   <section id="textbox" hidden>
     <textarea id="textout" aria-label="Erkannter Text" spellcheck="false"></textarea>
     <div><button id="textcopy" class="primary">Kopieren</button><button id="textclose">Schließen</button><span id="textinfo"></span></div>
   </section>
-  <main><img id="img" alt="Aufnahme" hidden></main>
+  <main><div id="stage"><img id="img" alt="Aufnahme" hidden><svg id="marks"></svg></div></main>
   <script src="db.js"></script>
+  <script src="edit.js"></script>
   <script src="ocr.js"></script>
   <script src="result.js"></script>
 </body>

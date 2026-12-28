@@ -36,6 +36,17 @@ async function sfGet(id) {
   return rec;
 }
 
+// Speichert die eingezeichneten Objekte zu einer vorhandenen Aufnahme.
+// Der Datensatz wird dafür frisch gelesen: Firefox lehnt ein zuvor gelesenes Bild beim zweiten Schreiben ab.
+async function sfMarks(id, marks) {
+  const db = await sfOpen();
+  await sfTx(db, 'readwrite', (s) => {
+    const req = s.get(id);
+    req.onsuccess = () => { if (req.result) s.put({ ...req.result, marks }); };
+  });
+  db.close();
+}
+
 // Nur die letzten `keep` Aufnahmen behalten, damit der Speicher nicht vollläuft.
 async function sfPrune(keep = 10) {
   const db = await sfOpen();

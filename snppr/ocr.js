@@ -31,7 +31,7 @@ function ocrWorker() {
 
 // Sucht unterhalb von `from` die letzte einfarbige Zeile, damit der Schnitt keinen Text trennt.
 function ocrCut(img, from, to) {
-  const w = img.naturalWidth;
+  const w = img.naturalWidth || img.width;
   const h = to - from;
   const c = document.createElement('canvas');
   c.width = w;
@@ -50,8 +50,8 @@ function ocrCut(img, from, to) {
 
 async function ocrImage(img, onProgress) {
   const worker = await ocrWorker();
-  const W = img.naturalWidth;
-  const H = img.naturalHeight;
+  const W = img.naturalWidth || img.width;  // Bild oder Zeichenfläche
+  const H = img.naturalHeight || img.height;
   // Tesseract braucht größere Buchstaben als ein normaler Bildschirm liefert.
   const scale = Math.min(2, Math.max(1, 2 / devicePixelRatio));
   const texts = [];

@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 28.12.2026, Version 1.9.1
+Stand: 28.12.2026, Version 1.10.0
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -17,7 +17,7 @@ Der Name „snppr“ (klein geschrieben) hat Hans-Peter am 28.12.2026 festgelegt
 | Video starten/beenden | Alt+Umschalt+V | Öffnet den Aufnahme-Tab (dort Enter zum Starten) bzw. beendet die laufende Aufnahme. |
 | Video Pause/Weiter | nicht vorbelegt | |
 
-Nach einem Screenshot öffnet sich ein Tab mit Vorschau und den Ausgaben PNG, JPG, PDF als eine lange Seite, PDF auf A4-Seiten und Zwischenablage. „Text kopieren“ erkennt den Text im Bild, kopiert ihn und zeigt ihn in einem bearbeitbaren Feld. Aufbewahrt werden die letzten 10 Aufnahmen, lokal im Browser.
+Nach einem Screenshot öffnet sich ein Tab mit Vorschau und den Ausgaben PNG, JPG, PDF als eine lange Seite, PDF auf A4-Seiten und Zwischenablage. In der Vorschau lassen sich Pfeil, Rahmen, Text, Marker und Schwärzung einzeichnen und nachträglich ändern. „Text kopieren“ erkennt den Text im Bild, kopiert ihn und zeigt ihn in einem bearbeitbaren Feld. Aufbewahrt werden die letzten 10 Aufnahmen, lokal im Browser.
 
 Video: Tab, Fenster oder ganzer Bildschirm, wahlweise mit Ton und Mikrofon, als MP4 (H.264) oder WebM, Qualität in drei Stufen. Auf Wunsch ein schwebendes Steuerfenster mit Zeit, Pause und Beenden.
 
@@ -33,6 +33,7 @@ Das Menü hinter dem Symbol zeigt die Funktionen mit den aktuell gültigen Kürz
 | `picker.js` | Läuft in der Seite: Auswahl-Overlay für Bereich und Element |
 | `popup.html`, `popup.js` | Menü hinter dem Symbol |
 | `result.html`, `result.js` | Vorschau, Speichern, PDF-Erzeugung ohne Fremdbibliothek |
+| `edit.js` | Einzeichnen in der Vorschau: Objekte als SVG über dem Bild, beim Ausgeben eingerechnet |
 | `ocr.js` | Texterkennung: lädt Tesseract beim ersten Klick, teilt lange Bilder in Abschnitte |
 | `ocr/` | Unveränderte Fremddateien (tesseract.js 7.0.0, deutsches Sprachmodell), Herkunft in `HERKUNFT.txt` |
 | `recorder.html`, `recorder.js` | Videoaufnahme und schwebende Steuerung |
@@ -70,6 +71,7 @@ Sonderfälle:
 - **Ein Code, zwei Pakete.** `snppr/` ist die gemeinsame Quelle und zugleich die Chrome-Fassung. Unterschiede stehen im Manifest (`paketieren.py`) oder hinter `IS_FIREFOX`. Firefox nutzt eine Hintergrundseite statt eines Service Workers.
 - **Firefox-Kennung `snppr@hpbanitz`.** Darf sich nicht mehr ändern, sonst gilt snppr dort als neue Erweiterung.
 - **Firefox-Grenzen.** Kantenlänge höchstens 32.000 px; Video nur WebM, ohne Tab- und Systemton, keine Tab-Auswahl. Dauerhafte Installation nur mit Signatur von Mozilla.
+- **Bearbeiten.** Objekte liegen als Daten bei der Aufnahme (`marks`), das Original bleibt lokal unverändert; geschwärzt ist nur die Ausgabe (PNG, JPG, PDF, Zwischenablage, Texterkennung). Eingerechnet wird in Streifen von 4.000 px, weil Browser sehr hohe SVG-Bilder nicht zeichnen. Firefox lehnt ein gelesenes Bild beim zweiten Zurückschreiben ab, deshalb liest `sfMarks` den Datensatz jedes Mal frisch.
 - **Texterkennung im Paket statt nachgeladen.** Der Chrome Web Store verbietet nachgeladenen Programmcode, auch WebAssembly. Mit Programm und deutschem Modell wächst das Paket von 40 KB auf 2,8 MB, dafür bleibt snppr ohne Serververbindung. Das Manifest erlaubt dafür `wasm-unsafe-eval`. Bilder werden bei normaler Bildschirmauflösung doppelt vergrößert erkannt, Schnitte liegen auf einfarbigen Zeilen.
 - **Mozilla-Einreichung ab 1.9.0:** In den Anmerkungen für Überprüfer die Fremddateien aus `ocr/HERKUNFT.txt` mit Links nennen; sie sind verkleinert. Der Prüfer von Mozilla meldet dort drei Warnungen „DANGEROUS_EVAL“ (0 Fehler).
 - **Tastenkürzel.** Chrome lässt höchstens vier vorbelegte zu. Im Test wurden Alt+Umschalt+R und Alt+Umschalt+A nicht vergeben, Alt+Umschalt+V schon. Ändern lassen sie sich nur auf der Einstellungsseite des Browsers, weil Chrome Erweiterungen das Setzen nicht erlaubt; das Menü öffnet diese Seite.
@@ -78,6 +80,7 @@ Sonderfälle:
 
 Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright an nachgebauten Seiten mit Overlays, inneren Scrollbereichen und Shadow-DOM.
 
+- **Im Testbrowser geprüft (Version 1.10.0):** alle fünf Werkzeuge in Chrome 159 (auch bei doppelter Auflösung und 20.000 px Höhe), Verschieben, Griffe, Farbe, Text ändern, Löschen, Rückgängig, Neuladen; geschwärzte Fläche in Zwischenablage, JPG und PDF Bildpunkt für Bildpunkt geprüft. In Firefox 162 dasselbe ohne Marker, Griffe, Farbe und Löschen, geprüft am PNG. Frühere Aufnahme- und Exporttests erneut bestanden. Nicht geprüft: Brave, Windows, Bedienung per Finger oder Stift.
 - **Im Testbrowser geprüft (Version 1.9.1):** Menü in Chrome 159, hell und dunkel; Menü und ganze Seite in Firefox 162.
 - **Im Testbrowser geprüft (Version 1.9.0):** Texterkennung in Chrome 159 an vier selbst gebauten Textseiten (hell, dunkel, 11 px, Serifen): 0,4 bis 0,9 % falsche Zeichen, 1.846 px Höhe in 8 s, keine Netzwerkzugriffe, Bild ohne Text ergibt „Kein Text gefunden“. In Firefox 162 eine Seite samt Kopieren. Alle übrigen Aufnahme- und Exporttests in Chrome und Firefox bestanden. Nicht geprüft: Fotos, Scans, Tabellen, mehrspaltige Seiten, sehr lange Seiten, Brave, Windows.
 - **Im Testbrowser geprüft (Version 1.8.0), Firefox 162 und Chrome for Testing 159:** neues Menü, beide Fußzeilen-Knöpfe öffnen die richtige Adresse; hell und dunkel in Chrome; in Firefox zusätzlich ganze Seite über das Menü, Fehlermeldung, Video starten und beenden. Der Zustand „Aufnahme beenden“ wurde nur nachgestellt angesehen. Nicht geprüft: Brave, Windows, das Umstellen eines Kürzels selbst.
@@ -111,7 +114,7 @@ Grenzen der Testumgebung, die man kennen muss:
 
 - Firefox-Paket bei Mozilla signieren lassen.
 - Webseite snppr.de ist noch nicht online; der Link im Menü führt bis dahin ins Leere.
-- Nicht gebaut: Pfeile, Text und Schwärzen im Bild; Schneiden von Videos; Hervorhebung von Mausklicks; GIF-Export; Aufnahme mit seitlichem Scrollen.
+- Nicht gebaut: Nummern und Zuschneiden im Bild (kann die Windows-App); Schneiden von Videos; Hervorhebung von Mausklicks; GIF-Export; Aufnahme mit seitlichem Scrollen.
 
 ## Versionen
 
@@ -129,3 +132,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.8.0 | Menü neu gestaltet, hell und dunkel; „Tastenkürzel ändern“ und Link zu snppr.de im Menü |
 | 1.9.0 | „Text kopieren“: Text im Bild erkennen, lokal mit Tesseract |
 | 1.9.1 | Menüsymbole beim Überfahren invertiert; entpackter Ordner heißt wie das Archiv |
+| 1.10.0 | Pfeil, Rahmen, Text, Marker und Schwärzen in der Vorschau |
