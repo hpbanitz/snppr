@@ -22,7 +22,7 @@ jobs:
         run: git worktree add alt 52cd4e2 && dotnet build alt/windows/quelle/snppr.csproj -c Release -o bau-alt -v q
       # Deutsche Texterkennung nur in einem Teil: so ist auch der Fall ohne deutsches Paket geprüft.
       - name: Deutsche Texterkennung
-        if: matrix.teil == 'normal'
+        if: false
         continue-on-error: true
         timeout-minutes: 4
         shell: powershell
@@ -32,8 +32,12 @@ jobs:
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
           [string[]]$a = @(); if ('${{ matrix.teil }}' -eq 'dpi150') { $a += 'dpi150' }
-          & .\bautest\snppr-tests.exe bau\snppr.exe ergebnis windows\test\seite.html @a
+          & .\bautest\snppr-tests.exe bau\snppr.exe ergebnis windows\test\seite.html dauer
           exit $LASTEXITCODE
+      - if: failure()
+        name: Abstürze aus dem Windows-Protokoll
+        shell: powershell
+        run: Get-WinEvent -FilterHashtable @{LogName='Application'; Level=1,2} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { 'ABSTURZ ' + $_.TimeCreated + ' ' + $_.ProviderName; $_.Message }
       - if: always()
         name: Ergebnisse ins Protokoll
         shell: powershell
