@@ -193,6 +193,7 @@ namespace Snppr
             var s = new MF.Stats(); s.cb = Marshal.SizeOf(typeof(MF.Stats));
             try { writer.GetStatistics(vStream, ref s); return (s.received - s.encoded) * w * h * 4L; }
             catch (COMException) { return 0; }
+            catch (ArgumentException) { return 0; }
         }
 
         void WriteVideo(long time)

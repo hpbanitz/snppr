@@ -20,7 +20,7 @@ jobs:
         shell: powershell
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
-          $a = if ('${{ matrix.teil }}' -eq 'dpi150') { @('dpi150') } else { @() }
+          [string[]]$a = @(); if ('${{ matrix.teil }}' -eq 'dpi150') { $a += 'dpi150' }
           & .\bautest\snppr-tests.exe bau\snppr.exe ergebnis windows\test\seite.html @a
           exit $LASTEXITCODE
       - if: always()

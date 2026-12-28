@@ -77,8 +77,9 @@ namespace Snppr
         public struct Stats
         {
             public int cb; public long tsReceived, tsEncoded, tsProcessed, tsTick, tsRequest;
-            public long received, encoded, processed, ticks, requests, bytesProcessed;
-            public int queued, outstanding, rateReceived, rateEncoded, rateProcessed;
+            public long received, encoded, processed, ticks;
+            public int queued; public long bytesProcessed;
+            public int outstanding, rateReceived, rateEncoded, rateProcessed;
         }
 
         [ComImport, Guid("3137f1cd-fe5e-4805-a5d8-fb477448cb3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

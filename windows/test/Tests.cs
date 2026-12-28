@@ -68,13 +68,13 @@ namespace SnpprTests
             Rectangle r = Rectangle.Empty; clock.Invoke((Action)(() => r = clock.RectangleToScreen(new Rectangle(0, 0, 384, 270))));
             var rec = new Recorder(() => r, new RecordOptions { File = Path.Combine(outDir, name + ".mp4"), Quality = 0.35, SystemAudio = audio, Microphone = audio, Cursor = false });
             var sw = Stopwatch.StartNew(); rec.Prepare(); long prep = sw.ElapsedMilliseconds;
-            long first = 0; rec.Started += () => first = RecClock.Now() / 10000;
+            long first = 0; string err = null; rec.Finished += e => err = e; rec.Started += () => first = RecClock.Now() / 10000;
             Thread.Sleep(1500);
             long go = RecClock.Now() / 10000; rec.Start();
             if (pause) { Thread.Sleep(2000); rec.Clock.Pause(); Thread.Sleep(2000); rec.Clock.Resume(); Thread.Sleep(2000); } else Thread.Sleep(seconds * 1000);
             long end = RecClock.Now() / 10000; rec.Stop(); bool fin = rec.WaitFinished(15000);
-            Console.WriteLine("VIDEO " + name + " start=" + go % (1 << 24) + " ende=" + end % (1 << 24) + " vorbereitung=" + prep + "ms erstesBild=" + (first - go) + "ms bilder=" + rec.Frames + " ausgelassen=" + rec.Dropped + " ton=" + (rec.AudioNotice ?? "ok"));
-            Check(fin && File.Exists(rec.File) && new FileInfo(rec.File).Length > 20000, "Video " + name);
+            Console.WriteLine("VIDEO " + name + " start=" + go % (1 << 24) + " ende=" + end % (1 << 24) + " vorbereitung=" + prep + "ms erstesBild=" + (first - go) + "ms bilder=" + rec.Frames + " ausgelassen=" + rec.Dropped + " ton=" + (rec.AudioNotice ?? "ok") + " fehler=" + err);
+            Check(fin && err == null && File.Exists(rec.File) && new FileInfo(rec.File).Length > 20000, "Video " + name);
         }
 
         static string Newest() { return History.Files().FirstOrDefault(); }
@@ -116,7 +116,7 @@ namespace SnpprTests
             var row = new int[1200]; for (int y = 0; y < 60000; y++) { int c = y / 100 % 2 == 0 ? 0xFFFFFF : y * 255 / 60000 << 16 | 0x4080; for (int x = 0; x < 1200; x++) row[x] = c; Marshal.Copy(row, 0, new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), 1200); }
             b.UnlockBits(d);
             for (int f = 1; f <= 4; f++) PreviewForm.Write(b, Path.Combine(outDir, "gross-" + f + new[] { "", ".png", ".jpg", ".pdf", ".pdf" }[f]), f);
-            using (var c = new Canvas(b)) { c.Size = new Size(900, 600); c.SetZoom(0.5f, false); c.AutoScrollPosition = new Point(0, 29000); using (var t = new Bitmap(900, 600)) { c.DrawToBitmap(t, new Rectangle(0, 0, 900, 600)); t.Save(Path.Combine(outDir, "gross-anzeige.png")); } Check(-c.AutoScrollPosition.Y == 29000, "hohes Bild rollt bis " + -c.AutoScrollPosition.Y); }
+            using (var fo = new Form { ClientSize = new Size(900, 600) }) using (var c = new Canvas(b)) { c.Size = new Size(900, 600); fo.Controls.Add(c); fo.Show(); c.SetZoom(0.5f, false); c.AutoScrollPosition = new Point(0, 29000); using (var t = new Bitmap(900, 600)) { c.DrawToBitmap(t, new Rectangle(0, 0, 900, 600)); t.Save(Path.Combine(outDir, "gross-anzeige.png")); } Check(-c.AutoScrollPosition.Y == 29000, "hohes Bild rollt bis " + -c.AutoScrollPosition.Y); }
             Check(true, "Bild mit 60.000 Zeilen gespeichert");
         }
 
@@ -131,8 +131,8 @@ namespace SnpprTests
             Screenshot("2-auswahl-fenster").Dispose(); Drag(100, 200, 400, 350); Screenshot("3-auswahl-bereich").Dispose(); Up();
             var t = Taken("4-bereich", b0); if (t != null) { Check(Math.Abs(t.Width - 301) <= 1 && Math.Abs(t.Height - 151) <= 1, "Bereich hat " + t.Width + "×" + t.Height); }
             var pv = Wait("snppr – Aufnahme"); Check(pv != IntPtr.Zero, "Vorschau"); Screenshot("5-vorschau").Dispose();
-            Clipboard.Clear(); Native.SetForegroundWindow(pv); Thread.Sleep(200); Key(Keys.ControlKey, Keys.C); Thread.Sleep(900);
-            var ci = Clipboard.GetImage(); Check(ci != null && t != null && ci.Size == t.Size, "Zwischenablage enthält das Bild");
+            try { Clipboard.Clear(); } catch (ExternalException) { } Native.SetForegroundWindow(pv); Thread.Sleep(200); Key(Keys.ControlKey, Keys.C); Thread.Sleep(900);
+            Image ci = null; for (int i = 0; i < 10 && ci == null; i++) try { ci = Clipboard.GetImage(); } catch (ExternalException) { Thread.Sleep(200); } Check(ci != null && t != null && ci.Size == t.Size, "Zwischenablage enthält das Bild");
             CloseWin("snppr – Aufnahme");
 
             // Fenster per Klick, dann im Editor zeichnen
