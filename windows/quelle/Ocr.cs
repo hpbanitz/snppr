@@ -31,7 +31,6 @@ namespace Snppr
             catch (System.IO.FileNotFoundException) { throw new Unavailable("Die Texterkennung gibt es erst ab Windows 10."); }
         }
 
-        internal static float Factor; internal static int Mode;
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static string[] Languages() { return OcrEngine.AvailableRecognizerLanguages.Select(l => l.LanguageTag).ToArray(); }
 
@@ -41,8 +40,8 @@ namespace Snppr
             var e = OcrEngine.TryCreateFromUserProfileLanguages();
             if (e == null) { var any = OcrEngine.AvailableRecognizerLanguages.OrderBy(l => l.LanguageTag.StartsWith("de") ? 0 : 1).FirstOrDefault(); if (any != null) e = OcrEngine.TryCreateFromLanguage(any); }
             if (e == null) throw new Unavailable(Missing);
-            // Bildschirmschrift ist klein: vergrößert liest Windows deutlich besser. Hohe Bilder in Streifen.
-            int max = (int)OcrEngine.MaxImageDimension; float z = Math.Min(Factor > 0 ? Factor : b.Width < 1200 ? 3 : 2, (float)max / b.Width); int strip = Math.Max(1, (int)(Math.Min(max, 4000) / z));
+            // Bildschirmschrift ist klein: doppelt so groß liest Windows sie am besten (gemessen mit 1,5 bis 5). Hohe Bilder in Streifen.
+            int max = (int)OcrEngine.MaxImageDimension; float z = Math.Min(2, (float)max / b.Width); int strip = Math.Max(1, (int)(Math.Min(max, 4000) / z));
             var all = new StringBuilder();
             for (int y = 0; y < b.Height;)
             {
@@ -67,7 +66,6 @@ namespace Snppr
             using (var g = Graphics.FromImage(r)) using (var ia = new ImageAttributes())
             {
                 g.Clear(b.GetPixel(0, y)); g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.Half; ia.SetWrapMode(WrapMode.TileFlipXY);
-                if ((Mode & 1) != 0) ia.SetColorMatrix(new ColorMatrix(new[] { new[] { .3f, .3f, .3f, 0, 0 }, new[] { .59f, .59f, .59f, 0, 0 }, new[] { .11f, .11f, .11f, 0, 0 }, new[] { 0, 0, 0, 1f, 0 }, new[] { 0, 0, 0, 0, 1f } })); if ((Mode & 2) != 0) g.InterpolationMode = InterpolationMode.HighQualityBilinear;
                 g.DrawImage(b, new Rectangle(pad, pad, r.Width - 2 * pad, r.Height - 2 * pad), 0, y, b.Width, h, GraphicsUnit.Pixel, ia);
             }
             return r;

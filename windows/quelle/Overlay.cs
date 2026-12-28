@@ -36,7 +36,7 @@ namespace Snppr
             mode = m;
             windows = Native.Windows();
             bright = new Grabber(Area.Width, Area.Height); bright.Grab(Area.X, Area.Y, Area.Width, Area.Height, false);
-            Shot = bright.ToBitmap();
+            Shot = bright.ToBitmap(); Shadow.Trim(windows, bright, Area);
             dim = new Grabber(Area.Width, Area.Height); Darken();
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None;
             Bounds = Area; Cursor = Cursors.Cross; KeyPreview = true; Text = "snppr Auswahl";

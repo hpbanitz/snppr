@@ -97,7 +97,7 @@ namespace SnpprTests
             Application.EnableVisualStyles();
             Console.WriteLine("Bildschirm " + SystemInformation.VirtualScreen);
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
-            foreach (var step in new Dictionary<string, Action> { { "schrift", Fonts }, { "schatten", Popups }, { "video", Videos }, { "app", AppTests }, { "groß", Big } })
+            foreach (var step in new Dictionary<string, Action> { { "video", Videos }, { "app", AppTests }, { "schatten", Popups }, { "groß", Big } })
             {
                 if (only != "" && only != step.Key && only != "dpi150") continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
@@ -267,53 +267,29 @@ namespace SnpprTests
             }
             CloseWin("Letzte Aufnahmen"); clock.Invoke((Action)(() => clock.Show()));
         }
-        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
-        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
-        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Native.RECT r);
-        static void Tree(AutomationElement e, int depth)
-        {
-            if (depth > 7) return; int n = 0;
-            foreach (AutomationElement c in e.FindAll(TreeScope.Children, Condition.TrueCondition)) { if (++n > 4) break; Console.WriteLine("SCHATTEN " + new string(' ', depth * 2) + c.Current.ControlType.ProgrammaticName + " '" + c.Current.Name + "' " + c.Current.ClassName + " " + c.Current.BoundingRectangle); Tree(c, depth + 1); }
-        }
         static void Popups()
         {
             foreach (var exe0 in new[] { @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\Program Files\Google\Chrome\Application\chrome.exe" })
             {
-                string nm = Path.GetFileNameWithoutExtension(exe0); clock.Invoke((Action)(() => clock.Hide()));
+                string nm = Path.GetFileNameWithoutExtension(exe0); if (Process.GetProcessesByName("snppr").Length == 0) { Process.Start(exe); Wait("snppr"); CloseWin("snppr"); } clock.Invoke((Action)(() => clock.Hide()));
                 Process.Start(exe0, "\"file:///" + page.Replace('\\', '/') + "\" --no-first-run --no-default-browser-check --user-data-dir=\"" + Path.Combine(Path.GetTempPath(), nm + "pop") + "\" --window-position=0,0 --window-size=1000,800");
                 var h = Wait("snppr Testseite", 30000); Thread.Sleep(3000); Native.SetForegroundWindow(h); Click(400, 500);
                 foreach (var keys in new[] { new[] { Keys.Menu, Keys.F }, new[] { Keys.ControlKey, Keys.D } })
                 {
                     var before = new HashSet<IntPtr>(Native.Windows().Select(w => w.Handle)); Key(keys); Thread.Sleep(2000); Screenshot("schatten-" + nm + "-" + keys[1]).Dispose();
-                    foreach (var w in Native.Windows().Where(q => !before.Contains(q.Handle)))
-                    {
-                        var cls = new System.Text.StringBuilder(200); GetWindowText(w.Handle, cls, 200); Native.RECT wr; GetWindowRect(w.Handle, out wr);
-                        Console.WriteLine("SCHATTEN " + nm + " " + keys[1] + " '" + cls + "' dwm=" + w.Bounds + " win=" + wr.ToRect() + " style=" + GetWindowLong(w.Handle, -16).ToString("x") + " ex=" + GetWindowLong(w.Handle, -20).ToString("x"));
-                        try { Tree(AutomationElement.FromHandle(w.Handle), 1); } catch (Exception e) { Console.WriteLine("SCHATTEN " + e.Message); }
-                        using (var g = new Grabber(w.Bounds.Width, w.Bounds.Height)) { PrintWindow(w.Handle, g.Dc, 2); string a = ""; for (int x = 0; x < 24; x++) a += Marshal.ReadInt32(g.Bits, (w.Bounds.Height / 2 * w.Bounds.Width + x) * 4).ToString("x8") + " "; Console.WriteLine("SCHATTEN Alpha " + a); }
-                    }
+                    // Menü oder Sprechblase über „Bereich oder Fenster“ anklicken: kein Hintergrund am Rand
+                    var pop = Native.Windows().FirstOrDefault(q => !before.Contains(q.Handle)); if (pop == null) { Check(false, "Menü " + nm + " " + keys[1]); continue; }
+                    string b0 = Newest(); Key(Keys.ControlKey, Keys.PrintScreen); Wait("snppr Auswahl"); Click(pop.Bounds.X + pop.Bounds.Width / 2, pop.Bounds.Y + pop.Bounds.Height / 2);
+                    var t = Taken("schatten-" + nm + "-" + keys[1] + "-bild", b0); if (t == null) continue;
+                    Console.WriteLine("SCHATTEN " + nm + " " + keys[1] + " Fenster " + pop.Bounds.Size + " Bild " + t.Size);
+                    // Seite ist weiß mit Schrift: am Rand müsste sonst Schatten oder Seite durchscheinen
+                    int shade = 0; for (int y = t.Height / 4; y < t.Height * 3 / 4; y++) { var c = At(t, 0, y); if (c.GetBrightness() < 0.97 && c.GetBrightness() > 0.2 && !Near(c, At(t, 3, y))) shade++; }
+                    Check(shade < t.Height / 20 && t.Width <= pop.Bounds.Width, "kein Hintergrundrand (" + shade + ")"); CloseWin("snppr – Aufnahme"); Native.SetForegroundWindow(h); Thread.Sleep(300);
                     Key(Keys.Escape); Thread.Sleep(500); Key(Keys.Escape); Thread.Sleep(500);
                 }
                 CloseWin("snppr Testseite"); Thread.Sleep(1000);
             }
             clock.Invoke((Action)(() => clock.Show()));
-        }
-        static void Fonts()
-        {
-            var words = "Rechnung Nr. 4711 vom 28.12.2026|Gesamtbetrag 1.234,56 Euro|Straße, Größe, Übung und Äpfel|Netto 89,90 zzgl. 19% MwSt. 17,08|Tel. 0341 / 55 66-77, info@beispiel.de|Artikel 7-0815/B: 12,5 x 3,75 mm".Split('|');
-            Func<string, string> norm = s => new string(s.Where(c => !char.IsWhiteSpace(c)).ToArray());
-            foreach (float f in new[] { 1.5f, 2, 2.5f, 3, 4, 5 }) for (int mode = 0; mode < 4; mode++)
-                {
-                    Ocr.Factor = f; Ocr.Mode = mode; int good = 0, all = 0; string miss = ""; var sw = Stopwatch.StartNew();
-                    foreach (var fn in new[] { "Segoe UI", "Arial", "Calibri", "Times New Roman", "Consolas" }) foreach (int px in new[] { 11, 12, 13, 15, 18, 24 })
-                            using (var b = new Bitmap(700, 330, PixelFormat.Format32bppRgb)) using (var fo = new Font(fn, px, GraphicsUnit.Pixel))
-                            {
-                                using (var g = Graphics.FromImage(b)) { g.Clear(px == 13 ? Color.FromArgb(40, 44, 52) : Color.White); for (int i = 0; i < words.Length; i++) TextRenderer.DrawText(g, words[i], fo, new Point(20, 15 + i * 50), px == 13 ? Color.WhiteSmoke : Color.Black, px == 13 ? Color.FromArgb(40, 44, 52) : Color.White); }
-                                string t = norm(Ocr.Read(b)); foreach (var w in words) { all++; if (t.Contains(norm(w))) good++; else if (mode == 0 && f == 3) miss += fn + px + ": " + w.Substring(0, 8) + "; "; }
-                            }
-                    Console.WriteLine("LESEN f=" + f + " mode=" + mode + " " + good + "/" + all + " " + sw.ElapsedMilliseconds + "ms " + miss);
-                }
-            Ocr.Factor = 0; Ocr.Mode = 0;
         }
         static void TextReading()
         {
@@ -323,10 +299,10 @@ namespace SnpprTests
             try { Clipboard.Clear(); } catch (ExternalException) { }
             Key(Keys.ControlKey, Keys.ShiftKey, Keys.F8); Check(Wait("snppr Auswahl") != IntPtr.Zero, "Kürzel Text kopieren"); var sw = Stopwatch.StartNew(); Click(500, 330); var w = Wait("snppr – Text", 30000); Console.WriteLine("   gelesen in " + sw.ElapsedMilliseconds + " ms"); Screenshot("17-text").Dispose();
             string t = null; for (int i = 0; i < 10 && string.IsNullOrEmpty(t); i++) try { t = Clipboard.GetText(); } catch (ExternalException) { Thread.Sleep(100); }
-            Console.WriteLine("   Text: " + (t ?? "").Replace("\r\n", " | ")); Check(t != null && t.Contains("4711") && t.Contains("28.12.2026") && t.Contains("1.234,56"), "Text in der Zwischenablage");
-            if (Ocr.Languages().Any(l => l.StartsWith("de"))) using (var b = new Bitmap(700, 200)) { using (var g = Graphics.FromImage(b)) { g.Clear(Color.White); for (int i = 0; i < 3; i++) TextRenderer.DrawText(g, lines[i], new Font("Segoe UI", 9), new Point(20, 20 + i * 50), Color.Black); } Console.WriteLine("   deutsch: " + Ocr.Read(b).Replace("\r\n", " | ")); }
+            Console.WriteLine("   Text: " + (t ?? "").Replace("\r\n", " | ")); Check(t != null && t.Contains("4711") && t.Contains("28.12.2026") && t.Contains("Straße, Größe, Übung"), "Text in der Zwischenablage");
+            if (Ocr.Languages().Any(l => l.StartsWith("de"))) using (var b = new Bitmap(700, 200, PixelFormat.Format32bppRgb)) { using (var g = Graphics.FromImage(b)) { g.Clear(Color.White); for (int i = 0; i < 3; i++) TextRenderer.DrawText(g, lines[i], new Font("Segoe UI", 9), new Point(20, 20 + i * 50), Color.Black); } Console.WriteLine("   deutsch: " + Ocr.Read(b).Replace("\r\n", " | ")); }
             // hohes Bild: nichts darf an den Streifengrenzen fehlen
-            using (var b = new Bitmap(600, 9000)) { using (var g = Graphics.FromImage(b)) using (var fo = new Font("Segoe UI", 16, GraphicsUnit.Pixel)) { g.Clear(Color.White); for (int i = 1; i <= 300; i++) g.DrawString("Zeile Nummer " + (1000 + i) + " Ende", fo, Brushes.Black, 20, i * 29); } sw.Restart(); var r = Ocr.Read(b); int n = Enumerable.Range(1001, 300).Count(i => r.Contains(i.ToString())); Console.WriteLine("   hohes Bild: " + n + " von 300 Zeilen in " + sw.ElapsedMilliseconds + " ms"); Check(n >= 295, "hohes Bild gelesen"); }
+            using (var b = new Bitmap(600, 9000, PixelFormat.Format32bppRgb)) { using (var g = Graphics.FromImage(b)) using (var fo = new Font("Segoe UI", 16, GraphicsUnit.Pixel)) { g.Clear(Color.White); for (int i = 1; i <= 300; i++) g.DrawString("Zeile Nummer " + (1000 + i) + " Ende", fo, Brushes.Black, 20, i * 29); } sw.Restart(); var r = Ocr.Read(b); int n = Enumerable.Range(1001, 300).Count(i => r.Contains(i.ToString())); Console.WriteLine("   hohes Bild: " + n + " von 300 Zeilen in " + sw.ElapsedMilliseconds + " ms"); Check(n >= 295, "hohes Bild gelesen"); }
             CloseWin("snppr – Text"); clock.Invoke((Action)f.Close);
         }
         static void Browse(string file, int w, int h)
