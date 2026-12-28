@@ -256,7 +256,7 @@ namespace SnpprTests
             {
                 var before = File.ReadAllLines(Path.ChangeExtension(edited, ".notizen")); Native.SetForegroundWindow(h); Point p = tile(at);
                 if (p.Y > c.Bottom - 60 * s) { Move(tile(0).X, tile(0).Y); Native.mouse_event(0x800, 0, 0, -2400, IntPtr.Zero); Thread.Sleep(500); int rows = (files.Count + cols - 1) / cols; int th = (cw - gap) * 2 / 3 + (int)Math.Round(26 * s) + gap, view = c.Height - (int)(84 * s); p.Y = tile(at).Y - Math.Max(0, rows * th + gap - view); }
-                Click(p.X, p.Y); var pv = Wait("snppr – Aufnahme"); Thread.Sleep(500); Check(pv != IntPtr.Zero, "Aufnahme aus der Liste geöffnet"); Screenshot("16-wieder-geoeffnet").Dispose();
+                Screenshot("16-liste").Dispose(); Click(p.X, p.Y); var pv = Wait("snppr – Aufnahme"); Thread.Sleep(500); Check(pv != IntPtr.Zero, "Aufnahme aus der Liste geöffnet"); Screenshot("16-wieder-geoeffnet").Dispose();
                 if (pv != IntPtr.Zero) { Native.SetForegroundWindow(pv); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(1600); var after = File.Exists(Path.ChangeExtension(edited, ".notizen")) ? File.ReadAllLines(Path.ChangeExtension(edited, ".notizen")) : new string[0]; Check(before.Length > 5 && after.Length == before.Length && after[0] != before[0], "Zuschnitt nach dem Wiederöffnen rückgängig: " + before[0] + " zu " + after.FirstOrDefault()); CloseWin("snppr – Aufnahme"); }
             }
             CloseWin("Letzte Aufnahmen"); clock.Invoke((Action)(() => clock.Show()));

@@ -32,7 +32,10 @@ namespace Snppr
         {
             Original = b; owned.Add(b); CropRect = new Rectangle(0, 0, b.Width, b.Height); Img = b;
             crop.Intersect(CropRect);
-            if (crop.Width > 3 && crop.Height > 3 && crop != CropRect) { undo.Push(Snap()); Img = ImageOut.Crop(b, crop); owned.Add(Img); CropRect = crop; }
+            if (crop.Width > 3 && crop.Height > 3 && crop != CropRect) {
+                // Rückgängig führt zum ganzen Bild, die Objekte bleiben an ihrer Stelle.
+                undo.Push(new State { Img = b, Crop = CropRect, Notes = (notes ?? Notes).Select(n => n.Moved(crop.X, crop.Y)).ToList() }); Img = ImageOut.Crop(b, crop); owned.Add(Img); CropRect = crop;
+            }
             if (notes != null) Notes = notes;
             AutoScroll = true; BackColor = Color.FromArgb(0xEC, 0xE8, 0xDE);
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);

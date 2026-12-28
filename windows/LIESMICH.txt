@@ -1,4 +1,4 @@
-snppr für Windows 1.0.0
+snppr für Windows 1.1.0
 =======================
 
 Screenshots, lange Aufnahmen und Videos in jedem Programm. Für Windows 10 und 11.
@@ -22,16 +22,28 @@ Tastenkürzel (alle änderbar unter "Einstellungen")
                                                   Umschalt+Klick beginnt an der aktuellen Stelle
                                                   Esc beendet früher und behält das bisher Aufgenommene
 - Video                    Strg+Umschalt+F9       starten und beenden
+- Letzte Aufnahmen         Strg+Umschalt+F10      Fenster mit den letzten Bildern und Videos
 - Ganzer Bildschirm        nicht vergeben
 - Video Pause/Weiter       nicht vergeben
 Steht im Hauptfenster "Kürzel belegt", benutzt ein anderes Programm (zum Beispiel Screenpresso) dieses Kürzel.
 Dann das andere Programm beenden oder in den Einstellungen ein anderes Kürzel wählen.
 
 Nach dem Screenshot
-Im Vorschaufenster gibt es Pfeil, Rahmen, Text, Nummern, Markieren, Schwärzen und Zuschneiden. Speichern als
-PNG, JPG, PDF (eine lange Seite) oder PDF auf A4-Seiten, oder in die Zwischenablage kopieren.
-Die letzten 10 Aufnahmen bleiben auf diesem Rechner unter "Letzte Aufnahmen", dort ohne Zeichnungen und
-Schwärzungen. "Verlauf leeren" löscht sie.
+Im Vorschaufenster gibt es Pfeil, Rahmen, Text, Nummern, Marker, Schwärzen und Zuschneiden. Jedes Werkzeug hat
+vorgefertigte Varianten; Farbe, Strichstärke, Schriftart und Größe sind frei wählbar und werden gemerkt.
+Ändern: Objekt mit "Auswählen" anklicken, dann verschieben, an den Punkten ziehen oder oben Farbe, Stärke und
+Schrift umstellen. Doppelklick auf einen Text schreibt ihn neu. Entf löscht, Strg+D verdoppelt, Strg+Z macht
+rückgängig, Strg+Y stellt wieder her. Umschalt beim Ziehen hält Pfeile gerade.
+Speichern als PNG, JPG, PDF (eine lange Seite) oder PDF auf A4-Seiten, in die Zwischenablage kopieren oder mit
+"Ziehen" direkt in einen Ordner, Chat oder ein Webformular ziehen.
+
+Letzte Aufnahmen
+Das Fenster zeigt die letzten 30 Screenshots und die letzten 10 Videos. Bild festhalten und dorthin ziehen, wo es
+hin soll. Strg+Klick markiert mehrere, die dann zusammen gezogen werden. Ein Klick öffnet die Aufnahme wieder,
+Pfeile und Texte bleiben dabei änderbar.
+Achtung: Gezogen, kopiert und gespeichert wird das bearbeitete Bild, Geschwärztes ist darin wirklich schwarz.
+Damit alles änderbar bleibt, liegt das unbearbeitete Original aber weiter auf diesem Rechner, bis die Aufnahme
+aus der Liste gelöscht wird oder herausfällt.
 
 Video
 Bereich aufziehen, Fenster anklicken oder Enter für den ganzen Bildschirm. In der Leiste Systemton und Mikrofon
