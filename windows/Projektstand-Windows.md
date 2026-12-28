@@ -1,6 +1,6 @@
 # snppr für Windows – Projektstand
 
-Stand: 28.12.2026, Version 1.2.0
+Stand: 28.12.2026, Version 1.2.1
 
 Eigenständiges Programm für Windows 10 und 11, unabhängig von der Browsererweiterung. Maßstab ist Screenpresso, das Hans-Peter bisher nutzt; Auslöser war, dass dort bei Videos der Anfang fehlt.
 

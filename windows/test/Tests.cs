@@ -79,6 +79,30 @@ namespace SnpprTests
             Check(fin && err == null && File.Exists(rec.File) && new FileInfo(rec.File).Length > 5000, "Video " + name);
         }
 
+        /// Echte Tonaufnahme über Windows, nicht über die künstliche Quelle. Braucht ein (virtuelles) Tongerät, siehe windows-app.yml.
+        static void RealSound()
+        {
+            int outs = waveOutGetNumDevs(), ins = waveInGetNumDevs(); Console.WriteLine("TONGERAETE aus=" + outs + " ein=" + ins);
+            if (outs == 0) { if (Environment.GetEnvironmentVariable("TONGERAET") == "ja") Check(false, "virtuelles Tongerät fehlt"); return; }
+            string wav = Path.Combine(Path.GetTempPath(), "snppr-ton.wav");
+            using (var w = new BinaryWriter(File.Create(wav)))
+            {
+                // 44,1 kHz, damit auch das Umrechnen durch Windows vorkommt: 1 s links 1000 Hz, 1 s Ruhe, 1 s rechts 500 Hz
+                int n = 44100 * 3; w.Write(new[] { 'R', 'I', 'F', 'F' }); w.Write(36 + n * 4); w.Write("WAVEfmt ".ToCharArray()); w.Write(16); w.Write((short)1); w.Write((short)2); w.Write(44100); w.Write(44100 * 4); w.Write((short)4); w.Write((short)16); w.Write("data".ToCharArray()); w.Write(n * 4);
+                for (int i = 0; i < n; i++) { w.Write((short)(i < 44100 ? 9000 * Math.Sin(i * 2 * Math.PI * 1000 / 44100) : 0)); w.Write((short)(i >= 88200 ? 9000 * Math.Sin(i * 2 * Math.PI * 500 / 44100) : 0)); }
+            }
+            foreach (var c in new[] { new { n = "ton-system", s = true, m = false, play = true }, new { n = "ton-mikrofon", s = false, m = true, play = true }, new { n = "ton-beide", s = true, m = true, play = true }, new { n = "ton-stille", s = true, m = false, play = false }, new { n = "ton-aus", s = false, m = false, play = true } })
+            {
+                if (c.m && ins == 0) { Check(false, c.n + ": kein Mikrofon"); continue; }
+                var rec = new Recorder(() => new Rectangle(0, 0, 320, 240), new RecordOptions { File = Path.Combine(outDir, c.n + ".mp4"), SystemAudio = c.s, Microphone = c.m, Cursor = false });
+                string err = null; rec.Finished += e => err = e; rec.Prepare(); Thread.Sleep(500); rec.Start(); Thread.Sleep(1000);
+                using (var pl = new System.Media.SoundPlayer(wav)) { long at = 0; if (c.play) { pl.Load(); at = rec.Clock.Elapsed / 10000; pl.PlaySync(); } else Thread.Sleep(2000); Thread.Sleep(500); rec.Stop(); rec.WaitFinished(15000); Console.WriteLine("ECHTTON " + c.n + " gespielt ab " + at + " ms, Hinweis: " + (rec.AudioNotice ?? "keiner")); }
+                Check(err == null && (rec.AudioNotice == null) == (c.play && (c.s || c.m)), c.n);
+            }
+        }
+        [DllImport("winmm.dll")] static extern int waveOutGetNumDevs();
+        [DllImport("winmm.dll")] static extern int waveInGetNumDevs();
+
         static string Newest() { return History.Files().FirstOrDefault(); }
         static Bitmap Taken(string name, string before)
         {
@@ -97,7 +121,7 @@ namespace SnpprTests
             Application.EnableVisualStyles();
             Console.WriteLine("Bildschirm " + SystemInformation.VirtualScreen);
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
-            foreach (var step in new Dictionary<string, Action> { { "video", Videos }, { "app", AppTests }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
+            foreach (var step in new Dictionary<string, Action> { { "ton", RealSound }, { "video", Videos }, { "app", AppTests }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
             {
                 if (only != "" && only != step.Key) continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }

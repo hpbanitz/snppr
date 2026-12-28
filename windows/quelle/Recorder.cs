@@ -177,6 +177,7 @@ namespace Snppr
                 }
                 stop = true;
                 if (audio != null) audio.Join(3000);
+                Silence();
                 if (go && !aborted) lock (writeLock) writer.DoFinalize();
             }
             catch (Exception e) { if (error == null) error = e; }
@@ -253,7 +254,7 @@ namespace Snppr
         sealed class Source
         {
             public Wasapi.IAudioClient Client; public Wasapi.IAudioCaptureClient Capture;
-            public long Next = -1; public bool Dead;
+            public long Next = -1; public bool Dead, Heard; public string Name;
             public void Close() { if (Client != null) try { Client.Stop(); } catch (COMException) { } catch (InvalidComObjectException) { } }
         }
 
@@ -263,6 +264,20 @@ namespace Snppr
 
         /// Nur für Tests: künstliche Tonquelle anstelle eines Geräts (0 = Systemton, 1 = Mikrofon).
         internal Func<int, Wasapi.IAudioCaptureClient> TestSource;
+
+        static readonly string[] Names = { "Systemton", "Mikrofon" };
+
+        /// Hinweis für das Fenster nach der Aufnahme: Der Nutzer soll ein stummes Video nicht erst beim Abspielen bemerken.
+        void Silence()
+        {
+            if (AudioNotice != null) return;
+            if (!opt.SystemAudio && !opt.Microphone) AudioNotice = "Ohne Ton aufgenommen: Systemton und Mikrofon waren ausgeschaltet.";
+            else
+            {
+                var quiet = audioSources.FindAll(s => !s.Heard).ConvertAll(s => s.Name);
+                if (quiet.Count > 0) AudioNotice = "Während der Aufnahme kam kein Signal von: " + string.Join(" und ", quiet.ToArray()) + ".";
+            }
+        }
 
         void SetupAudio()
         {
@@ -285,7 +300,7 @@ namespace Snppr
 
         bool Open(Wasapi.IMMDeviceEnumerator en, int flow, uint flags)
         {
-            if (TestSource != null) { audioSources.Add(new Source { Capture = TestSource(flow) }); return true; }
+            if (TestSource != null) { audioSources.Add(new Source { Capture = TestSource(flow), Name = Names[flow] }); return true; }
             try
             {
                 Wasapi.IMMDevice dev;
@@ -295,7 +310,7 @@ namespace Snppr
                 // Windows rechnet selbst auf 48 kHz Stereo um.
                 c.Initialize(0, flags | 0x80000000 | 0x08000000, 5000000, 0, ref Wasapi.Format, IntPtr.Zero);
                 iid = typeof(Wasapi.IAudioCaptureClient).GUID; c.GetService(ref iid, out o);
-                audioSources.Add(new Source { Client = c, Capture = (Wasapi.IAudioCaptureClient)o });
+                audioSources.Add(new Source { Client = c, Capture = (Wasapi.IAudioCaptureClient)o, Name = Names[flow] });
                 return true;
             }
             catch (COMException) { return false; }
@@ -364,7 +379,7 @@ namespace Snppr
                 long q = at + i - skip;
                 if (q < flushed || q >= flushed + Rate * 4) continue;
                 int o = (int)(q % (Rate * 4)) * 2;
-                ring[o] += d[i * 2]; ring[o + 1] += d[i * 2 + 1];
+                int a = d[i * 2], b = d[i * 2 + 1]; ring[o] += a; ring[o + 1] += b; if (a > 16 || a < -16 || b > 16 || b < -16) s.Heard = true;
             }
         }
 

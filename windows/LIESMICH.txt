@@ -1,4 +1,4 @@
-snppr für Windows 1.2.0
+snppr für Windows 1.2.1
 =======================
 
 Screenshots, lange Aufnahmen und Videos in jedem Programm. Für Windows 10 und 11.
