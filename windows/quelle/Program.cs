@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -13,23 +14,44 @@ namespace Snppr
         [STAThread]
         static void Main(string[] args)
         {
-            bool first;
+            bool first; Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+            using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\snppr.beenden"))
             using (var one = new Mutex(true, @"Local\snppr.app", out first))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\snppr.zeigen"))
             {
-                if (!first) { show.Set(); return; }
-                Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+                if (!first && !(!args.Contains("--leise") && Replace(one, quit))) { show.Set(); return; }
+                quit.Reset();
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
                 Application.ThreadException += (s, e) => Report(e.Exception);
-                Settings.Load();
+                Settings.Load(); if (Settings.Autostart) Settings.Autostart = true;     // nach einem Update auf den neuen Ordner zeigen lassen
                 using (var app = new App(!args.Contains("--leise")))
                 {
                     var t = new Thread(() => { while (show.WaitOne()) app.Invoke(app.ShowMain); }) { IsBackground = true };
                     t.Start();
+                    new Thread(() => { while (quit.WaitOne()) app.Invoke(app.Quit); }) { IsBackground = true }.Start();
                     Application.Run(app);
                 }
                 GC.KeepAlive(one);
             }
+        }
+        /// Läuft snppr schon aus einem anderen Ordner, ist das meist die Vorgängerversion: auf Wunsch ablösen.
+        static bool Replace(Mutex one, EventWaitHandle quit)
+        {
+            Process old = null; string path = null; int me = Process.GetCurrentProcess().Id, session = Process.GetCurrentProcess().SessionId;
+            foreach (var p in Process.GetProcessesByName("snppr"))
+                try { if (p.Id != me && p.SessionId == session && !string.Equals(p.MainModule.FileName, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase)) { old = p; path = p.MainModule.FileName; } }
+                catch (System.ComponentModel.Win32Exception) { } catch (InvalidOperationException) { }
+            if (old == null) return false;
+            string v = FileVersionInfo.GetVersionInfo(path).ProductVersion ?? ""; int plus = v.IndexOf('+'); if (plus > 0) v = v.Substring(0, plus);
+            if (MessageBox.Show("Es läuft noch snppr " + v + " aus einem anderen Ordner:\n" + Path.GetDirectoryName(path) + "\n\nBeenden und snppr " + Application.ProductVersion.Split('+')[0] + " starten? Einstellungen und Aufnahmen bleiben erhalten. Eine laufende Videoaufnahme bitte vorher beenden.", "snppr", MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1, MessageBoxOptions.DefaultDesktopOnly) != DialogResult.OK) return false;
+            try
+            {
+                // Ab 1.2 beendet sich snppr auf Zuruf selbst, ältere Fassungen kennen das nicht.
+                quit.Set(); Version n; bool polite = Version.TryParse(v, out n) && n >= new Version(1, 2);
+                if (!old.WaitForExit(polite ? 60000 : 500)) { if (polite) return false; old.Kill(); old.WaitForExit(5000); }
+            }
+            catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { return false; }
+            try { return one.WaitOne(5000); } catch (AbandonedMutexException) { return true; }
         }
         static void Report(Exception e)
         {
@@ -92,7 +114,7 @@ namespace Snppr
             try { Rectangle crop; List<Note> notes; var b = History.Open(f, out crop, out notes); new PreviewForm(b, null, f, crop, notes).Show(); }
             catch (IOException) { if (history != null && !history.IsDisposed) history.Reload(); }
         }
-        void Quit()
+        public void Quit()
         {
             if (rec != null && rec.Busy) { MessageBox.Show("Es läuft noch eine Videoaufnahme. Bitte zuerst beenden.", "snppr"); return; }
             foreach (var p in Application.OpenForms.OfType<PreviewForm>().ToArray()) p.Close();

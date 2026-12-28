@@ -1,4 +1,4 @@
-"""Baut windows/pakete/snppr-<Version>-windows.zip mit snppr.exe und LIESMICH.txt (braucht das .NET SDK)."""
+"""Baut windows/pakete/snppr-<Version>-windows.zip mit einem gleichnamigen Ordner darin (snppr.exe, LIESMICH.txt; braucht das .NET SDK)."""
 import pathlib, re, subprocess, tempfile, zipfile
 
 hier = pathlib.Path(__file__).resolve().parent
@@ -8,6 +8,6 @@ ziel.parent.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory() as bau:
     subprocess.run(["dotnet", "build", str(hier / "quelle/snppr.csproj"), "-c", "Release", "-o", bau, "-v", "q"], check=True)
     with zipfile.ZipFile(ziel, "w", zipfile.ZIP_DEFLATED) as z:
-        z.write(pathlib.Path(bau) / "snppr.exe", "snppr/snppr.exe")
-        z.writestr("snppr/LIESMICH.txt", (hier / "LIESMICH.txt").read_text("utf-8").replace("\n", "\r\n").encode("utf-8-sig"))
+        z.write(pathlib.Path(bau) / "snppr.exe", f"{ziel.stem}/snppr.exe")
+        z.writestr(f"{ziel.stem}/LIESMICH.txt", (hier / "LIESMICH.txt").read_text("utf-8").replace("\n", "\r\n").encode("utf-8-sig"))
 print(ziel)

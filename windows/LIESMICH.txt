@@ -1,4 +1,4 @@
-snppr für Windows 1.1.0
+snppr für Windows 1.2.0
 =======================
 
 Screenshots, lange Aufnahmen und Videos in jedem Programm. Für Windows 10 und 11.
@@ -12,6 +12,9 @@ Starten
    Ist unter Windows 11 "Smart App Control" eingeschaltet, blockiert Windows unsignierte Programme
    ohne Ausnahme; dann läuft snppr dort nicht.
 
+Neue Fassung: ZIP wieder entpacken und die neue snppr.exe starten. Läuft noch die alte, bietet snppr an, sie zu
+beenden. Einstellungen und Aufnahmen bleiben erhalten, der alte Ordner kann danach weg.
+
 Nach dem Schließen des Fensters läuft snppr als Fisch-Symbol neben der Uhr weiter (eventuell hinter dem
 kleinen Pfeil). Beenden: Rechtsklick auf das Symbol, "snppr beenden".
 
@@ -22,6 +25,8 @@ Tastenkürzel (alle änderbar unter "Einstellungen")
                                                   Umschalt+Klick beginnt an der aktuellen Stelle
                                                   Esc beendet früher und behält das bisher Aufgenommene
 - Video                    Strg+Umschalt+F9       starten und beenden
+- Text kopieren            Strg+Umschalt+F8       Bereich aufziehen; die Schrift darin landet als Text in der
+                                                  Zwischenablage
 - Letzte Aufnahmen         Strg+Umschalt+F10      Fenster mit den letzten Bildern und Videos
 - Ganzer Bildschirm        nicht vergeben
 - Video Pause/Weiter       nicht vergeben
@@ -44,6 +49,11 @@ Pfeile und Texte bleiben dabei änderbar.
 Achtung: Gezogen, kopiert und gespeichert wird das bearbeitete Bild, Geschwärztes ist darin wirklich schwarz.
 Damit alles änderbar bleibt, liegt das unbearbeitete Original aber weiter auf diesem Rechner, bis die Aufnahme
 aus der Liste gelöscht wird oder herausfällt.
+
+Text aus Bildern
+Die Erkennung kommt von Windows und läuft nur auf diesem Rechner. "Text kopieren" gibt es als Kürzel, im
+Vorschaufenster und per Rechtsklick in "Letzte Aufnahmen". Einzelne Zeichen können falsch gelesen werden, Zahlen
+also prüfen. Fehlen Umlaute, ist in Windows das deutsche Sprachpaket mit Texterkennung nicht installiert.
 
 Video
 Bereich aufziehen, Fenster anklicken oder Enter für den ganzen Bildschirm. In der Leiste Systemton und Mikrofon

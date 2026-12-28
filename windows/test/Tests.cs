@@ -178,6 +178,11 @@ namespace SnpprTests
             Click(m.Left + (int)(200 * s), m.Bottom - (int)(26 * s)); if (Wait("Einstellungen", 3000) != IntPtr.Zero) { Screenshot("13-einstellungen").Dispose(); CloseWin("Einstellungen"); } else { Check(false, "Einstellungen öffnen"); Screenshot("fehler-einstellungen"); }
             Click(m.Left + (int)(70 * s), m.Bottom - (int)(26 * s)); if (Wait("Letzte Aufnahmen", 3000) != IntPtr.Zero) Screenshot("14-verlauf").Dispose(); else Check(false, "Verlauf öffnen");
             CloseWin("Letzte Aufnahmen");
+            // Neue Fassung aus einem anderen Ordner löst die laufende ab
+            string dir2 = Path.Combine(Path.GetTempPath(), "snppr neu"), exe2 = Path.Combine(dir2, "snppr.exe"); Directory.CreateDirectory(dir2); File.Copy(exe, exe2, true); Settings.Load(); Settings.Autostart = true;
+            var p2 = Process.Start(exe2); Thread.Sleep(2500); Screenshot("18-abloesen").Dispose(); Key(Keys.Enter); Thread.Sleep(3500);
+            Check(!p2.HasExited && Process.GetProcessesByName("snppr").Length == 1 && FindWin("snppr") != IntPtr.Zero, "Neue Fassung löst die alte ab"); Screenshot("18-abgeloest").Dispose();
+            using (var rk = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) Check(((string)rk.GetValue("snppr", "")).Contains("snppr neu"), "Autostart zeigt auf den neuen Ordner");
             Check(!File.Exists(Path.Combine(Settings.Dir, "fehler.txt")), "keine Fehlerdatei"); if (File.Exists(Path.Combine(Settings.Dir, "fehler.txt"))) Console.WriteLine(File.ReadAllText(Path.Combine(Settings.Dir, "fehler.txt")));
         }
 
