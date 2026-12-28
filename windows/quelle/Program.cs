@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace Snppr
+{
+    static class Program
+    {
+        [STAThread]
+        static void Main(string[] args)
+        {
+            bool first;
+            using (var one = new Mutex(true, @"Local\snppr.app", out first))
+            using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\snppr.zeigen"))
+            {
+                if (!first) { show.Set(); return; }
+                Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                Application.ThreadException += (s, e) => Report(e.Exception);
+                Settings.Load();
+                using (var app = new App(!args.Contains("--leise")))
+                {
+                    var t = new Thread(() => { while (show.WaitOne()) app.Invoke(app.ShowMain); }) { IsBackground = true };
+                    t.Start();
+                    Application.Run(app);
+                }
+                GC.KeepAlive(one);
+            }
+        }
+        static void Report(Exception e)
+        {
+            try { Directory.CreateDirectory(Settings.Dir); File.AppendAllText(Path.Combine(Settings.Dir, "fehler.txt"), DateTime.Now + "\r\n" + e + "\r\n\r\n"); } catch (IOException) { }
+            MessageBox.Show("Es ist ein Fehler aufgetreten:\n" + e.Message + "\n\nEinzelheiten stehen in " + Path.Combine(Settings.Dir, "fehler.txt"), "snppr", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    sealed class App : ApplicationContext
+    {
+        public readonly Hotkeys Keys = new Hotkeys();
+        readonly NotifyIcon tray; readonly Control ui = new Control(); readonly MainForm main;
+        SettingsForm settings; HistoryForm history; RecorderBar rec; bool busy;
+
+        public App(bool show)
+        {
+            var h = ui.Handle;      // Fenster für Aufrufe aus anderen Fäden
+            main = new MainForm(this);
+            Keys.Pressed += c => Run(c, false);
+            var menu = new ContextMenuStrip { ShowImageMargin = false, Font = new Font("Segoe UI", 9f) };
+            menu.Opening += (s, e) => Fill(menu); Fill(menu);
+            tray = new NotifyIcon { Icon = Theme.AppIcon(SystemInformation.SmallIconSize.Width), Text = "snppr", ContextMenuStrip = menu, Visible = true };
+            tray.MouseClick += (s, e) => { if (e.Button != MouseButtons.Left) return; if (rec != null && rec.Busy) rec.Finish(); else ShowMain(); };
+            RegisterKeys();
+            if (show) ShowMain();
+        }
+        public void Invoke(Action a) { try { ui.BeginInvoke(a); } catch (InvalidOperationException) { } }
+
+        void Fill(ContextMenuStrip m)
+        {
+            m.Items.Clear();
+            if (rec != null && rec.Busy) { m.Items.Add("Aufnahme beenden", null, (s, e) => rec.Finish()); m.Items.Add(new ToolStripSeparator()); }
+            foreach (var c in CommandInfo.All)
+            {
+                if (c.Id == Command.VideoPause) continue;
+                var id = c.Id; m.Items.Add(new ToolStripMenuItem(c.Title, null, (s, e) => Run(id, true)) { ShortcutKeyDisplayString = HotkeyText.Of(c.Current) });
+            }
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add("Letzte Aufnahmen", null, (s, e) => ShowHistory());
+            m.Items.Add("Einstellungen", null, (s, e) => ShowSettings());
+            m.Items.Add("Webseite snppr.de", null, (s, e) => Theme.Open(Theme.Website));
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add("snppr beenden", null, (s, e) => Quit());
+        }
+
+        public void RegisterKeys() { Keys.Register(); main.Reload(); }
+        public void ShowMain() { main.Show(); if (main.WindowState == FormWindowState.Minimized) main.WindowState = FormWindowState.Normal; main.Activate(); Native.SetForegroundWindow(main.Handle); }
+        public void HideNote()
+        {
+            if (Settings.GetBool("HinweisGezeigt", false)) return;
+            Settings.SetBool("HinweisGezeigt", true);
+            tray.ShowBalloonTip(5000, "snppr läuft weiter", "Die Tastenkürzel gelten weiterhin. Das Fisch-Symbol liegt unten rechts neben der Uhr, eventuell hinter dem kleinen Pfeil.", ToolTipIcon.None);
+        }
+        public void ShowSettings() { if (settings == null || settings.IsDisposed) settings = new SettingsForm(this); settings.Show(); settings.Activate(); }
+        public void ShowHistory() { if (history != null && !history.IsDisposed) history.Close(); history = new HistoryForm(this); history.Show(); }
+        public void OpenFile(string f)
+        {
+            try { using (var s = File.OpenRead(f)) using (var i = Image.FromStream(s)) Open(new Bitmap(i), null); if (history != null) history.Close(); }
+            catch (IOException) { ShowHistory(); }
+        }
+        void Open(Bitmap b, string note) { var p = new PreviewForm(b, note); p.Show(); }
+        void Quit()
+        {
+            if (rec != null && rec.Busy) { MessageBox.Show("Es läuft noch eine Videoaufnahme. Bitte zuerst beenden.", "snppr"); return; }
+            tray.Visible = false; ExitThread();
+        }
+
+        public void Run(Command c, bool fromUi)
+        {
+            if (c == Command.Video && rec != null) { rec.Toggle(); return; }
+            if (c == Command.VideoPause) { if (rec != null) rec.TogglePause(); return; }
+            if (busy) return;
+            busy = true;
+            bool wait = fromUi;
+            foreach (Form f in new Form[] { main, settings, history }) if (f != null && !f.IsDisposed && f.Visible) { f.Hide(); wait = true; }
+            if (wait) { Application.DoEvents(); Thread.Sleep(220); }     // Fenster und Menü ausblenden lassen
+            try
+            {
+                switch (c)
+                {
+                    case Command.Region: case Command.Element:
+                        Bitmap b; if (Overlay.Pick(c == Command.Region ? PickMode.Region : PickMode.Element, out b) != null) Taken(b, null);
+                        break;
+                    case Command.Screen: Taken(Native.CaptureScreen(Screen.FromPoint(Cursor.Position).Bounds), null); break;
+                    case Command.Scroll: Scroll(); break;
+                    case Command.Video:
+                        Bitmap no; var p = Overlay.Pick(PickMode.Video, out no); if (p == null) break;
+                        if (p.WholeWindow && p.Window != IntPtr.Zero) Native.SetForegroundWindow(p.Window);
+                        rec = new RecorderBar(p.Rect, p.WholeWindow ? p.Window : IntPtr.Zero);
+                        rec.Done += (f, n) => new VideoDoneForm(f, n).Show();
+                        rec.FormClosed += (s, e) => rec = null;
+                        rec.Show(); break;
+                }
+            }
+            finally { busy = false; }
+        }
+
+        void Taken(Bitmap b, string note)
+        {
+            var copy = ImageOut.Part(b, 0, b.Height);
+            ThreadPool.QueueUserWorkItem(_ => { using (copy) History.Add(copy); });
+            if (Settings.GetBool("Autokopie", false)) try { Clip.Image(b); } catch (System.Runtime.InteropServices.ExternalException) { }
+            Open(b, note);
+        }
+
+        void Scroll()
+        {
+            Bitmap no; var p = Overlay.Pick(PickMode.Scroll, out no); if (p == null) return;
+            if (p.Rect.Width < 40 || p.Rect.Height < 100) { MessageBox.Show("Der gewählte Ausschnitt ist zu klein zum Scrollen.", "snppr"); return; }
+            if (p.Window != IntPtr.Zero) Native.SetForegroundWindow(p.Window);
+            var job = new ScrollCapture(p.Rect); Bitmap result = null; Exception err = null;
+            var st = new ScrollStatus(p.Rect, job.Stop); var hs = st.Handle;
+            if (st.Usable) st.Show();
+            job.Progress = h => Invoke(() => { if (!st.IsDisposed) st.Say(h); });
+            using (var done = new ManualResetEvent(false))
+            {
+                var t = new Thread(() => { try { result = job.Run(p.Pointer, !p.Shift); } catch (Exception e) { err = e; } finally { done.Set(); } }) { IsBackground = true, Name = "Scrollen" };
+                t.Start();
+                while (!done.WaitOne(15)) Application.DoEvents();
+            }
+            st.Close();
+            if (err != null) throw new InvalidOperationException("Die lange Aufnahme ist fehlgeschlagen: " + err.Message, err);
+            Taken(result, job.Notice);
+        }
+
+        protected override void Dispose(bool d) { if (d) { Keys.Dispose(); tray.Dispose(); main.Dispose(); ui.Dispose(); } base.Dispose(d); }
+    }
+}

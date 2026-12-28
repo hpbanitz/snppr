@@ -2,24 +2,27 @@ name: Windows-App
 on:
   push:
     branches: [windows-app]
+    paths: ['windows/**', '.github/workflows/windows-app.yml']
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         os: [windows-2022, windows-2025]
+        teil: [normal, dpi150]
     steps:
-      - uses: actions/checkout@v4
-      - shell: powershell
+      - uses: actions/checkout@v5
+      - run: dotnet build windows/quelle/snppr.csproj -c Release -o bau -v q
+      - run: dotnet build windows/test/tests.csproj -c Release -o bautest -v q
+      - name: Tests
+        shell: powershell
         run: |
-          Get-CimInstance Win32_OperatingSystem | fl Caption,Version
-          (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full').Release
-          dir C:\Windows\System32\mfh264enc.dll,C:\Windows\System32\mfreadwrite.dll,C:\Windows\System32\mfplat.dll -ErrorAction Continue
-          Get-WindowsFeature *Media* | ft
-          Add-Type -AssemblyName System.Windows.Forms
-          [System.Windows.Forms.Screen]::AllScreens | fl
-          Get-CimInstance Win32_SoundDevice | fl
-          dotnet --version
-          where.exe ffmpeg msedge chrome
-          exit 0
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
+          $a = if ('${{ matrix.teil }}' -eq 'dpi150') { @('dpi150') } else { @() }
+          & .\bautest\snppr-tests.exe bau\snppr.exe ergebnis windows\test\seite.html @a
+          exit $LASTEXITCODE
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'ergebnis-${{ matrix.os }}-${{ matrix.teil }}', path: ergebnis, retention-days: 3 }
