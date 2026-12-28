@@ -1,0 +1,25 @@
+name: Windows-App
+on:
+  push:
+    branches: [windows-app]
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          Get-CimInstance Win32_OperatingSystem | fl Caption,Version
+          (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full').Release
+          dir C:\Windows\System32\mfh264enc.dll,C:\Windows\System32\mfreadwrite.dll,C:\Windows\System32\mfplat.dll -ErrorAction Continue
+          Get-WindowsFeature *Media* | ft
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::AllScreens | fl
+          Get-CimInstance Win32_SoundDevice | fl
+          dotnet --version
+          where.exe ffmpeg msedge chrome
+          exit 0
