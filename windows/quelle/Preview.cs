@@ -10,295 +10,251 @@ using System.Windows.Forms;
 
 namespace Snppr
 {
-    enum Tool { None, Arrow, Frame, Text, Marker, Number, Redact, Crop }
-
-    sealed class Note
+    /// Symbole der Werkzeugleiste, alle auf demselben Raster von 20 Einheiten mit gleicher Strichstärke.
+    static class ToolIcon
     {
-        public Tool Kind; public Point A, B; public string Text; public Color Color; public float Size;
-        public Rectangle Rect { get { return Rectangle.FromLTRB(Math.Min(A.X, B.X), Math.Min(A.Y, B.Y), Math.Max(A.X, B.X), Math.Max(A.Y, B.Y)); } }
-        public Note Moved(int dx, int dy) { return new Note { Kind = Kind, A = new Point(A.X + dx, A.Y + dy), B = new Point(B.X + dx, B.Y + dy), Text = Text, Color = Color, Size = Size }; }
-
-        public void Paint(Graphics g)
+        public static void Paint(Graphics g, Tool t, RectangleF r, Color c)
         {
-            g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            float w = Size * 0.16f;
-            switch (Kind)
-            {
-                case Tool.Arrow:
-                    double dx = B.X - A.X, dy = B.Y - A.Y, len = Math.Sqrt(dx * dx + dy * dy); if (len < 2) return;
-                    dx /= len; dy /= len; double head = Math.Min(len * 0.6, w * 5), hw = head * 0.55;
-                    var neck = new PointF((float)(B.X - dx * head * 0.85), (float)(B.Y - dy * head * 0.85));
-                    using (var p = new Pen(Color, w) { StartCap = LineCap.Round }) g.DrawLine(p, A, neck);
-                    using (var b = new SolidBrush(Color))
-                        g.FillPolygon(b, new[] { new PointF(B.X, B.Y), new PointF((float)(B.X - dx * head - dy * hw), (float)(B.Y - dy * head + dx * hw)), new PointF((float)(B.X - dx * head + dy * hw), (float)(B.Y - dy * head - dx * hw)) });
-                    break;
-                case Tool.Frame:
-                    using (var p = new Pen(Color, w) { LineJoin = LineJoin.Round }) g.DrawRectangle(p, Rect); break;
-                case Tool.Marker:
-                    using (var b = new SolidBrush(Color.FromArgb(95, Color))) g.FillRectangle(b, Rect); break;
-                case Tool.Redact:
-                    g.SmoothingMode = SmoothingMode.None; g.FillRectangle(Brushes.Black, Rect); break;
-                case Tool.Text:
-                    using (var f = MakeFont()) using (var b = new SolidBrush(Color)) g.DrawString(Text, f, b, A.X, A.Y, StringFormat.GenericTypographic); break;
-                case Tool.Number:
-                    float d = Size * 1.5f;
-                    using (var b = new SolidBrush(Color)) g.FillEllipse(b, A.X - d / 2, A.Y - d / 2, d, d);
-                    using (var f = new Font("Segoe UI Semibold", Size * 0.85f, GraphicsUnit.Pixel)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                    using (var b = new SolidBrush(Color.GetBrightness() > 0.6f ? Theme.Text : Color.White))
-                        g.DrawString(Text, f, b, new RectangleF(A.X - d, A.Y - d + Size * 0.03f, d * 2, d * 2), sf);
-                    break;
-            }
+            var st = g.Save(); g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.TranslateTransform(r.X, r.Y); g.ScaleTransform(r.Width / 20, r.Height / 20);
+            using (var p = new Pen(c, 1.7f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) using (var b = new SolidBrush(c)) using (var soft = new SolidBrush(Color.FromArgb(70, c)))
+                switch (t)
+                {
+                    case Tool.None: g.DrawPolygon(p, new[] { new PointF(5, 2.5f), new PointF(5, 15.5f), new PointF(8.4f, 12.4f), new PointF(10.8f, 17.4f), new PointF(13, 16.3f), new PointF(10.7f, 11.6f), new PointF(15.2f, 11.2f) }); break;
+                    case Tool.Arrow: g.DrawLine(p, 3.5f, 16.5f, 16, 4); g.DrawLines(p, new[] { new PointF(8.5f, 3.5f), new PointF(16.5f, 3.5f), new PointF(16.5f, 11.5f) }); break;
+                    case Tool.Frame: using (var q = Theme.Round(new RectangleF(2.5f, 4, 15, 12), 2.5f)) g.DrawPath(p, q); break;
+                    case Tool.Text: g.DrawLines(p, new[] { new PointF(4, 6), new PointF(4, 3.5f), new PointF(16, 3.5f), new PointF(16, 6) }); g.DrawLine(p, 10, 3.5f, 10, 16.5f); g.DrawLine(p, 7.5f, 16.5f, 12.5f, 16.5f); break;
+                    case Tool.Number: g.DrawEllipse(p, 2.5f, 2.5f, 15, 15); g.DrawLines(p, new[] { new PointF(8.3f, 7.9f), new PointF(10.4f, 6.4f), new PointF(10.4f, 13.6f) }); break;
+                    case Tool.Marker: g.FillRectangle(soft, 2, 12, 16, 5.5f); g.DrawPolygon(p, new[] { new PointF(6.5f, 9.5f), new PointF(13.5f, 2.5f), new PointF(17, 6), new PointF(10, 13), new PointF(6, 13.5f) }); break;
+                    case Tool.Redact: using (var q = Theme.Round(new RectangleF(2.5f, 6.5f, 15, 7), 1.5f)) { g.FillPath(b, q); g.DrawPath(p, q); } break;
+                    case Tool.Crop: g.DrawLines(p, new[] { new PointF(5.5f, 2), new PointF(5.5f, 14.5f), new PointF(18, 14.5f) }); g.DrawLines(p, new[] { new PointF(2, 5.5f), new PointF(14.5f, 5.5f), new PointF(14.5f, 18) }); break;
+                }
+            g.Restore(st);
         }
-        public Font MakeFont() { return new Font("Segoe UI Semibold", Size, GraphicsUnit.Pixel); }
+        public static void Turn(Graphics g, RectangleF r, Color c, bool back)
+        {
+            var st = g.Save(); g.SmoothingMode = SmoothingMode.AntiAlias; g.TranslateTransform(r.X, r.Y); g.ScaleTransform(r.Width / 20, r.Height / 20);
+            if (!back) { g.TranslateTransform(20, 0); g.ScaleTransform(-1, 1); }
+            using (var p = new Pen(c, 1.7f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            { g.DrawLines(p, new[] { new PointF(6.5f, 3.5f), new PointF(3, 7), new PointF(6.5f, 10.5f) }); using (var q = new GraphicsPath()) { q.AddLine(3, 7, 12, 7); q.AddArc(7.5f, 7, 9, 9, 270, 180); q.AddLine(12, 16, 7, 16); g.DrawPath(p, q); } }
+            g.Restore(st);
+        }
     }
 
-    /// Bildfläche mit Zoom, Rollbalken und Zeichenwerkzeugen.
-    sealed class Canvas : ScrollableControl
+    /// Schaltfläche der Werkzeug- und Optionsleiste: Zeichnung, wahlweise mit kleiner Beschriftung darunter.
+    sealed class ToolButton : Control
     {
-        sealed class State { public Bitmap Img; public List<Note> Notes; }
-        public Bitmap Img; public List<Note> Notes = new List<Note>();
-        readonly Stack<State> undo = new Stack<State>();
-        readonly List<Bitmap> owned = new List<Bitmap>();
-        public Tool Tool; public Color Ink = Theme.Red; public float NoteSize = 24;
-        public float Zoom = 1; bool fit = true;
-        Bitmap cache; Point cacheAt; float cacheZoom; Bitmap cacheImg;
-        Note live; TextBox box; Point boxAt;
-        public event Action Changed;
-
-        public Canvas(Bitmap b)
+        public Action<Graphics, RectangleF, Color> Draw; public bool On, Plain; public float K = 1; bool hover;
+        public ToolButton()
         {
-            Img = b; owned.Add(b); AutoScroll = true; BackColor = Color.FromArgb(0xEC, 0xE8, 0xDE);
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
-            TabStop = true; AccessibleName = "Bild";
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            SetStyle(ControlStyles.Selectable, false); BackColor = Color.Transparent; Cursor = Cursors.Hand; AccessibleRole = AccessibleRole.PushButton;
         }
-        public bool CanUndo { get { return undo.Count > 0; } }
-
-        public void SetTool(Tool t) { EndText(true); Tool = t; Cursor = t == Tool.None ? Cursors.Default : t == Tool.Text ? Cursors.IBeam : Cursors.Cross; }
-        void Push() { undo.Push(new State { Img = Img, Notes = new List<Note>(Notes) }); }
-        void Fire() { Invalidate(); if (Changed != null) Changed(); }
-        public void Undo() { if (box != null) { EndText(false); return; } if (undo.Count == 0) return; var s = undo.Pop(); Img = s.Img; Notes = s.Notes; Relayout(); Fire(); }
-
-        const int Pad = 16;
-        public void Relayout()
-        {
-            if (fit)
-            {
-                int room = ClientSize.Width - 2 * Pad + (VScroll ? SystemInformation.VerticalScrollBarWidth : 0);
-                float z = Math.Min(1f, (float)room / Img.Width);
-                if (Img.Height * z > ClientSize.Height - 2 * Pad)
-                {
-                    float whole = (float)(ClientSize.Height - 2 * Pad) / Img.Height;
-                    // Normale Bilder ganz zeigen, lange Aufnahmen auf Breite und zum Rollen.
-                    z = Img.Height <= Img.Width * 1.6 ? Math.Min(z, whole) : Math.Min(1f, (float)(room - SystemInformation.VerticalScrollBarWidth) / Img.Width);
-                }
-                Zoom = Math.Max(0.02f, z);
-            }
-            AutoScrollMinSize = new Size((int)(Img.Width * Zoom) + 2 * Pad, (int)(Img.Height * Zoom) + 2 * Pad);
-            Invalidate();
-        }
-        public void SetZoom(float z, bool fitMode) { fit = fitMode; if (!fit) Zoom = Math.Max(0.05f, Math.Min(8, z)); Relayout(); if (Changed != null) Changed(); }
-        public bool Fitted { get { return fit; } }
-        protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); if (Img != null) Relayout(); }
-        protected override void OnScroll(ScrollEventArgs se) { base.OnScroll(se); Invalidate(); }
-        protected override void OnMouseWheel(MouseEventArgs e)
-        {
-            if ((ModifierKeys & Keys.Control) != 0) { SetZoom(Zoom * (e.Delta > 0 ? 1.2f : 1 / 1.2f), false); return; }
-            base.OnMouseWheel(e); Invalidate();
-        }
-
-        Point Origin
-        {
-            get
-            {
-                int w = (int)(Img.Width * Zoom), h = (int)(Img.Height * Zoom);
-                return new Point(Math.Max(Pad, (ClientSize.Width - w) / 2) + AutoScrollPosition.X, Math.Max(Pad, (ClientSize.Height - h) / 2) + AutoScrollPosition.Y);
-            }
-        }
-        Point ToImage(Point p)
-        {
-            var o = Origin;
-            return new Point(Math.Max(0, Math.Min(Img.Width, (int)((p.X - o.X) / Zoom))), Math.Max(0, Math.Min(Img.Height, (int)((p.Y - o.Y) / Zoom))));
-        }
-
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var o = Origin;
-            if (cache == null || cache.Size != ClientSize || cacheAt != o || cacheZoom != Zoom || cacheImg != Img)
-            {
-                if (cache != null) cache.Dispose();
-                cache = new Bitmap(Math.Max(1, ClientSize.Width), Math.Max(1, ClientSize.Height), PixelFormat.Format32bppPArgb);
-                cacheAt = o; cacheZoom = Zoom; cacheImg = Img;
-                using (var g = Graphics.FromImage(cache)) { g.Clear(BackColor); PaintImage(g, o); }
-            }
-            e.Graphics.DrawImageUnscaled(cache, 0, 0);
-            var st = e.Graphics.Save();
-            e.Graphics.SetClip(new RectangleF(o.X, o.Y, Img.Width * Zoom, Img.Height * Zoom), CombineMode.Intersect);
-            e.Graphics.TranslateTransform(o.X, o.Y); e.Graphics.ScaleTransform(Zoom, Zoom);
-            foreach (var n in Notes) n.Paint(e.Graphics);
-            if (live != null)
-            {
-                if (live.Kind == Tool.Crop)
-                {
-                    using (var b = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) using (var rg = new Region(new Rectangle(0, 0, Img.Width, Img.Height))) { rg.Exclude(live.Rect); e.Graphics.FillRegion(b, rg); }
-                    using (var p = new Pen(Theme.Amber, 2 / Zoom)) e.Graphics.DrawRectangle(p, live.Rect);
-                }
-                else live.Paint(e.Graphics);
-            }
-            e.Graphics.Restore(st);
-        }
-
-        void PaintImage(Graphics g, Point o)
-        {
-            // Nur den sichtbaren Teil zeichnen, als eigenes kleines Bild: hält auch 60.000 Zeilen aus.
-            int y0 = Math.Max(0, (int)Math.Floor(-o.Y / Zoom) - 2), y1 = Math.Min(Img.Height, (int)Math.Ceiling((ClientSize.Height - o.Y) / Zoom) + 2);
-            if (y1 <= y0) return;
-            var dst = new RectangleF(o.X, o.Y + y0 * Zoom, Img.Width * Zoom, (y1 - y0) * Zoom);
-            using (var part = ImageOut.Part(Img, y0, y1 - y0)) using (var ia = new ImageAttributes())
-            {
-                ia.SetWrapMode(WrapMode.TileFlipXY);
-                g.PixelOffsetMode = PixelOffsetMode.Half;
-                g.InterpolationMode = Zoom == 1 ? InterpolationMode.NearestNeighbor : Zoom > 2 ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBilinear;
-                g.DrawImage(part, new[] { dst.Location, new PointF(dst.Right, dst.Y), new PointF(dst.X, dst.Bottom) }, new RectangleF(0, 0, part.Width, part.Height), GraphicsUnit.Pixel, ia);
-            }
-        }
-
-        protected override void OnMouseDown(MouseEventArgs e)
-        {
-            Focus();
-            if (box != null) { EndText(true); return; }
-            if (e.Button != MouseButtons.Left || Tool == Tool.None) return;
-            var p = ToImage(e.Location);
-            if (Tool == Tool.Text) { BeginText(p); return; }
-            if (Tool == Tool.Number)
-            {
-                Push(); Notes.Add(new Note { Kind = Tool.Number, A = p, B = p, Color = Ink, Size = NoteSize, Text = (Notes.Count(n => n.Kind == Tool.Number) + 1).ToString() }); Fire(); return;
-            }
-            live = new Note { Kind = Tool, A = p, B = p, Color = Ink, Size = NoteSize }; Capture = true;
-        }
-        protected override void OnMouseMove(MouseEventArgs e) { if (live != null) { live.B = ToImage(e.Location); Invalidate(); } }
-        protected override void OnMouseUp(MouseEventArgs e)
-        {
-            if (live == null) return;
-            var n = live; live = null; n.B = ToImage(e.Location);
-            if (Math.Abs(n.A.X - n.B.X) + Math.Abs(n.A.Y - n.B.Y) < 5) { Invalidate(); return; }
-            if (n.Kind == Tool.Crop)
-            {
-                var r = Rectangle.Intersect(n.Rect, new Rectangle(0, 0, Img.Width, Img.Height));
-                if (r.Width < 4 || r.Height < 4) { Invalidate(); return; }
-                Push(); Img = ImageOut.Crop(Img, r); owned.Add(Img); Notes = Notes.Select(q => q.Moved(-r.X, -r.Y)).ToList(); Relayout();
-            }
-            else { Push(); Notes.Add(n); }
-            Fire();
-        }
-
-        void BeginText(Point p)
-        {
-            boxAt = p; var o = Origin;
-            box = new TextBox
-            {
-                Multiline = true, BorderStyle = BorderStyle.FixedSingle, ForeColor = Ink, WordWrap = false, AcceptsReturn = true,
-                Font = new Font("Segoe UI Semibold", Math.Max(9, NoteSize * Zoom), GraphicsUnit.Pixel), Location = new Point(o.X + (int)(p.X * Zoom), o.Y + (int)(p.Y * Zoom))
-            };
-            if (Ink.GetBrightness() > 0.75f) box.BackColor = Theme.Text;
-            Action size = () => { var s = TextRenderer.MeasureText(box.Text + "MM", box.Font); box.Size = new Size(Math.Max(120, s.Width + 12), Math.Max(box.Font.Height, s.Height) + 10); };
-            box.TextChanged += (q, a) => size(); size();
-            box.KeyDown += (q, a) => { if (a.KeyCode == Keys.Escape) { a.SuppressKeyPress = true; EndText(false); } if (a.KeyCode == Keys.Enter && a.Control) { a.SuppressKeyPress = true; EndText(true); } };
-            Controls.Add(box); box.Focus();
-        }
-        public bool Typing { get { return box != null; } }
-        public void EndText(bool keep)
-        {
-            if (box == null) return;
-            var b = box; box = null; string t = b.Text.TrimEnd(); Controls.Remove(b); b.Dispose(); Focus();
-            if (keep && t != "") { Push(); Notes.Add(new Note { Kind = Tool.Text, A = boxAt, B = boxAt, Color = Ink, Size = NoteSize, Text = t }); }
-            Fire();
-        }
-
-        /// Fertiges Bild mit allen Zeichnungen; der Aufrufer gibt es frei.
-        public Bitmap Render()
-        {
-            EndText(true);
-            var b = ImageOut.Part(Img, 0, Img.Height);
-            using (var g = Graphics.FromImage(b)) foreach (var n in Notes) n.Paint(g);
-            return b;
-        }
-        protected override void Dispose(bool d)
-        {
-            if (d) { foreach (var b in owned) b.Dispose(); owned.Clear(); if (cache != null) cache.Dispose(); cache = null; }
-            base.Dispose(d);
+            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            if (!Plain && (On || hover && Enabled)) using (var p = Theme.Round(new RectangleF(0.5f, 0.5f, Width - 2, Height - 2), 7 * K)) using (var b = new SolidBrush(On ? Color.FromArgb(0xD6, 0xEC, 0xEC) : Color.FromArgb(0xF1, 0xF6, 0xF6))) g.FillPath(b, p);
+            Color c = !Enabled ? Color.FromArgb(0xB9, 0xC2, 0xC3) : On ? Theme.PetrolDark : Theme.Text;
+            if (Text == "") { if (Draw != null) Draw(g, new RectangleF(0, 0, Width, Height), c); return; }
+            float s = 20 * K;
+            if (Draw != null) Draw(g, new RectangleF((Width - s) / 2, 7 * K, s, s), c);
+            using (var f = Theme.Ui(K, 11, On)) TextRenderer.DrawText(g, Text, f, new Rectangle(0, (int)(30 * K), Width, (int)(17 * K)), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         }
     }
 
     sealed class PreviewForm : ScaledForm
     {
-        readonly Canvas canvas; readonly string notice; readonly DateTime taken = DateTime.Now;
-        Panel bar; FlatButton undo, zoom; Label status; readonly Dictionary<Tool, FlatButton> tools = new Dictionary<Tool, FlatButton>();
-        readonly List<FlatButton> inks = new List<FlatButton>(); ToolTip tip;
-        Size want;
+        readonly Canvas canvas; readonly string notice, entry; readonly DateTime taken;
+        Panel bar, options; ToolButton undo, redo; FlatButton zoom; Label status; readonly Dictionary<Tool, ToolButton> tools = new Dictionary<Tool, ToolButton>();
+        ToolTip tip; Size want; Tool shown = (Tool)(-1); readonly List<Action> refresh = new List<Action>(); bool syncing, dirty;
+        readonly Timer autosave = new Timer { Interval = 900 };
 
-        public PreviewForm(Bitmap img, string notice)
+        /// entry: Eintrag im Verlauf, in den Änderungen fortlaufend übernommen werden.
+        public PreviewForm(Bitmap img, string notice, string entry, Rectangle crop, List<Note> notes)
         {
-            this.notice = notice; canvas = new Canvas(img); KeyPreview = true; Text = "snppr – Aufnahme " + img.Width + " × " + img.Height;
-            canvas.Changed += Sync;
-            var a = Screen.FromPoint(Cursor.Position).WorkingArea; Location = a.Location;
-            want = a.Size;
+            this.notice = notice; this.entry = entry; taken = History.TimeOf(entry); canvas = new Canvas(img, crop, notes) { Tag = Keeps }; KeyPreview = true;
+            Text = "snppr – Aufnahme " + canvas.Img.Width + " × " + canvas.Img.Height;
+            canvas.Changed += Sync; canvas.Edited += () => { dirty = true; autosave.Stop(); autosave.Start(); };
+            autosave.Tick += (s, e) => Store();
+            var a = Screen.FromPoint(Cursor.Position).WorkingArea; Location = a.Location; want = a.Size;
         }
+        public PreviewForm(Bitmap img, string notice, string entry) : this(img, notice, entry, Rectangle.Empty, null) { }
+        public string Entry { get { return entry; } }
+
+        void Store()
+        {
+            autosave.Stop(); if (!dirty) return; dirty = false;
+            if (canvas.IsEdited) History.Update(entry, canvas.Typing ? RenderQuiet() : canvas.Render(), canvas.CropRect, canvas.Notes.Select(n => n.Save()).ToArray());
+            else History.Revert(entry);
+        }
+        // Aus dem Verlauf schon entfernt, das Fenster ist aber noch offen: Kopie zum Ziehen anlegen.
+        string Loose() { string f = Path.Combine(Path.GetTempPath(), Path.GetFileName(entry)); using (var b = canvas.Render()) b.Save(f, ImageFormat.Png); return f; }
+        // Während der Texteingabe nichts abschließen, nur den bisherigen Stand sichern.
+        Bitmap RenderQuiet() { var b = ImageOut.Part(canvas.Img, 0, canvas.Img.Height); using (var g = Graphics.FromImage(b)) foreach (var n in canvas.Notes) n.Paint(g); return b; }
+        protected override void OnFormClosing(FormClosingEventArgs e) { canvas.EndText(true); Store(); if (e.CloseReason == CloseReason.WindowsShutDown) History.Flush(); base.OnFormClosing(e); }
+        protected override void OnFormClosed(FormClosedEventArgs e) { autosave.Dispose(); base.OnFormClosed(e); }
+
         protected override void OnLoad(EventArgs e)
         {
-            canvas.NoteSize = 22 * K; canvas.Ink = Theme.Red;
-            MinimumSize = new Size(Math.Min(want.Width, S(860)), Math.Min(want.Height, S(420)));
-            Size = new Size(Math.Min((int)(want.Width * 0.92), Math.Max(S(900), canvas.Img.Width + S(70))), Math.Min((int)(want.Height * 0.92), Math.Max(S(480), canvas.Img.Height + S(150))));
+            MinimumSize = new Size(Math.Min(want.Width, S(980)), Math.Min(want.Height, S(460)));
+            Size = new Size(Math.Min((int)(want.Width * 0.92), Math.Max(S(1000), canvas.Img.Width + S(70))), Math.Min((int)(want.Height * 0.92), Math.Max(S(540), canvas.Img.Height + S(210))));
             Center(); base.OnLoad(e); canvas.Relayout(); Sync();
         }
         protected override void OnShown(EventArgs e) { base.OnShown(e); Activate(); Native.SetForegroundWindow(Handle); canvas.Focus(); }
 
         protected override void Build()
         {
-            tools.Clear(); inks.Clear(); if (tip != null) tip.Dispose(); tip = new ToolTip();
+            canvas.K = K; tools.Clear(); shown = (Tool)(-1); if (tip != null) tip.Dispose(); tip = new ToolTip();
             var foot = new Panel { Dock = DockStyle.Bottom, Height = S(notice != null ? 34 : 28), BackColor = notice != null ? Theme.Cream : Theme.Back };
             status = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = Theme.Ui(K, 12), ForeColor = notice != null ? Theme.Text : Theme.Muted, Padding = new Padding(S(12), 0, 0, 0), UseMnemonic = false };
             foot.Controls.Add(status);
             zoom = new FlatButton { Style = FlatButton.Look.Link, Scale_ = K, Dock = DockStyle.Right, Width = S(180) };
             zoom.Click += (s, e) => canvas.SetZoom(1, !canvas.Fitted); foot.Controls.Add(zoom);
-            bar = new Panel { Dock = DockStyle.Top, Height = S(52), BackColor = Theme.Card };
-            bar.Paint += (s, e) => { using (var p = new Pen(Theme.Line)) e.Graphics.DrawLine(p, 0, bar.Height - 1, bar.Width, bar.Height - 1); };
-            int x = S(10), y = S(9), h = S(34);
-            x = ToolBtn(Tool.Arrow, "Pfeil", x, y, h, (g, r, c) => { using (var p = new Pen(c, r.Width / 9f) { EndCap = LineCap.ArrowAnchor, CustomEndCap = new AdjustableArrowCap(3.2f, 3.2f) }) g.DrawLine(p, r.X + 2, r.Bottom - 2, r.Right - 2, r.Y + 2); });
-            x = ToolBtn(Tool.Frame, "Rahmen", x, y, h, (g, r, c) => { using (var p = new Pen(c, r.Width / 9f)) g.DrawRectangle(p, r.X + 1, r.Y + r.Height / 6, r.Width - 3, r.Height * 2 / 3); });
-            x = ToolBtn(Tool.Text, "Text (Strg+Enter übernimmt)", x, y, h, (g, r, c) => { using (var f = Theme.Ui(K, 18, true)) TextRenderer.DrawText(g, "T", f, r, c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); });
-            x = ToolBtn(Tool.Number, "Nummern setzen", x, y, h, (g, r, c) => { using (var p = new Pen(c, r.Width / 11f)) g.DrawEllipse(p, r.X + 1, r.Y + 1, r.Width - 3, r.Height - 3); using (var f = Theme.Ui(K, 11, true)) TextRenderer.DrawText(g, "1", f, r, c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); });
-            x = ToolBtn(Tool.Marker, "Markieren", x, y, h, (g, r, c) => { using (var b = new SolidBrush(Color.FromArgb(120, c))) g.FillRectangle(b, r.X, r.Y + r.Height / 3, r.Width, r.Height / 2); using (var p = new Pen(c, r.Width / 11f)) g.DrawLine(p, r.X, r.Bottom - 2, r.Right, r.Bottom - 2); });
-            x = ToolBtn(Tool.Redact, "Schwärzen", x, y, h, (g, r, c) => { using (var b = new SolidBrush(c)) g.FillRectangle(b, r.X, r.Y + r.Height / 4, r.Width, r.Height / 2); });
-            x = ToolBtn(Tool.Crop, "Zuschneiden", x, y, h, null, "\uE7A8");
-            x += S(6);
-            foreach (var c in new[] { Theme.Red, Theme.Amber, Theme.Petrol, Color.FromArgb(0x2B, 0x5F, 0xD9), Theme.Text, Color.White })
+
+            bar = new Panel { Dock = DockStyle.Top, Height = S(62), BackColor = Theme.Card };
+            int x = S(10), y = S(6), h = S(50), w = S(66);
+            Action<Tool, string, string> add = (t, name, help) =>
             {
-                var col = c; var b = Btn(bar, "", "", FlatButton.Look.Tool, x, y, S(26), h, () => { canvas.Ink = col; Sync(); });
-                b.Swatch = c == Color.White ? Color.FromArgb(0xD8, 0xD8, 0xD8) : c; b.Tag = c; b.AccessibleName = "Farbe"; inks.Add(b); x += S(26);
-            }
-            x += S(6);
-            undo = Btn(bar, "", "\uE7A7", FlatButton.Look.Tool, x, y, h, h, canvas.Undo); undo.AccessibleName = "Rückgängig"; tip.SetToolTip(undo, "Rückgängig (Strg+Z)");
-            var save = Btn(bar, "Speichern", "\uE74E", FlatButton.Look.Primary, 0, y, 0, h, Save); tip.SetToolTip(save, "PNG, JPG oder PDF (Strg+S)");
-            var copy = Btn(bar, "Kopieren", "\uE8C8", FlatButton.Look.Normal, 0, y, 0, h, Copy); tip.SetToolTip(copy, "In die Zwischenablage (Strg+C)");
-            Action place = () => { save.Left = bar.Width - save.Width - S(12); copy.Left = save.Left - copy.Width - S(8); };
-            bar.SizeChanged += (s, e) => place(); place();
+                var b = Tb(bar, name, x, y, w, h, (g, r, c) => ToolIcon.Paint(g, t, r, c), () => canvas.SetTool(canvas.Tool == t ? Tool.None : t));
+                tip.SetToolTip(b, help); tools[t] = b; x += w + S(2);
+            };
+            add(Tool.None, "Auswählen", "Objekt anklicken, verschieben oder ändern; Entf löscht"); x += Gap(bar, x);
+            add(Tool.Arrow, "Pfeil", "Pfeil ziehen; mit Umschalt gerade"); add(Tool.Frame, "Rahmen", "Rahmen aufziehen; mit Umschalt quadratisch");
+            add(Tool.Text, "Text", "Stelle anklicken und schreiben; Strg+Enter übernimmt"); add(Tool.Number, "Nummer", "Fortlaufende Nummern setzen");
+            add(Tool.Marker, "Marker", "Stelle farbig hervorheben"); add(Tool.Redact, "Schwärzen", "Stelle deckend schwärzen"); add(Tool.Crop, "Zuschneiden", "Ausschnitt aufziehen");
+            x += Gap(bar, x);
+            undo = Tb(bar, "", x, y + S(5), S(36), S(38), (g, r, c) => ToolIcon.Turn(g, Mid(r, 20), c, true), canvas.Undo); undo.AccessibleName = "Rückgängig"; tip.SetToolTip(undo, "Rückgängig (Strg+Z)"); x += S(38);
+            redo = Tb(bar, "", x, y + S(5), S(36), S(38), (g, r, c) => ToolIcon.Turn(g, Mid(r, 20), c, false), canvas.Redo); redo.AccessibleName = "Wiederholen"; tip.SetToolTip(redo, "Wiederholen (Strg+Y)");
+            int by = S(14), bh = S(34);
+            var save = Btn(bar, "Speichern", "\uE74E", FlatButton.Look.Primary, 0, by, 0, bh, Save); tip.SetToolTip(save, "PNG, JPG oder PDF (Strg+S)");
+            var copy = Btn(bar, "Kopieren", "\uE8C8", FlatButton.Look.Normal, 0, by, 0, bh, Copy); tip.SetToolTip(copy, "In die Zwischenablage (Strg+C)");
+            var drag = Btn(bar, "Ziehen", "\uE7C2", FlatButton.Look.Normal, 0, by, 0, bh, () => Say("Taste gedrückt halten und das Bild in einen Ordner, Chat oder ein Webformular ziehen.")); drag.Cursor = Cursors.SizeAll;
+            tip.SetToolTip(drag, "Festhalten und in Ordner, Chat oder Webformular ziehen"); DragOut.Attach(drag, () => { canvas.EndText(true); Store(); History.Flush(); return new[] { File.Exists(entry) ? entry : Loose() }; });
+            Action place = () => { save.Left = bar.Width - save.Width - S(12); copy.Left = save.Left - copy.Width - S(6); drag.Left = copy.Left - drag.Width - S(6); bool slim = drag.Left < redo.Right + S(6); drag.Visible = !slim; };
+            bar.SizeChanged += (s, e) => place();
+
+            options = new Panel { Dock = DockStyle.Top, Height = S(48), BackColor = Theme.Back };
+            options.Paint += (s, e) => { using (var p = new Pen(Theme.Line)) { e.Graphics.DrawLine(p, 0, 0, options.Width, 0); e.Graphics.DrawLine(p, 0, options.Height - 1, options.Width, options.Height - 1); } };
             canvas.Dock = DockStyle.Fill;
-            Controls.Add(canvas); Controls.Add(bar); Controls.Add(foot);
+            Controls.Add(canvas); Controls.Add(options); Controls.Add(bar); Controls.Add(foot); place();
             Sync();
         }
-        int ToolBtn(Tool t, string name, int x, int y, int h, Action<Graphics, Rectangle, Color> draw, string glyph = "")
+        RectangleF Mid(RectangleF r, float size) { float s = size * K; return new RectangleF(r.X + (r.Width - s) / 2, r.Y + (r.Height - s) / 2, s, s); }
+        int Gap(Panel p, int x) { p.Controls.Add(new Panel { Left = x + S(6), Top = (p.Height - S(26)) / 2, Width = 1, Height = S(26), BackColor = Theme.Line }); return S(13); }
+        ToolButton Tb(Control parent, string text, int x, int y, int w, int h, Action<Graphics, RectangleF, Color> draw, Action click)
         {
-            var b = Btn(bar, "", glyph, FlatButton.Look.Tool, x, y, h, h, () => { canvas.SetTool(canvas.Tool == t ? Tool.None : t); Sync(); });
-            b.Draw = draw; b.AccessibleName = name; tip.SetToolTip(b, name); tools[t] = b; return x + h + S(2);
+            var b = new ToolButton { Text = text, Left = x, Top = y, Width = w, Height = h, Draw = draw, K = K, AccessibleName = text };
+            b.Click += (s, e) => click(); parent.Controls.Add(b); return b;
         }
+
+        // ---------- Optionsleiste ----------
+
+        void BuildOptions(Tool t)
+        {
+            shown = t; refresh.Clear(); options.SuspendLayout();
+            foreach (Control c in new System.Collections.ArrayList(options.Controls)) c.Dispose();
+            options.Controls.Clear();
+            int x = S(12), y = S(6), h = S(36);
+            if (t == Tool.None || t == Tool.Crop || t == Tool.Redact)
+            {
+                options.Controls.Add(new Label
+                {
+                    Left = x, Top = 0, Width = S(900), Height = options.Height, TextAlign = ContentAlignment.MiddleLeft, Font = Theme.Ui(K, 13), ForeColor = Theme.Muted, BackColor = Color.Transparent, UseMnemonic = false,
+                    Text = t == Tool.Crop ? "Den Teil aufziehen, der bleiben soll." : t == Tool.Redact ? "Bereich aufziehen. Im gespeicherten Bild ist er endgültig schwarz." : "Werkzeug wählen oder ein eingesetztes Objekt anklicken, um es zu ändern. Doppelklick auf einen Text bearbeitet ihn."
+                });
+                options.ResumeLayout(); return;
+            }
+            // Vorgefertigte Varianten
+            foreach (var preset in Styles.Presets(t, K))
+            {
+                var ps = preset;
+                var b = Tb(options, "", x, y, S(46), h, (g, r, c) => Sample(g, r, ps), () => canvas.Restyle(n => Copy(ps, n)));
+                b.AccessibleName = "Variante"; tip.SetToolTip(b, "Vorgefertigte Variante"); refresh.Add(() => b.On = canvas.Style.SameStyle(ps)); x += S(48);
+            }
+            x += Gap(options, x);
+            foreach (var col in Styles.Palette)
+            {
+                var c0 = col; var b = Tb(options, "", x, y, S(26), h, (g, r, c) => Swatch(g, r, c0, canvas.Style.Color.ToArgb() == c0.ToArgb()), () => canvas.Restyle(n => n.Color = c0)); b.Plain = true; b.AccessibleName = "Farbe"; refresh.Add(b.Invalidate); x += S(26);
+            }
+            var own = Tb(options, "", x, y, S(30), h, (g, r, c) =>
+            {
+                bool custom = !Styles.Palette.Any(q => q.ToArgb() == canvas.Style.Color.ToArgb()); if (custom) { Swatch(g, r, canvas.Style.Color, true); return; }
+                using (var p = new Pen(Theme.Muted, 1.6f * K)) { var m = Mid(r, 9); g.DrawLine(p, m.X, m.Y + m.Height / 2, m.Right, m.Y + m.Height / 2); g.DrawLine(p, m.X + m.Width / 2, m.Y, m.X + m.Width / 2, m.Bottom); }
+            }, () => { using (var d = new ColorDialog { Color = canvas.Style.Color, FullOpen = true }) if (d.ShowDialog(this) == DialogResult.OK) canvas.Restyle(n => n.Color = d.Color); });
+            tip.SetToolTip(own, "Eigene Farbe"); own.AccessibleName = "Eigene Farbe"; refresh.Add(own.Invalidate); x += S(30);
+            if (t == Tool.Marker) { options.ResumeLayout(); return; }
+            x += Gap(options, x);
+            if (t == Tool.Arrow || t == Tool.Frame)
+            {
+                foreach (float width in new[] { 2f, 4f, 7f, 11f })
+                {
+                    float v = width; var b = Tb(options, "", x, y, S(32), h, (g, r, c) => { using (var p = new Pen(c, v * 0.8f * K) { StartCap = LineCap.Round, EndCap = LineCap.Round }) { var m = Mid(r, 14); g.DrawLine(p, m.X, m.Y + m.Height / 2, m.Right, m.Y + m.Height / 2); } }, () => canvas.Restyle(n => n.Width = v * K));
+                    tip.SetToolTip(b, "Strichstärke " + v); b.AccessibleName = "Strichstärke " + v; refresh.Add(() => b.On = Math.Abs(canvas.Style.Width - v * K) < 0.6f * K); x += S(33);
+                }
+                x += Gap(options, x);
+                Func<string, Func<Note, bool>, Action<Note>, int, int> toggle = (name, get, set, wide) => { var b = Tb(options, "", x, y, S(wide), h, (g, r, c) => { using (var f = Theme.Ui(K, 12.5f)) TextRenderer.DrawText(g, name, f, Rectangle.Round(r), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); }, () => canvas.Restyle(set)); b.AccessibleName = name; refresh.Add(() => b.On = get(canvas.Style)); return S(wide + 2); };
+                x += toggle("Gestrichelt", n => n.Dash, n => n.Dash = !n.Dash, 78);
+                x += toggle("Kontur", n => n.Halo, n => n.Halo = !n.Halo, 54);
+                if (t == Tool.Frame) x += toggle("Gefüllt", n => n.Filled, n => n.Filled = !n.Filled, 54);
+            }
+            else
+            {
+                var font = new ComboBox { Left = x, Top = S(11), Width = S(150), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.System, Font = Theme.Ui(K, 13), AccessibleName = "Schriftart", MaxDropDownItems = 16 };
+                using (var all = new InstalledFontCollection()) font.Items.AddRange(all.Families.Where(f => f.IsStyleAvailable(FontStyle.Regular)).Select(f => (object)f.Name).ToArray());
+                font.SelectedIndexChanged += (s, e) => { if (!syncing) { canvas.Restyle(n => n.Font = (string)font.SelectedItem); canvas.Focus(); } }; options.Controls.Add(font); x += font.Width + S(6);
+                refresh.Add(() => { int i = font.Items.IndexOf(canvas.Style.Font); if (font.SelectedIndex != i) font.SelectedIndex = i; });
+                var size = new ComboBox { Left = x, Top = S(11), Width = S(60), DropDownStyle = ComboBoxStyle.DropDown, Font = Theme.Ui(K, 13), AccessibleName = "Schriftgröße" };
+                foreach (int v in new[] { 10, 12, 14, 18, 22, 26, 30, 36, 48, 64, 96 }) size.Items.Add(v.ToString());
+                Action take = () => { float v; if (!syncing && float.TryParse(size.Text, out v) && v >= 4 && v <= 400 && Math.Abs(v * K - canvas.Style.FontSize) > 0.3f) canvas.Restyle(n => n.FontSize = v * K); };
+                size.SelectedIndexChanged += (s, e) => { if (size.SelectedIndex >= 0 && !syncing) BeginInvoke(take); }; size.Leave += (s, e) => take(); size.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; take(); canvas.Focus(); } };
+                options.Controls.Add(size); x += size.Width + S(6); refresh.Add(() => { if (!size.Focused) size.Text = Math.Round(canvas.Style.FontSize / K).ToString(); });
+                var bold = Tb(options, "", x, y, S(34), h, (g, r, c) => { using (var f = new Font("Segoe UI", 16 * K, FontStyle.Bold, GraphicsUnit.Pixel)) TextRenderer.DrawText(g, "F", f, Rectangle.Round(r), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); }, () => canvas.Restyle(n => n.Bold = !n.Bold));
+                tip.SetToolTip(bold, "Fett"); bold.AccessibleName = "Fett"; refresh.Add(() => bold.On = canvas.Style.Bold);
+            }
+            options.ResumeLayout();
+        }
+        static void Copy(Note s, Note n) { var q = n.Styled(s); n.Color = q.Color; n.Width = q.Width; n.FontSize = q.FontSize; n.Font = q.Font; n.Bold = q.Bold; n.Dash = q.Dash; n.Halo = q.Halo; n.Filled = q.Filled; n.Shape = q.Shape; }
+        void Swatch(Graphics g, RectangleF r, Color c, bool on)
+        {
+            var m = Mid(r, 16); using (var b = new SolidBrush(c)) g.FillEllipse(b, m);
+            if (c.GetBrightness() > 0.9f) using (var p = new Pen(Color.FromArgb(0xB8, 0xC0, 0xC0), K)) g.DrawEllipse(p, m);
+            if (on) { m.Inflate(3 * K, 3 * K); using (var p = new Pen(Theme.Petrol, 1.8f * K)) g.DrawEllipse(p, m); }
+        }
+        /// Kleine Vorschau einer Variante.
+        void Sample(Graphics g, RectangleF r, Note s)
+        {
+            float k = K; Func<double, double, Point> at = (px, py) => new Point((int)(r.X + r.Width * px), (int)(r.Y + r.Height * py));
+            var n = s.With(q => { q.Width = Math.Min(s.Width, 5 * k); q.FontSize = s.Kind == Tool.Number ? 14 * k : Math.Min(17 * k, s.FontSize * 0.62f); });
+            switch (s.Kind)
+            {
+                case Tool.Arrow: n.A = at(.2, .74); n.B = at(.8, .26); if (n.Width > 4 * k) n.Width = 4 * k; break;
+                case Tool.Frame: n.A = at(.2, .24); n.B = at(.8, .76); n.Width = Math.Min(n.Width, 2.6f * k); break;
+                case Tool.Marker: n.A = at(.16, .3); n.B = at(.84, .7); break;
+                case Tool.Number: n.Text = "1"; n.A = n.B = at(.5, .5); break;
+                case Tool.Text: n.Text = "Abc"; var b = n.Bounds; n.A = n.B = new Point((int)(r.X + (r.Width - b.Width) / 2), (int)(r.Y + (r.Height - b.Height) / 2)); break;
+            }
+            // Helle Konturen auf hellem Grund sichtbar machen
+            if (n.Halo) using (var b = new SolidBrush(Color.FromArgb(0xB9, 0xC9, 0xC9))) using (var p = Theme.Round(new RectangleF(r.X + 3 * k, r.Y + 4 * k, r.Width - 7 * k, r.Height - 9 * k), 4 * k)) g.FillPath(b, p);
+            n.Paint(g); if (s.Kind == Tool.Marker) using (var f = Theme.Ui(k, 12)) TextRenderer.DrawText(g, "Abc", f, Rectangle.Round(r), Theme.Text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+
         void Sync()
         {
-            if (undo == null) return;
-            foreach (var p in tools) { p.Value.Toggled = p.Key == canvas.Tool; p.Value.Invalidate(); }
-            foreach (var b in inks) { b.Toggled = (Color)b.Tag == canvas.Ink; b.Invalidate(); }
-            undo.Enabled = canvas.CanUndo;
-            Say(notice);
-            zoom.Text = (int)Math.Round(canvas.Zoom * 100) + " %  ·  " + (canvas.Fitted ? "Originalgröße" : "Einpassen");
+            if (undo == null || options == null || syncing) return;
+            syncing = true;
+            try
+            {
+                if (canvas.Context != shown) BuildOptions(canvas.Context);
+                foreach (var a in refresh) a();
+                foreach (var p in tools) { bool on = p.Key == canvas.Tool; if (p.Value.On != on) { p.Value.On = on; p.Value.Invalidate(); } }
+                foreach (Control c in options.Controls) if (c is ToolButton) c.Invalidate();
+                undo.Enabled = canvas.CanUndo; redo.Enabled = canvas.CanRedo; Say(notice);
+                zoom.Text = (int)Math.Round(canvas.Zoom * 100) + " %  ·  " + (canvas.Fitted ? "Originalgröße" : "Einpassen");
+            }
+            finally { syncing = false; }
         }
         void Say(string t) { status.Text = t ?? canvas.Img.Width + " × " + canvas.Img.Height + " Bildpunkte"; }
 
@@ -342,11 +298,21 @@ namespace Snppr
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys k)
         {
-            if (!canvas.Typing)
+            bool field = ActiveControl is ComboBox;
+            if (!canvas.Typing && !field)
             {
-                if (k == (Keys.Control | Keys.C)) { Copy(); return true; }
-                if (k == (Keys.Control | Keys.Z)) { canvas.Undo(); return true; }
-                if (k == Keys.Escape && canvas.Tool != Tool.None) { canvas.SetTool(Tool.None); Sync(); return true; }
+                switch (k)
+                {
+                    case Keys.Control | Keys.C: Copy(); return true;
+                    case Keys.Control | Keys.Z: canvas.Undo(); return true;
+                    case Keys.Control | Keys.Y: case Keys.Control | Keys.Shift | Keys.Z: canvas.Redo(); return true;
+                    case Keys.Control | Keys.D: canvas.Duplicate(); return true;
+                    case Keys.Delete: case Keys.Back: canvas.Delete(); return true;
+                    case Keys.F2: canvas.EditText(); return true;
+                    case Keys.Escape: if (canvas.Selected != null) canvas.Deselect(); else canvas.SetTool(Tool.None); return true;
+                }
+                int step = (k & Keys.Shift) != 0 ? 10 : 1; Keys c = k & Keys.KeyCode;
+                if (canvas.Selected != null && c >= Keys.Left && c <= Keys.Down) { canvas.Nudge(c == Keys.Left ? -step : c == Keys.Right ? step : 0, c == Keys.Up ? -step : c == Keys.Down ? step : 0); return true; }
             }
             if (k == (Keys.Control | Keys.S)) { Save(); return true; }
             return base.ProcessCmdKey(ref msg, k);
@@ -355,13 +321,15 @@ namespace Snppr
 
     static class Clip
     {
-        public static void Image(Bitmap b)
+        public static void Image(Bitmap b, string file = null)
         {
             var d = new DataObject(); d.SetImage(b);
             // Zusätzlich als PNG, das nehmen Browser und Office ohne Qualitätsverlust.
             var ms = new MemoryStream(); b.Save(ms, ImageFormat.Png); d.SetData("PNG", false, ms);
+            // Und als Datei, damit Einfügen auch im Explorer geht.
+            if (file != null) { var c = new System.Collections.Specialized.StringCollection(); c.Add(file); d.SetFileDropList(c); }
             Clipboard.SetDataObject(d, true, 5, 100);
         }
-        public static void Files(string f) { var c = new System.Collections.Specialized.StringCollection(); c.Add(f); Clipboard.SetFileDropList(c); }
+        public static void Files(params string[] f) { var c = new System.Collections.Specialized.StringCollection(); c.AddRange(f); Clipboard.SetFileDropList(c); }
     }
 }

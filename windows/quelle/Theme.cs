@@ -133,6 +133,8 @@ namespace Snppr
     class ScaledForm : Form
     {
         protected float K = 1;
+        /// Als Tag gesetzt: Dieses Element überlebt den Neuaufbau, etwa das offene Bild beim Wechsel des Bildschirms.
+        protected static readonly object Keeps = new object();
         public ScaledForm()
         {
             AutoScaleMode = AutoScaleMode.None; BackColor = Theme.Back; ForeColor = Theme.Text; Text = "snppr"; Icon = Theme.AppIcon(32);
@@ -143,8 +145,8 @@ namespace Snppr
         void Rebuild()
         {
             K = Native.ScaleOf(this); SuspendLayout();
-            foreach (Control c in new System.Collections.ArrayList(Controls)) c.Dispose();
-            Controls.Clear(); Font = Theme.Ui(K, 13); Build(); ResumeLayout(true); Invalidate();
+            foreach (Control c in new System.Collections.ArrayList(Controls)) { Controls.Remove(c); if (c.Tag != Keeps) c.Dispose(); }
+            Font = Theme.Ui(K, 13); Build(); ResumeLayout(true); Invalidate();
         }
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Rebuild(); }
         protected void Refill() { Rebuild(); }

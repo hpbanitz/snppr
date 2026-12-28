@@ -42,7 +42,7 @@ namespace Snppr
     {
         public readonly Hotkeys Keys = new Hotkeys();
         readonly NotifyIcon tray; readonly Control ui = new Control(); readonly MainForm main;
-        SettingsForm settings; HistoryForm history; RecorderBar rec; bool busy;
+        SettingsForm settings; ShelfForm history; RecorderBar rec; bool busy;
 
         public App(bool show)
         {
@@ -64,11 +64,11 @@ namespace Snppr
             if (rec != null && rec.Busy) { m.Items.Add("Aufnahme beenden", null, (s, e) => rec.Finish()); m.Items.Add(new ToolStripSeparator()); }
             foreach (var c in CommandInfo.All)
             {
-                if (c.Id == Command.VideoPause) continue;
+                if (!c.Starts) continue;
                 var id = c.Id; m.Items.Add(new ToolStripMenuItem(c.Title, null, (s, e) => Run(id, true)) { ShortcutKeyDisplayString = HotkeyText.Of(c.Current) });
             }
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add("Letzte Aufnahmen", null, (s, e) => ShowHistory());
+            m.Items.Add(new ToolStripMenuItem("Letzte Aufnahmen", null, (s, e) => ShowHistory()) { ShortcutKeyDisplayString = HotkeyText.Of(CommandInfo.Of(Command.Shelf).Current) });
             m.Items.Add("Einstellungen", null, (s, e) => ShowSettings());
             m.Items.Add("Webseite snppr.de", null, (s, e) => Theme.Open(Theme.Website));
             m.Items.Add(new ToolStripSeparator());
@@ -84,25 +84,27 @@ namespace Snppr
             tray.ShowBalloonTip(5000, "snppr läuft weiter", "Die Tastenkürzel gelten weiterhin. Das Fisch-Symbol liegt unten rechts neben der Uhr, eventuell hinter dem kleinen Pfeil.", ToolTipIcon.None);
         }
         public void ShowSettings() { if (settings == null || settings.IsDisposed) settings = new SettingsForm(this); settings.Show(); settings.Activate(); }
-        public void ShowHistory() { if (history != null && !history.IsDisposed) history.Close(); history = new HistoryForm(this); history.Show(); }
+        public void ShowHistory() { if (history == null || history.IsDisposed) history = new ShelfForm(this); history.Quiet = false; history.Show(); if (history.WindowState == FormWindowState.Minimized) history.WindowState = FormWindowState.Normal; history.Activate(); Native.SetForegroundWindow(history.Handle); }
         public void OpenFile(string f)
         {
-            try { using (var s = File.OpenRead(f)) using (var i = Image.FromStream(s)) Open(new Bitmap(i), null); if (history != null) history.Close(); }
-            catch (IOException) { ShowHistory(); }
+            foreach (Form o in Application.OpenForms) { var p = o as PreviewForm; if (p != null && p.Entry == f) { if (p.WindowState == FormWindowState.Minimized) p.WindowState = FormWindowState.Normal; p.Activate(); return; } }
+            try { Rectangle crop; List<Note> notes; var b = History.Open(f, out crop, out notes); new PreviewForm(b, null, f, crop, notes).Show(); }
+            catch (IOException) { if (history != null && !history.IsDisposed) history.Reload(); }
         }
-        void Open(Bitmap b, string note) { var p = new PreviewForm(b, note); p.Show(); }
         void Quit()
         {
             if (rec != null && rec.Busy) { MessageBox.Show("Es läuft noch eine Videoaufnahme. Bitte zuerst beenden.", "snppr"); return; }
-            tray.Visible = false; ExitThread();
+            foreach (var p in Application.OpenForms.OfType<PreviewForm>().ToArray()) p.Close();
+            History.Flush(); tray.Visible = false; ExitThread();
         }
 
         public void Run(Command c, bool fromUi)
         {
             if (c == Command.Video && rec != null) { rec.Toggle(); return; }
             if (c == Command.VideoPause) { if (rec != null) rec.TogglePause(); return; }
+            if (c == Command.Shelf) { if (!busy) ShowHistory(); return; }
             if (busy) return;
-            busy = true;
+            busy = true; bool shelf = history != null && !history.IsDisposed && history.Visible;
             bool wait = fromUi;
             foreach (Form f in new Form[] { main, settings, history }) if (f != null && !f.IsDisposed && f.Visible) { f.Hide(); wait = true; }
             if (wait) { Application.DoEvents(); Thread.Sleep(220); }     // Fenster und Menü ausblenden lassen
@@ -120,19 +122,18 @@ namespace Snppr
                         if (p.WholeWindow && p.Window != IntPtr.Zero) Native.SetForegroundWindow(p.Window);
                         rec = new RecorderBar(p.Rect, p.WholeWindow ? p.Window : IntPtr.Zero);
                         rec.Done += (f, n) => new VideoDoneForm(f, n).Show();
-                        rec.FormClosed += (s, e) => rec = null;
+                        rec.FormClosed += (s, e) => { rec = null; if (shelf && !history.IsDisposed) { history.Reload(); history.Return(); } };
                         rec.Show(); break;
                 }
             }
-            finally { busy = false; }
+            finally { busy = false; if (shelf && rec == null && !history.IsDisposed) history.Return(); }
         }
 
         void Taken(Bitmap b, string note)
         {
-            var copy = ImageOut.Part(b, 0, b.Height);
-            ThreadPool.QueueUserWorkItem(_ => { using (copy) History.Add(copy); });
+            string entry = History.Add(ImageOut.Part(b, 0, b.Height));
             if (Settings.GetBool("Autokopie", false)) try { Clip.Image(b); } catch (System.Runtime.InteropServices.ExternalException) { }
-            Open(b, note);
+            new PreviewForm(b, note, entry).Show();
         }
 
         void Scroll()

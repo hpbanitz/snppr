@@ -28,7 +28,7 @@ namespace Snppr
             y += S(60);
             foreach (var c in CommandInfo.All)
             {
-                if (c.Id == Command.VideoPause) continue;
+                if (!c.Starts) continue;
                 var id = c.Id; bool bad = app.Keys.Conflicts.Contains(id);
                 var b = Btn(this, c.Title, c.Glyph, FlatButton.Look.Tile, p, y, w - 2 * p, S(58), () => app.Run(id, true));
                 b.Sub = c.Hint; string k = HotkeyText.Of(c.Current); b.Badge = bad ? "Kürzel belegt" : k; b.BadgeWarn = bad;
@@ -139,48 +139,6 @@ namespace Snppr
             return y + S(36);
         }
         protected override void OnFormClosed(FormClosedEventArgs e) { app.RegisterKeys(); base.OnFormClosed(e); }
-    }
-
-    sealed class HistoryForm : ScaledForm
-    {
-        readonly App app; readonly List<Image> thumbs = new List<Image>();
-        public HistoryForm(App a) { app = a; Text = "snppr – Letzte Aufnahmen"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; Location = Screen.PrimaryScreen.WorkingArea.Location; }
-        protected override void OnShown(EventArgs e) { Center(); base.OnShown(e); Activate(); }
-        protected override void Build()
-        {
-            foreach (var t in thumbs) t.Dispose(); thumbs.Clear();
-            int p = S(18), tw = S(168), th = S(112), gap = S(10), i = 0; var files = History.Files();
-            foreach (var f in files)
-            {
-                Bitmap t; try { t = Thumb(f, tw - 2, th - 2); } catch (Exception e) when (e is IOException || e is ArgumentException || e is OutOfMemoryException) { continue; }
-                thumbs.Add(t); string path = f;
-                int x = p + i % 5 * (tw + gap), y = p + i / 5 * (th + S(34)); i++;
-                var b = new PictureBox { Image = t, SizeMode = PictureBoxSizeMode.CenterImage, Left = x, Top = y, Width = tw, Height = th, BackColor = Theme.Card, BorderStyle = BorderStyle.FixedSingle, Cursor = Cursors.Hand };
-                b.Click += (s, e) => { app.OpenFile(path); };
-                Controls.Add(b);
-                string n = Path.GetFileNameWithoutExtension(f); DateTime d;
-                if (DateTime.TryParseExact(n, "yyyy-MM-dd HH.mm.ss.fff", System.Globalization.CultureInfo.InvariantCulture, 0, out d)) n = d.ToString("dd.MM.yyyy HH:mm");
-                Lab(n, x, y + th + S(4), tw, S(20), 12, false, Theme.Muted);
-            }
-            int rows = Math.Max(1, (i + 4) / 5), yy = p + rows * (th + S(34));
-            if (i == 0) { Lab("Noch keine Aufnahmen.", p, p, S(300), S(24)); yy = p + S(40); }
-            Lab("Aufbewahrt werden die letzten 10 Screenshots, nur auf diesem Rechner.", p, yy + S(8), S(460), S(20), 12, false, Theme.Muted);
-            int w = 2 * p + 5 * tw + 4 * gap;
-            var v = Btn(this, "Videoordner öffnen", "\uE838", FlatButton.Look.Normal, 0, yy, 0, S(34), () => { Directory.CreateDirectory(Settings.VideoFolder); Theme.Open(Settings.VideoFolder); }); v.Left = w - p - v.Width;
-            if (i > 0) { var c = Btn(this, "Verlauf leeren", "\uE74D", FlatButton.Look.Normal, 0, yy, 0, S(34), () => { foreach (var f in History.Files()) try { File.Delete(f); } catch (IOException) { } Refill(); }); c.Left = v.Left - c.Width - S(8); }
-            ClientSize = new Size(w, yy + S(50));
-        }
-        static Bitmap Thumb(string f, int w, int h)
-        {
-            using (var s = File.OpenRead(f)) using (var img = Image.FromStream(s, false, false))
-            {
-                // Lange Aufnahmen: oberen Teil zeigen statt eines schmalen Strichs.
-                int sh = Math.Min(img.Height, img.Width * h / w * 3 / 2); double k = Math.Min(1, Math.Min((double)w / img.Width, (double)h / sh));
-                var t = new Bitmap(Math.Max(1, (int)(img.Width * k)), Math.Max(1, (int)(sh * k)));
-                using (var g = Graphics.FromImage(t)) { g.InterpolationMode = InterpolationMode.HighQualityBilinear; g.DrawImage(img, new Rectangle(0, 0, t.Width, t.Height), new Rectangle(0, 0, img.Width, sh), GraphicsUnit.Pixel); }
-                return t;
-            }
-        }
     }
 
     /// Kleine Anzeige während der langen Aufnahme.

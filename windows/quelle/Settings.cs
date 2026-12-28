@@ -69,7 +69,7 @@ namespace Snppr
         }
     }
 
-    enum Command { Region = 1, Element, Scroll, Screen, Video, VideoPause }
+    enum Command { Region = 1, Element, Scroll, Screen, Video, VideoPause, Shelf }
 
     sealed class CommandInfo
     {
@@ -82,7 +82,10 @@ namespace Snppr
             new CommandInfo { Id = Command.Screen, Title = "Ganzer Bildschirm", Key = "Bildschirm", Default = Keys.None, Glyph = "\uE740", Hint = "Der Bildschirm, auf dem der Mauszeiger steht" },
             new CommandInfo { Id = Command.Video, Title = "Video", Key = "Video", Default = Keys.Control | Keys.Shift | Keys.F9, Glyph = "\uE714", Hint = "Bereich, Fenster oder Bildschirm als MP4" },
             new CommandInfo { Id = Command.VideoPause, Title = "Video: Pause/Weiter", Key = "VideoPause", Default = Keys.None, Glyph = "\uE769", Hint = "" },
+            new CommandInfo { Id = Command.Shelf, Title = "Letzte Aufnahmen", Key = "Verlauf", Default = Keys.Control | Keys.Shift | Keys.F10, Glyph = "\uE81C", Hint = "" },
         };
+        /// Befehle, die als Kachel und Menüpunkt für eine neue Aufnahme erscheinen.
+        public bool Starts { get { return Id != Command.VideoPause && Id != Command.Shelf; } }
         public static CommandInfo Of(Command c) { return All.First(i => i.Id == c); }
 
         public Keys Current
@@ -154,32 +157,5 @@ namespace Snppr
             base.WndProc(ref m);
         }
         public void Dispose() { Unregister(); DestroyHandle(); }
-    }
-
-    /// Die letzten zehn Aufnahmen, nur lokal.
-    static class History
-    {
-        public const int Keep = 10;
-        public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "snppr", "verlauf");
-
-        public static string[] Files()
-        {
-            if (!Directory.Exists(Dir)) return new string[0];
-            return Directory.GetFiles(Dir, "*.png").OrderByDescending(f => f, StringComparer.Ordinal).ToArray();
-        }
-
-        public static void Add(System.Drawing.Bitmap img)
-        {
-            try
-            {
-                Directory.CreateDirectory(Dir);
-                string f = Path.Combine(Dir, DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss.fff", CultureInfo.InvariantCulture) + ".png");
-                img.Save(f + ".teil", System.Drawing.Imaging.ImageFormat.Png); File.Move(f + ".teil", f);
-                foreach (var old in Files().Skip(Keep)) File.Delete(old);
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-            catch (System.Runtime.InteropServices.ExternalException) { }
-        }
     }
 }

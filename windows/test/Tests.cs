@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Windows.Automation;
 using System.Windows.Forms;
 using Snppr;
 
@@ -156,7 +157,7 @@ namespace SnpprTests
             // Fenster per Klick, dann im Editor zeichnen
             b0 = Newest(); Key(Keys.ControlKey, Keys.PrintScreen); Wait("snppr Auswahl"); Click(r.Left + 60, r.Top + 200);
             t = Taken("6-fenster", b0); if (t != null) Check(t.Width == r.Width && t.Height == r.Height, "Fenster " + t.Size + " statt " + r.Size);
-            pv = Wait("snppr – Aufnahme"); Editor(pv); CloseWin("snppr – Aufnahme");
+            pv = Wait("snppr – Aufnahme"); string edited = Newest(); Editor(pv); CloseWin("snppr – Aufnahme");
 
             // Element im Hauptfenster-Nachbau: Rechner-Ersatz ist die Taskleiste bzw. das Uhrfenster
             Browser();
@@ -170,6 +171,7 @@ namespace SnpprTests
             Check(Wait("Video gespeichert") != IntPtr.Zero, "Video gespeichert"); Screenshot("12-video-fertig").Dispose();
             var v = Directory.GetFiles(Settings.VideoFolder, "*.mp4").OrderBy(x => x).LastOrDefault(); if (v != null) File.Copy(v, Path.Combine(outDir, "video-oberflaeche.mp4"), true); CloseWin("Video gespeichert");
 
+            Shelf(edited);
             Process.Start(exe).WaitForExit(5000); h = Wait("snppr"); Check(h != IntPtr.Zero, "Zweiter Start zeigt das Fenster");
             var m = Native.WindowBounds(h); float s = Native.ScaleOf(Control.FromHandle(h) ?? clock);
             Click(m.Left + (int)(200 * s), m.Bottom - (int)(26 * s)); if (Wait("Einstellungen", 3000) != IntPtr.Zero) { Screenshot("13-einstellungen").Dispose(); CloseWin("Einstellungen"); } else { Check(false, "Einstellungen öffnen"); Screenshot("fehler-einstellungen"); }
@@ -178,27 +180,96 @@ namespace SnpprTests
             Check(!File.Exists(Path.Combine(Settings.Dir, "fehler.txt")), "keine Fehlerdatei"); if (File.Exists(Path.Combine(Settings.Dir, "fehler.txt"))) Console.WriteLine(File.ReadAllText(Path.Combine(Settings.Dir, "fehler.txt")));
         }
 
+        static AutomationElement Find(IntPtr w, string name, int nth = 0)
+        {
+            var all = AutomationElement.FromHandle(w).FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, name)).Cast<AutomationElement>().Where(q => !q.Current.IsOffscreen).ToArray();
+            if (all.Length <= nth) { Check(false, "Bedienelement fehlt: " + name); return null; } return all[nth];
+        }
+        static Point Mid(AutomationElement e) { var r = e.Current.BoundingRectangle; return new Point((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2)); }
+        static void Push(IntPtr w, string name, int nth = 0) { var e = Find(w, name, nth); if (e == null) return; var p = Mid(e); Click(p.X, p.Y); Thread.Sleep(150); }
+
+        /// Ziel wie ein Ordner, Chat oder Formular: nimmt Dateien an.
+        sealed class DropForm : Form
+        {
+            public volatile string[] Got;
+            public DropForm() { Text = "Ablageziel"; AllowDrop = true; StartPosition = FormStartPosition.Manual; Bounds = new Rectangle(10, 10, 200, 160); TopMost = true; DragEnter += (s, e) => e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; DragDrop += (s, e) => Got = (string[])e.Data.GetData(DataFormats.FileDrop); }
+        }
+        static string[] DropOn(Point from, bool leave = false)
+        {
+            DropForm f = null; clock.Invoke((Action)(() => { f = new DropForm(); f.Show(); })); Thread.Sleep(300);
+            Drag(from.X, from.Y, 110, 110); Thread.Sleep(300); Move(112, 112); Thread.Sleep(200); Up(); Thread.Sleep(700); var g = f.Got; clock.Invoke((Action)f.Close); Thread.Sleep(200); return g;
+        }
+        static Color At(Bitmap b, int x, int y) { return b.GetPixel(Math.Max(0, Math.Min(b.Width - 1, x)), Math.Max(0, Math.Min(b.Height - 1, y))); }
+        static bool Near(Color a, Color b) { return Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) < 40; }
+        static bool Has(Rectangle r, Color c) { using (var b = Native.CaptureScreen(r)) for (int y = 0; y < b.Height; y++) for (int x = 0; x < b.Width; x++) if (Near(b.GetPixel(x, y), c)) return true; return false; }
+
         static void Editor(IntPtr pv)
         {
-            var w = Native.ClientBounds(pv); float s = Native.ScaleOf(clock); Native.SetForegroundWindow(pv);
-            Func<int, int> tool = i => w.Left + (int)((10 + 36 * i + 17) * s); int ty = w.Top + (int)(26 * s);
-            int cx = w.Left + w.Width / 2, cy = w.Top + w.Height / 2;
-            Click(tool(0), ty); Drag(cx - 100, cy + 60, cx, cy); Up();
-            Click(tool(1), ty); Drag(cx - 180, cy - 90, cx - 60, cy - 40); Up();
-            Click(tool(3), ty); Click(cx + 60, cy + 20); Click(cx + 110, cy + 20);
-            Click(tool(4), ty); Drag(cx + 20, cy + 50, cx + 160, cy + 75); Up();
-            Click(tool(5), ty); Drag(cx - 190, cy + 90, cx - 90, cy + 110); Up();
-            Click(tool(2), ty); Click(cx + 20, cy + 85); foreach (var c in new[] { Keys.T, Keys.E, Keys.X, Keys.T }) Key(c); Thread.Sleep(100); Screenshot("7-editor-text").Dispose(); Key(Keys.ControlKey, Keys.Enter);
+            var w = Native.ClientBounds(pv); Native.SetForegroundWindow(pv);
+            int cx = w.Left + w.Width / 2, cy = w.Top + w.Height / 2 + 20; string entry = Newest();
+            Push(pv, "Pfeil"); Screenshot("7-editor-pfeil").Dispose(); Drag(cx - 100, cy + 60, cx, cy); Up();
+            // noch ausgewählt: Farbe und Stärke gelten für den Pfeil
+            var mid = new Rectangle(cx - 60, cy + 20, 20, 20); Check(Has(mid, Theme.Red), "Pfeil ist rot");
+            Push(pv, "Farbe", 4); Push(pv, "Strichstärke 7"); Thread.Sleep(200); Check(Has(mid, Styles.Palette[4]) && !Has(mid, Theme.Red), "Pfeil nachträglich umgefärbt");
+            Key(Keys.ControlKey, Keys.Z); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(150); Check(Has(mid, Theme.Red), "Rückgängig"); Key(Keys.ControlKey, Keys.Y); Thread.Sleep(150); Check(Has(mid, Styles.Palette[4]), "Wiederholen"); Key(Keys.ControlKey, Keys.Y);
+            Push(pv, "Rahmen"); Push(pv, "Variante", 2); Screenshot("7-editor-rahmen").Dispose(); Drag(cx - 180, cy - 90, cx - 60, cy - 40); Up(); Thread.Sleep(150); Check(Has(new Rectangle(cx - 124, cy - 94, 8, 8), Theme.Amber), "Variante Rahmen");
+            // verschieben und an der Ecke größer ziehen
+            Drag(cx - 120, cy - 65, cx - 120, cy - 45); Up(); Drag(cx - 60, cy - 20, cx - 40, cy); Up(); Thread.Sleep(150);
+            Check(Has(new Rectangle(cx - 44, cy - 40, 8, 8), Theme.Amber), "Rahmen verschoben und vergrößert"); Screenshot("7-editor-rahmen-gezogen").Dispose();
+            Push(pv, "Nummer"); Click(cx + 60, cy + 20); Click(cx + 110, cy + 20); Screenshot("7-editor-nummer").Dispose();
+            Push(pv, "Marker"); Drag(cx + 20, cy + 50, cx + 160, cy + 75); Up(); Screenshot("7-editor-marker").Dispose();
+            Push(pv, "Schwärzen"); Drag(cx - 190, cy + 90, cx - 90, cy + 110); Up();
+            Push(pv, "Text"); Push(pv, "Variante", 1); Click(cx + 20, cy + 95); foreach (var c in new[] { Keys.T, Keys.E, Keys.X, Keys.T }) Key(c); Thread.Sleep(100); Screenshot("7-editor-text").Dispose(); Key(Keys.ControlKey, Keys.Enter);
             Thread.Sleep(300); Screenshot("7-editor").Dispose();
-            Click(tool(6), ty); Drag(cx - 200, cy - 110, cx + 180, cy + 120); Up(); Thread.Sleep(300); Screenshot("7-editor-zuschnitt").Dispose();
+            // Text per Doppelklick ändern
+            Click(cx + 32, cy + 108); Click(cx + 32, cy + 108); Thread.Sleep(200); foreach (var c in new[] { Keys.N, Keys.E, Keys.U }) Key(c); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(200); Push(pv, "Fett"); Screenshot("7-editor-text-geaendert").Dispose();
+            Thread.Sleep(1800); string notes = Path.ChangeExtension(entry, ".notizen"); Check(File.Exists(notes), "Bearbeitung automatisch gesichert");
+            var saved = File.Exists(notes) ? File.ReadAllLines(notes).Skip(1).Select(Note.Load).ToArray() : new Note[0]; Check(saved.Length == 7 && saved.Any(n => n.Kind == Tool.Text && n.Text.ToLowerInvariant() == "neu" && !n.Bold), "Objekte gesichert: " + string.Join(", ", saved.Select(n => n.Kind + " " + n.Text).ToArray()));
+            var from = Find(pv, "Ziehen"); if (from != null) { var g = DropOn(Mid(from)); Check(g != null && g.Length == 1 && g[0] == entry, "Fertiges Bild aus dem Editor gezogen"); }
+            Native.SetForegroundWindow(pv); Push(pv, "Zuschneiden"); Drag(cx - 200, cy - 110, cx + 180, cy + 130); Up(); Thread.Sleep(300); Screenshot("7-editor-zuschnitt").Dispose();
             Key(Keys.ControlKey, Keys.S); var d = Wait("Aufnahme speichern", 5000); Check(d != IntPtr.Zero, "Speichern-Dialog"); if (d != IntPtr.Zero) { Key(Keys.Enter); Thread.Sleep(1200); }
             var f = Directory.Exists(Settings.ImageFolder) ? Directory.GetFiles(Settings.ImageFolder, "snppr*.png").FirstOrDefault() : null; Check(f != null, "PNG gespeichert"); if (f != null) File.Copy(f, Path.Combine(outDir, "8-gespeichert.png"), true);
         }
 
-        static void Browser()
+        static void Shelf(string edited)
+        {
+            Key(Keys.ControlKey, Keys.ShiftKey, Keys.F10); var h = Wait("Letzte Aufnahmen", 5000); Check(h != IntPtr.Zero, "Kürzel öffnet Letzte Aufnahmen"); if (h == IntPtr.Zero) return;
+            Thread.Sleep(1200); Screenshot("14-aufnahmen").Dispose(); float s = Native.ScaleOf(clock); var c = Native.ClientBounds(h);
+            // Raster wie im Programm nachrechnen
+            int gap = (int)Math.Round(10 * s), room = c.Width - SystemInformation.VerticalScrollBarWidth - gap, top = c.Top + (int)(40 * s); int cols = Math.Max(1, room / ((int)Math.Round(168 * s) + gap)), cw = room / cols;
+            Func<int, Point> tile = i => new Point(c.Left + gap + i % cols * cw + cw / 2, top + gap + (int)(60 * s) + i / cols * ((cw - gap) * 2 / 3 + (int)Math.Round(26 * s) + gap));
+            var g = DropOn(tile(1)); Check(g != null && g.Length == 1 && File.Exists(g[0]), "Aufnahme gezogen: " + (g == null ? "nichts" : Path.GetFileName(g[0])));
+            keybd_event(0x11, 0, 0, IntPtr.Zero); Click(tile(0).X, tile(0).Y); Click(tile(1).X, tile(1).Y); keybd_event(0x11, 0, 2, IntPtr.Zero); Thread.Sleep(200); Screenshot("14-aufnahmen-markiert").Dispose();
+            g = DropOn(tile(1)); Check(g != null && g.Length == 2, "Zwei markierte gezogen");
+
+            // Webformular: Dateifeld in Edge, wie beim Hochladen auf einer Webseite
+            string up = Path.Combine(Path.GetTempPath(), "upload.html"); File.WriteAllText(up, "<!doctype html><meta charset=utf-8><title>snppr Formular</title><body style='margin:0;font:20px sans-serif'><input type=file style='display:block;width:100%;height:200px;background:#dff' onchange=\"document.title='erhalten '+files[0].name+' '+files[0].size\"><div id=z style='height:220px;background:#fed' ondragover='event.preventDefault()' ondrop=\"event.preventDefault();document.title='abgelegt '+event.dataTransfer.files[0].name\">Ablagefläche</div>");
+            Browse(up, 420, 500); var b = Wait("snppr Formular", 20000); Thread.Sleep(1500); if (b == IntPtr.Zero) { Check(false, "Formularseite"); return; }
+            clock.Invoke((Action)(() => clock.Hide())); MoveWindow(b, 0, 0, (int)(420 * s), (int)(500 * s), true); Thread.Sleep(600); int fx = 60, fy = Native.ClientBounds(b).Top + (int)(130 * s);
+            Drag(tile(2).X, tile(2).Y, fx, fy); Thread.Sleep(500); Move(fx + 3, fy); Thread.Sleep(400); Up(); Check(Wait("erhalten snppr", 5000) != IntPtr.Zero, "Aufnahme ins Dateifeld einer Webseite gezogen"); Screenshot("15-webformular").Dispose();
+            fy += (int)(200 * s); Drag(tile(2).X, tile(2).Y, fx, fy); Thread.Sleep(500); Move(fx + 3, fy); Thread.Sleep(400); Up(); Check(Wait("abgelegt snppr", 5000) != IntPtr.Zero, "Aufnahme auf Ablagefläche einer Webseite gezogen");
+            CloseWin("abgelegt snppr"); CloseWin("erhalten snppr");
+
+            // Bearbeitete Aufnahme wieder öffnen: Objekte müssen änderbar sein
+            var files = History.Files().Concat(Directory.GetFiles(Settings.VideoFolder, "snppr *.mp4")).OrderByDescending(History.TimeOf).ToList(); int at = files.IndexOf(edited); Check(at >= 0, "Bearbeitete Aufnahme in der Liste");
+            if (at >= 0)
+            {
+                var before = File.ReadAllLines(Path.ChangeExtension(edited, ".notizen")); Native.SetForegroundWindow(h); Point p = tile(at);
+                if (p.Y > c.Bottom - 60 * s) { Move(tile(0).X, tile(0).Y); Native.mouse_event(0x800, 0, 0, -2400, IntPtr.Zero); Thread.Sleep(500); int rows = (files.Count + cols - 1) / cols; int th = (cw - gap) * 2 / 3 + (int)Math.Round(26 * s) + gap, view = c.Height - (int)(84 * s); p.Y = tile(at).Y - Math.Max(0, rows * th + gap - view); }
+                Click(p.X, p.Y); var pv = Wait("snppr – Aufnahme"); Thread.Sleep(500); Check(pv != IntPtr.Zero, "Aufnahme aus der Liste geöffnet"); Screenshot("16-wieder-geoeffnet").Dispose();
+                if (pv != IntPtr.Zero) { Native.SetForegroundWindow(pv); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(1600); var after = File.Exists(Path.ChangeExtension(edited, ".notizen")) ? File.ReadAllLines(Path.ChangeExtension(edited, ".notizen")) : new string[0]; Check(before.Length > 5 && after.Length == before.Length && after[0] != before[0], "Zuschnitt nach dem Wiederöffnen rückgängig: " + before[0] + " zu " + after.FirstOrDefault()); CloseWin("snppr – Aufnahme"); }
+            }
+            CloseWin("Letzte Aufnahmen"); clock.Invoke((Action)(() => clock.Show()));
+        }
+        static void Browse(string file, int w, int h)
         {
             string edge = new[] { @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\Program Files\Google\Chrome\Application\chrome.exe" }.First(File.Exists);
-            Process.Start(edge, "--app=\"file:///" + page.Replace('\\', '/') + "\" --no-first-run --user-data-dir=\"" + Path.Combine(Path.GetTempPath(), "edgetest") + "\" --window-position=0,0 --window-size=900,700");
+            Process.Start(edge, "--app=\"file:///" + file.Replace('\\', '/') + "\" --no-first-run --user-data-dir=\"" + Path.Combine(Path.GetTempPath(), "edgetest") + "\" --window-position=0,0 --window-size=" + w + "," + h);
+        }
+
+        static void Browser()
+        {
+            Browse(page, 900, 700);
             var h = Wait("snppr Testseite", 30000); Thread.Sleep(2500); if (h == IntPtr.Zero) { Check(false, "Browser startet"); return; }
             clock.Invoke((Action)(() => clock.Hide())); MoveWindow(h, 0, 0, 900, 700, true); Native.SetForegroundWindow(h); Thread.Sleep(500); Native.mouse_event(0x800, 0, 0, 0, IntPtr.Zero);
             using (var ef = new ElementFinder())
