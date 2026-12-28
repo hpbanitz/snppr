@@ -137,7 +137,7 @@ namespace Snppr
             bar.SizeChanged += (s, e) => place();
 
             options = new Panel { Dock = DockStyle.Top, Height = S(48), BackColor = Theme.Back };
-            options.Paint += (s, e) => { using (var p = new Pen(Theme.Line)) { e.Graphics.DrawLine(p, 0, 0, options.Width, 0); e.Graphics.DrawLine(p, 0, options.Height - 1, options.Width, options.Height - 1); } };
+            options.Paint += (s, e) => { using (var p = new Pen(Theme.Line)) { e.Graphics.DrawLine(p, 0, 0, options.Width, 0); e.Graphics.DrawLine(p, 0, options.Height - 1, options.Width, options.Height - 1); foreach (Control c in options.Controls) if (c is ComboBox) e.Graphics.DrawRectangle(p, c.Left - 1, c.Top - 1, c.Width + 1, c.Height + 1); } };
             canvas.Dock = DockStyle.Fill;
             Controls.Add(canvas); Controls.Add(options); Controls.Add(bar); Controls.Add(foot); place();
             Sync();

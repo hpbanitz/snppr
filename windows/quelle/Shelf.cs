@@ -157,13 +157,13 @@ namespace Snppr
             if (e.Button != MouseButtons.Left) return;
             if (h != null && h == hover && hoverButton == 0) { CopyFiles(new[] { h }); return; }
             if (h != null && h == hover && hoverButton == 1) { Remove(new[] { h }); return; }
-            pressed = h; down = e.Location; if (h == null && marked.Count > 0) { marked.Clear(); Invalidate(); }
+            pressed = h; down = e.Location; if (h == null && marked.Count > 0) { marked.Clear(); Invalidate(); Said(null); }
         }
         protected override void OnMouseUp(MouseEventArgs e)
         {
             var i = pressed; pressed = null; if (i == null) return;
             if ((ModifierKeys & (Keys.Control | Keys.Shift)) != 0) { if (!marked.Remove(i.File)) marked.Add(i.File); Invalidate(); Said(marked.Count == 0 ? null : marked.Count + " markiert. Eine davon ziehen nimmt alle mit."); return; }
-            marked.Clear(); Invalidate(); Open(i);
+            marked.Clear(); Invalidate(); Said(null); Open(i);
         }
         void CopyFiles(ShelfItem[] a)
         {
