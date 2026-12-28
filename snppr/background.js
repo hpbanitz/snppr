@@ -70,7 +70,19 @@ async function exec(tabId, func, args = []) {
   return res && res.result;
 }
 
+// Eine noch offene Auswahl schließen, sonst wäre sie mit auf dem Bild.
+function closePicker() {
+  if (!window.__snpprClose) return;
+  window.__snpprClose();
+  return new Promise((r) => {
+    setTimeout(r, 400);
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)));
+  });
+}
+
 async function start(mode, tab) {
+  // Auf Seiten ohne Skriptzugriff kann auch keine Auswahl offen sein.
+  await exec(tab.id, closePicker).catch(() => {});
   if (mode === 'visible') {
     run(tab, () => captureVisible(tab));
     return;

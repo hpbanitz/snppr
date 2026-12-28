@@ -1,0 +1,61 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>snppr im Chrome Web Store eintragen</title><style>
+body{font:16px/1.55 system-ui,sans-serif;max-width:780px;margin:40px auto;padding:0 20px;color:#1d2b2c;background:#fff}h1{font-size:28px}h2{margin-top:40px;font-size:20px;color:#0b6d73}a{color:#0b6d73}code{background:#eef4f4;padding:1px 5px;border-radius:4px}
+.f{border:1px solid #cfdddd;border-radius:10px;margin:14px 0;overflow:hidden}.f div{display:flex;justify-content:space-between;align-items:center;background:#eef6f6;padding:8px 14px;font-weight:600}.f pre{margin:0;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+button{font:inherit;font-size:14px;border:0;border-radius:7px;padding:6px 14px;background:#0b7f86;color:#fff;cursor:pointer}button:focus-visible{outline:3px solid #ffb52e}</style><h1>snppr im Chrome Web Store eintragen</h1><p>Stand 28.12.2026, Version 1.10.1. Die Feldnamen sind so genannt wie im englischen Dashboard.</p>
+<h2>1. Konto anlegen</h2>
+<p>Im <a href="https://chrome.google.com/webstore/devconsole">Entwickler-Dashboard</a> mit einem Google-Konto anmelden, den Bedingungen zustimmen und die einmalige Gebühr zahlen (vermutlich 5 US-Dollar, der Betrag steht auf der Anmeldeseite).</p>
+<ul><li><b>Die E-Mail-Adresse des Kontos lässt sich später nicht ändern.</b> Google empfiehlt eine eigene Adresse nur dafür.</li>
+<li>Unter „Account“ sind ein Herausgebername und eine bestätigte Kontakt-E-Mail Pflicht. <b>Beide sind im Store öffentlich zu sehen.</b></li>
+<li>Die Angabe „Trader“ oder „Non-trader“ musst du selbst treffen. Non-trader heißt: Du bietest snppr außerhalb von Gewerbe und Beruf an. Als Trader prüft Google deine Angaben und zeigt sie öffentlich.</li></ul>
+<h2>2. Paket hochladen</h2>
+<p>„Add new item“ und dann <code>pakete\snppr-1.10.1-chrome-web-store.zip</code> wählen. Nicht das Paket „chrome-brave“ nehmen, dort liegt alles in einem Ordner und Google verlangt <code>manifest.json</code> ganz oben. Name und Kurzbeschreibung übernimmt der Store aus dem Paket.</p>
+<h2>3. Store listing</h2>
+<p>Sprache: <b>Deutsch</b>. Kategorie: <b>Art &amp; Design</b> (dort ordnet Google Screenshot-Werkzeuge ein). Mature content: nein.</p><p>Bilder aus diesem Ordner: <code>symbol-128.png</code> als Store icon, <code>bild-1</code> bis <code>bild-5</code> als Screenshots in dieser Reihenfolge, <code>kachel-440x280.png</code> als Small promo tile. Marquee und Video bleiben leer.</p>
+<div class="f"><div>Description<button type="button">Kopieren</button></div><pre>snppr nimmt ganze Webseiten, Bereiche, einzelne Seitenelemente und Videos auf. Alles bleibt auf deinem Gerät: kein Konto, keine Werbung, keine Statistik.
+
+SCREENSHOTS
+• Ganze Seite, auch wenn sie länger ist als das Fenster
+• Bereich aufziehen, am Rand scrollt die Seite mit
+• Element anklicken, mit den Pfeiltasten zum Eltern-, Kind- oder Nachbarelement wechseln
+• Sichtbarer Bereich
+
+BEARBEITEN
+• Pfeil, Rahmen, Text und Marker, nachträglich verschiebbar und änderbar
+• Schwärzen: Im gespeicherten oder kopierten Bild ist die Stelle endgültig weg
+
+SPEICHERN
+• PNG, JPG oder PDF, als eine lange Seite oder auf A4 verteilt
+• Direkt in die Zwischenablage
+• Text im Bild erkennen und kopieren (Deutsch), ohne Internetverbindung
+
+VIDEO
+• Tab, Fenster oder ganzer Bildschirm, auf Wunsch mit Ton und Mikrofon
+• Pause, schwebende Steuerung, MP4 oder WebM
+
+DATENSCHUTZ
+snppr sendet nichts. Die letzten 10 Screenshots liegen lokal in deinem Browser, ältere werden gelöscht. Auch das ungeschwärzte Original bleibt so lange dort.
+
+GRENZEN
+Interne Browserseiten (chrome://), der Web Store und der PDF-Betrachter lassen sich nicht aufnehmen. Texterkennung macht Fehler, bitte Zahlen und Namen prüfen. Die Oberfläche ist deutsch.
+
+Tastenkürzel lassen sich in den Browser-Einstellungen ändern. Mehr unter https://snppr.de</pre></div>
+<div class="f"><div>Homepage URL<button type="button">Kopieren</button></div><pre>https://snppr.de</pre></div>
+<div class="f"><div>Support URL<button type="button">Kopieren</button></div><pre>https://github.com/hpbanitz/snppr/issues</pre></div>
+<h2>4. Privacy</h2>
+<p>Die Antworten sind englisch, weil die Prüfer sie lesen.</p>
+<div class="f"><div>Single purpose<button type="button">Kopieren</button></div><pre>snppr captures what the user sees in the browser: screenshots of a page, area or element, and screen recordings. Annotating, redacting, recognizing text in and exporting the capture are part of preparing that capture.</pre></div>
+<div class="f"><div>Permission justification: activeTab<button type="button">Kopieren</button></div><pre>Needed to capture the current tab after the user clicks a capture button in the popup or presses a keyboard shortcut. snppr has no access to other tabs and requests no host permissions.</pre></div>
+<div class="f"><div>Permission justification: scripting<button type="button">Kopieren</button></div><pre>Injects the selection overlay (area or element) and the scrolling helper into the current tab, only after the user starts a capture. Full-page screenshots are assembled by scrolling the page step by step. All injected scripts are part of the package.</pre></div>
+<div class="f"><div>Permission justification: unlimitedStorage<button type="button">Kopieren</button></div><pre>The last 10 screenshots are stored locally in IndexedDB so that the user can edit and export them. A single full-page PNG can be tens of megabytes, which can exceed the default quota.</pre></div>
+<p><b>Are you using remote code?</b> „No“. Falls ein Textfeld dazu erscheint:</p>
+<div class="f"><div>Remote code<button type="button">Kopieren</button></div><pre>No remote code. The text recognition engine (Tesseract, WebAssembly) and its German language data are bundled in the package and loaded from there. Origin and versions are listed in ocr/HERKUNFT.txt.</pre></div>
+<p><b>Data usage:</b> „Website content“ ankreuzen, sonst nichts. Google verlangt die Angabe auch dann, wenn die Daten nur lokal verarbeitet werden. Danach alle drei Zusicherungen ankreuzen, sie treffen zu (kein Verkauf, keine fremden Zwecke, keine Bonitätsprüfung).</p>
+<div class="f"><div>Privacy policy URL<button type="button">Kopieren</button></div><pre>https://snppr.de/datenschutz</pre></div>
+<h2>5. Distribution</h2>
+<p>Kostenlos, Visibility „Public“, alle Regionen. Wer erst selbst probieren will, nimmt „Unlisted“: Dann findet snppr nur, wer den Link hat.</p>
+<h2>6. Test instructions</h2>
+<p>Freiwillig, erspart aber Rückfragen, weil die Oberfläche deutsch ist.</p>
+<div class="f"><div>Test instructions<button type="button">Kopieren</button></div><pre>No account needed. Open any normal web page and click the snppr icon. &quot;Ganze Seite&quot; = full page, &quot;Bereich auswählen&quot; = select area, &quot;Element auswählen&quot; = select element, &quot;Sichtbarer Bereich&quot; = visible area, &quot;Video aufnehmen&quot; = record video. The result opens in a new tab with export buttons and annotation tools. &quot;Text kopieren&quot; runs local text recognition.</pre></div>
+<h2>7. Einreichen</h2>
+<p>„Submit for review“. Nimmst du im Dialog den Haken bei der automatischen Veröffentlichung heraus, bleibt snppr nach der Prüfung liegen, bis du es selbst freigibst.</p><p>Danach bekommt jede neue Fassung über den Store automatisch jeder Nutzer. Die von Hand geladene Fassung in Brave dann entfernen, sonst laufen zwei. <b>Dabei gehen die letzten 10 Aufnahmen und geänderte Tastenkürzel verloren.</b></p>
+<script>document.addEventListener('click',async e=>{if(e.target.tagName!=='BUTTON')return;const p=e.target.closest('.f').querySelector('pre');try{await navigator.clipboard.writeText(p.textContent);e.target.textContent='Kopiert'}catch{getSelection().selectAllChildren(p);e.target.textContent='Markiert, jetzt Strg+C'}setTimeout(()=>e.target.textContent='Kopieren',2000)})</script></html>

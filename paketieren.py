@@ -42,6 +42,7 @@ OUT.mkdir(exist_ok=True)
 # Der entpackte Ordner heißt wie das Archiv.
 name = f'snppr-{version}-chrome-brave'
 pack(OUT / f'{name}.zip', f'{name}/', text)
-# Mozilla erwartet manifest.json auf der obersten Ebene des ZIP.
+# Der Chrome Web Store und Mozilla erwarten manifest.json auf der obersten Ebene des ZIP.
+pack(OUT / f'snppr-{version}-chrome-web-store.zip', '', text)
 pack(OUT / f'snppr-{version}-firefox.zip', '',
      json.dumps(firefox_manifest(chrome), ensure_ascii=False, indent=2) + '\n')

@@ -45,12 +45,16 @@
     cleanups.forEach((f) => f());
     host.remove();
     window.__snpprActive = false;
+    window.__snpprClose = null;
     if (!makeMsg) return;
     // Zwei Frames warten, damit das Overlay sicher nicht mehr im Bild ist.
     requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
       chrome.runtime.sendMessage(Object.assign({ type: 'picked' }, makeMsg()));
     }, 60)));
   }
+
+  // Startet eine andere Aufnahme, während die Auswahl offen ist, räumt sie zuerst auf.
+  window.__snpprClose = () => finish(null);
 
   const inViewport = (r) => r.left >= 0 && r.top >= 0 &&
     r.left + r.width <= document.documentElement.clientWidth &&
