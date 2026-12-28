@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>snppr – Aufnahme</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; font: 14px/1.4 system-ui, sans-serif;
+         color: #e6e8eb; background: #24282d; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px;
+           background: #1a1d21; border-bottom: 1px solid #33383e; }
+  button { padding: 7px 14px; border: 1px solid #454c54; border-radius: 6px; background: #2c3138;
+           color: inherit; font: inherit; cursor: pointer; }
+  button:hover { background: #38404a; }
+  button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  button.primary:hover { background: #3b82f6; }
+  #info { margin-left: auto; color: #9aa3ad; font-size: 13px; }
+  #note, #error { display: none; padding: 8px 14px; font-size: 13px; }
+  #note { background: #4a3b12; color: #ffe08a; }
+  #error { background: #4a1d1a; color: #ffb4ab; font-size: 14px; }
+  main { flex: 1; overflow: auto; padding: 16px; text-align: center; }
+  img { max-width: 100%; height: auto; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.5); cursor: zoom-in; }
+  img.full { max-width: none; cursor: zoom-out; }
+</style>
+</head>
+<body>
+  <header>
+    <button id="png" class="primary">Als PNG speichern</button>
+    <button id="jpg">Als JPG speichern</button>
+    <button id="pdf1" title="Die ganze Aufnahme auf einer einzigen, entsprechend langen PDF-Seite">PDF (eine Seite)</button>
+    <button id="pdfa4" title="Die Aufnahme auf A4-Seiten verteilt, zum Drucken">PDF (A4-Seiten)</button>
+    <button id="copy">In die Zwischenablage</button>
+    <span id="info"></span>
+  </header>
+  <div id="note"></div>
+  <div id="error"></div>
+  <main><img id="img" alt="Aufnahme" hidden></main>
+  <script src="db.js"></script>
+  <script src="result.js"></script>
+</body>
+</html>

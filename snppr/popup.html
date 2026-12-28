@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; width: 270px; font: 14px/1.4 system-ui, sans-serif; color: #1b1f24; background: #fff; }
+  button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;
+           padding: 11px 14px; border: 0; border-bottom: 1px solid #e6e8eb; background: none;
+           font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  button:hover, button:focus-visible { background: #eef4ff; outline: none; }
+  kbd { font: 11px/1 system-ui, sans-serif; color: #6b7280; white-space: nowrap; }
+  #error { display: none; padding: 10px 14px; color: #b42318; font-size: 13px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #1e2125; color: #e6e8eb; }
+    button { border-bottom-color: #33383e; }
+    button:hover, button:focus-visible { background: #2a3442; }
+    kbd { color: #9aa3ad; }
+    #error { color: #ff8a80; }
+  }
+</style>
+</head>
+<body>
+  <button data-mode="full"><span>Ganze Seite</span><kbd></kbd></button>
+  <button data-mode="region"><span>Bereich auswählen</span><kbd></kbd></button>
+  <button data-mode="element"><span>Seitenelement auswählen</span><kbd></kbd></button>
+  <button data-mode="visible"><span>Sichtbarer Bereich</span><kbd></kbd></button>
+  <button id="video"><span>Video aufnehmen</span><kbd></kbd></button>
+  <div id="error"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

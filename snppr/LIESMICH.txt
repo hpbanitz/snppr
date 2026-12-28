@@ -1,0 +1,45 @@
+snppr – Screenshot-Erweiterung für Chrome und Brave
+========================================================
+
+Installation
+1. ZIP in einen Ordner entpacken, der dauerhaft bleibt (die Erweiterung wird aus diesem Ordner geladen).
+2. brave://extensions bzw. chrome://extensions öffnen.
+3. Oben rechts "Entwicklermodus" einschalten.
+4. "Entpackte Erweiterung laden" und den Ordner "snppr" wählen.
+5. Das Symbol über das Puzzleteil in die Leiste heften.
+
+Bedienung
+- Ganze Seite              Alt+Umschalt+F
+- Bereich auswählen        Alt+Umschalt+S   (aufziehen; am Fensterrand scrollt die Seite mit)
+- Seitenelement auswählen  Alt+Umschalt+E   (Pfeil hoch = größeres Element, Pfeil runter = zurück)
+                           Fenster im Fenster: anklicken nimmt es samt komplettem Listeninhalt auf,
+                           Umschalt+Klick nimmt es nur so auf, wie es gerade zu sehen ist.
+- Sichtbarer Bereich       (kein Kürzel vorbelegt)
+- Video starten/beenden    Alt+Umschalt+V   (öffnet den Aufnahme-Tab, dort Enter; während der Aufnahme: beenden)
+- Video Pause/Weiter       (kein Kürzel vorbelegt)
+  Der Browser lässt nur vier vorbelegte Kürzel zu; die übrigen unter brave://extensions/shortcuts vergeben.
+- Esc bricht die Auswahl ab.
+Die Tastenkürzel lassen sich unter brave://extensions/shortcuts ändern.
+
+Nach der Aufnahme öffnet sich ein Tab mit Vorschau: als PNG, JPG oder PDF speichern oder in die
+Zwischenablage kopieren. PDF gibt es als eine lange Seite oder auf A4-Seiten verteilt (zum Drucken). Aufbewahrt werden die letzten 10 Aufnahmen, nur lokal im Browser.
+
+Video
+"Video aufnehmen" öffnet einen eigenen Tab. Dort Ton, Mikrofon, Format und Qualität wählen, "Aufnahme
+starten", dann im Dialog des Browsers Tab, Fenster oder ganzen Bildschirm auswählen. Mit "Schwebende
+Steuerung" erscheint ein kleines Fenster mit Zeit, Pause und Beenden, das immer oben liegt; im Film ist es
+nur bei Aufnahme des ganzen Bildschirms. Beenden geht außerdem über den Aufnahme-Tab, das snppr-Symbol,
+das Tastenkürzel oder "Freigabe beenden". Gespeichert wird als MP4 (oder WebM), ohne Zusatzprogramm.
+Der Aufnahme-Tab muss offen bleiben; die Aufnahme liegt bis zum Speichern im Arbeitsspeicher (bei Full HD
+und Qualität "Hoch" bis etwa 90 MB pro Minute, bei ruhigem Bild weniger).
+
+Hinweise
+- Lange Aufnahmen entstehen abschnittsweise: Die Seite scrollt sichtbar durch, pro Bildschirmhöhe
+  etwa eine halbe Sekunde. Der Tab muss so lange im Vordergrund bleiben.
+- Liegt über der Seite ein eigener Scrollbereich (Overlay, Web-App mit innerem Scrollen), nimmt
+  "Ganze Seite" diesen Bereich komplett auf. Mit "Seitenelement auswählen" lässt sich jeder
+  Scrollbereich auch gezielt anklicken.
+- Mitlaufende Kopfzeilen erscheinen einmal an ihrem normalen Platz, fixierte Leisten oben nur im
+  ersten und unten nur im letzten Abschnitt.
+- Aufgenommen wird die sichtbare Breite; was nur durch seitliches Scrollen erreichbar ist, fehlt.
+- Interne Browser-Seiten, der Web Store und der PDF-Viewer lassen sich nicht aufnehmen.
