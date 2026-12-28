@@ -6,7 +6,11 @@ Installation
 2. brave://extensions bzw. chrome://extensions öffnen.
 3. Oben rechts "Entwicklermodus" einschalten.
 4. "Entpackte Erweiterung laden" und den Ordner "snppr" wählen.
-5. Das Symbol über das Puzzleteil in die Leiste heften.
+5. Das Symbol (petrolfarbener Fisch) über das Puzzleteil in die Leiste heften.
+
+Aktualisieren
+Dateien im selben Ordner ersetzen, dann unter brave://extensions bzw. chrome://extensions bei snppr
+auf den Neu-laden-Pfeil klicken.
 
 Bedienung
 - Ganze Seite              Alt+Umschalt+F
