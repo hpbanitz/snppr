@@ -24,5 +24,12 @@ jobs:
           & .\bautest\snppr-tests.exe bau\snppr.exe ergebnis windows\test\seite.html @a
           exit $LASTEXITCODE
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: 'ergebnis-${{ matrix.os }}-${{ matrix.teil }}', path: ergebnis, retention-days: 3 }
+        name: Ergebnisse ins Protokoll
+        shell: powershell
+        run: |
+          Remove-Item ergebnis\gross-?.* -ErrorAction SilentlyContinue
+          Compress-Archive ergebnis\* ergebnis.zip
+          $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\ergebnis.zip"))
+          $sb = New-Object Text.StringBuilder
+          for ($i = 0; $i -lt $b.Length; $i += 4000) { [void]$sb.AppendLine('B64:' + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }
+          [Console]::Out.Write($sb.ToString())
