@@ -56,7 +56,7 @@ Bauen: `dotnet build windows/quelle/snppr.csproj -c Release -o bau` (auch unter 
 
 ## Offene Punkte
 
-- **Ungeklärter Absturz:** In einem von acht vollen Testläufen am 28.12.2026 (Server 2025, 150 %) war snppr beim Speichern-Dialog plötzlich beendet. 200 Runden Zuschneiden und Speichern sowie 96 Runden mit frischem Start, Text, Ziehen, Zuschneiden und Speichern liefen danach fehlerfrei. Seitdem protokolliert snppr auch Fehler aus Hintergrundfäden in `%APPDATA%\snppr\fehler.txt`, und der Testlauf gibt bei Fehlern das Windows-Ereignisprotokoll aus.
+- **Ungeklärter Absturz:** In einem von acht vollen Testläufen am 28.12.2026 (Server 2025, 150 %) war snppr beim Speichern-Dialog plötzlich beendet. 200 Runden Zuschneiden und Speichern sowie knapp 200 Runden mit frischem Start, Text, Ziehen, Zuschneiden und Speichern liefen danach fehlerfrei (bei 150 % verdeckte dabei in der ersten Hälfte ein Testfenster die Knöpfe „Rahmen“ und „Text“, die zweite Hälfte lief mit freien Knöpfen). Seitdem protokolliert snppr auch Fehler aus Hintergrundfäden in `%APPDATA%\snppr\fehler.txt`, und der Testlauf gibt bei Fehlern das Windows-Ereignisprotokoll aus.
 - Prüfung durch Hans-Peter, vor allem Ton und mehrere Bildschirme.
 - Signatur bzw. Microsoft Store.
 - Nicht gebaut: Schneiden von Videos, GIF, Webcam, Hervorheben von Mausklicks, Hochladen.

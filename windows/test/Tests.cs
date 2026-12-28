@@ -92,14 +92,14 @@ namespace SnpprTests
         static int Main(string[] a)
         {
             exe = Path.GetFullPath(a[0]); outDir = Path.GetFullPath(a[1]); page = Path.GetFullPath(a[2]); Directory.CreateDirectory(outDir);
-            string only = a.Length > 3 ? a[3] : "";
+            string only = a.Skip(3).FirstOrDefault(s => s != "dpi150") ?? "";
             if (a.Contains("dpi150")) { Console.WriteLine("Skalierung: " + SystemParametersInfo(0x9F, 2, IntPtr.Zero, 1)); Thread.Sleep(2500); }
             Application.EnableVisualStyles();
             Console.WriteLine("Bildschirm " + SystemInformation.VirtualScreen);
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
             foreach (var step in new Dictionary<string, Action> { { "video", Videos }, { "app", AppTests }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
             {
-                if (only != "" && only != step.Key && only != "dpi150") continue;
+                if (only != "" && only != step.Key) continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
             }
             string log = Path.Combine(Settings.Dir, "fehler.txt"); if (File.Exists(log)) Console.WriteLine("PROTOKOLL " + File.ReadAllText(log));
