@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>snppr Testseite</title>
+<style>body{margin:0;font:16px Segoe UI,sans-serif}header{position:sticky;top:0;background:#0b7f86;color:#fff;padding:14px 20px}
+footer{position:fixed;bottom:0;left:0;right:0;background:#ffb52e;padding:10px 20px}
+.z{display:flex;gap:20px;padding:9px 20px;border-bottom:1px solid #ddd}.z:nth-child(even){background:#f6f6f6}.gap{height:900px;background:#fff}</style>
+<header>Kopfzeile bleibt stehen</header><main id=m></main><footer>Fußzeile bleibt stehen</footer>
+<script>let h='';for(let i=1;i<=150;i++){h+=`<div class=z><b>Zeile ${i}</b><span>${(i*7919%99991).toString(36)} Wert ${i*37%1000}</span></div>`;if(i==60)h+='<div class=gap></div>'}m.innerHTML=h+'<div style="height:60px"></div>'</script>

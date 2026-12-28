@@ -1,0 +1,51 @@
+name: Windows-App
+on:
+  push:
+    branches: [windows-app]
+    paths: ['windows/**', '.github/workflows/windows-app.yml']
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        teil: [normal, dpi150]
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - run: dotnet build windows/quelle/snppr.csproj -c Release -o bau -v q
+      - run: dotnet build windows/test/tests.csproj -c Release -o bautest -v q
+      # Version 1.1.0, um den Wechsel von einer alten Fassung zu prüfen
+      - shell: bash
+        run: git worktree add alt 52cd4e2 && dotnet build alt/windows/quelle/snppr.csproj -c Release -o bau-alt -v q
+      # Deutsche Texterkennung nur in einem Teil: so ist auch der Fall ohne deutsches Paket geprüft.
+      - name: Deutsche Texterkennung
+        if: matrix.teil == 'normal'
+        continue-on-error: true
+        timeout-minutes: 4
+        shell: powershell
+        run: Add-WindowsCapability -Online -Name 'Language.OCR~~~de-DE~0.0.1.0'
+      - name: Tests
+        shell: powershell
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
+          [string[]]$a = @(); if ('${{ matrix.teil }}' -eq 'dpi150') { $a += 'dpi150' }
+          & .\bautest\snppr-tests.exe bau\snppr.exe ergebnis windows\test\seite.html @a
+          exit $LASTEXITCODE
+      - if: failure()
+        name: Abstürze aus dem Windows-Protokoll
+        shell: powershell
+        run: Get-WinEvent -FilterHashtable @{LogName='Application'; Level=1,2} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { 'ABSTURZ ' + $_.TimeCreated + ' ' + $_.ProviderName; $_.Message }
+      - if: always()
+        name: Ergebnisse ins Protokoll
+        shell: powershell
+        run: |
+          if (!(Test-Path ergebnis\*)) { exit 0 }
+          Remove-Item ergebnis\gross-?.* -ErrorAction SilentlyContinue
+          Compress-Archive ergebnis\* ergebnis.zip
+          $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\ergebnis.zip"))
+          $sb = New-Object Text.StringBuilder
+          for ($i = 0; $i -lt $b.Length; $i += 4000) { [void]$sb.AppendLine('B64:' + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }
+          [Console]::Out.Write($sb.ToString())

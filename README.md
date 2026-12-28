@@ -14,4 +14,15 @@ Fertige Pakete für Chrome, Brave und Firefox: [neuestes Release](https://github
 
 Installation, Bedienung und bekannte Grenzen stehen in [snppr/LIESMICH.txt](snppr/LIESMICH.txt).
 
+## snppr für Windows
+
+Eigenständige App für Windows 10 und 11, eine einzige EXE ohne Installation.
+
+- Bildschirmfotos von Bereich, Fenster, Element, ganzem Bildschirm oder langen Inhalten
+- Nachträglich änderbare Pfeile, Rahmen, Texte, Nummern, Marker und Schwärzungen, Zuschneiden
+- Text aus Bildern kopieren, Videoaufnahme als MP4
+- Fenster „Letzte Aufnahmen“, aus dem sich Bilder in Ordner und Webformulare ziehen lassen
+
+Download: [Releases für Windows](https://github.com/hpbanitz/snppr/releases?q=windows). Die App ist nicht signiert, Windows warnt deshalb beim ersten Start. Anleitung und Grenzen: [windows/LIESMICH.txt](windows/LIESMICH.txt), Aufbau: [Projektstand Windows](windows/Projektstand-Windows.md).
+
 Für die Weiterentwicklung: [Projektstand](snppr-Projektstand.md) (Aufbau, Entscheidungen, Teststand) und [Projektanweisungen](snppr-Projektanweisungen.md).
