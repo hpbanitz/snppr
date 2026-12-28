@@ -9,7 +9,7 @@ Screenshot- und Video-Erweiterung für Chrome, Brave und Firefox (Manifest V3).
 - Videoaufnahme von Tab, Fenster oder Bildschirm als MP4 oder WebM
 - Aufnahmen bleiben lokal im Browser
 
-Fertige Pakete: [Chrome und Brave](pakete/snppr-1.6.0-chrome-brave.zip), [Firefox](pakete/snppr-1.6.0-firefox.zip) (noch nicht von Mozilla signiert, daher in Firefox nur vorübergehend ladbar).
+Fertige Pakete: [Chrome und Brave](pakete/snppr-1.7.0-chrome-brave.zip), [Firefox](pakete/snppr-1.7.0-firefox.zip) (noch nicht von Mozilla signiert, daher in Firefox nur vorübergehend ladbar).
 
 Installation, Bedienung und bekannte Grenzen stehen in [snppr/LIESMICH.txt](snppr/LIESMICH.txt).
 

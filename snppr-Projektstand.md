@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 28.12.2026, Version 1.6.0
+Stand: 28.12.2026, Version 1.7.0
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -12,7 +12,7 @@ Der Name „snppr“ (klein geschrieben) hat Hans-Peter am 28.12.2026 festgelegt
 |---|---|---|
 | Ganze Seite | Alt+Umschalt+F | Scrollt die Seite ab und setzt die Abschnitte zusammen. Liegt ein Overlay mit eigenem Scrollbereich darüber, wird dieses komplett aufgenommen. |
 | Bereich auswählen | Alt+Umschalt+S | Rechteck aufziehen; am Fensterrand scrollt die Seite mit. |
-| Seitenelement auswählen | Alt+Umschalt+E | Element anklicken. Pfeil hoch wählt das umgebende Element, Pfeil runter geht zurück. Ein Fenster mit Scrollbereich wird samt komplettem Inhalt aufgenommen; Umschalt+Klick nimmt es nur so auf, wie es zu sehen ist. |
+| Seitenelement auswählen | Alt+Umschalt+E | Element anklicken. Pfeil hoch wählt das Elternelement, Pfeil runter das zuvor gewählte oder sonst das erste sichtbare Kindelement, Pfeil links/rechts das Nachbarelement. Ein Fenster mit Scrollbereich wird samt komplettem Inhalt aufgenommen; Umschalt+Klick nimmt es nur so auf, wie es zu sehen ist. |
 | Sichtbarer Bereich | nicht vorbelegt | Nur der aktuelle Ausschnitt. |
 | Video starten/beenden | Alt+Umschalt+V | Öffnet den Aufnahme-Tab (dort Enter zum Starten) bzw. beendet die laufende Aufnahme. |
 | Video Pause/Weiter | nicht vorbelegt | |
@@ -72,7 +72,8 @@ Sonderfälle:
 
 Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright an nachgebauten Seiten mit Overlays, inneren Scrollbereichen und Shadow-DOM.
 
-- **Bestätigt durch Hans-Peter am echten Rechner:** Screenshots einschließlich Fenster im Fenster (Version 1.2); Videoaufnahme grundsätzlich (Version 1.3); Version 1.4 geprüft, „alles ok“ (28.12.2026, ohne Aufschlüsselung nach Einzelfunktionen).
+- **Im Testbrowser geprüft (Version 1.7.0), Firefox 162 und Chrome for Testing 159:** neun Tastenfolgen der Elementauswahl, auch mit Shadow-DOM, Hüllen ohne eigene Fläche und Elementen außerhalb des Fensters; dazu ganze Seite und Bereich in Chrome, Fenster mit Scrollbereich in Firefox.
+- **Bestätigt durch Hans-Peter am echten Rechner:** Version 1.6.0 („funktioniert“, 28.12.2026, ohne Aufschlüsselung); Screenshots einschließlich Fenster im Fenster (Version 1.2); Videoaufnahme grundsätzlich (Version 1.3); Version 1.4 geprüft, „alles ok“ (28.12.2026, ohne Aufschlüsselung nach Einzelfunktionen).
 - **Im Testbrowser geprüft:** ganze Seite mit sticky Kopf und fixierter Fußleiste, Overlay im Shadow-DOM, Fenster mit innerem Scrollbereich, Element- und Bereichsauswahl, PNG-Download, beide PDF-Varianten (mit Version 1.0), Videokette mit Ersatzquelle, schwebende Steuerung, Pause, Beenden über das Symbol.
 - **Im Testbrowser geprüft (Version 1.5.1):** Erweiterung lädt, Symbol erscheint in der Leiste, auf der Erweiterungsseite und in den Tabs von Vorschau und Video. Aufnahmefunktionen wurden nicht erneut geprüft, ihr Code ist unverändert.
 - **Im Testbrowser geprüft (Version 1.6.0), mit echten Tastendrücken und ohne Zusatzrechte:**
@@ -114,3 +115,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.5 | Umbenannt von Seitenfang in snppr (Anzeige, interne Bezeichner, Datenbankname); keine Funktionsänderung |
 | 1.5.1 | Neues Symbol „Schnapper“; Hinweis zum Aktualisieren in der LIESMICH; keine Funktionsänderung |
 | 1.6.0 | Fassung für Firefox; Pakete nach Browser benannt; klarere Fehlermeldung bei internen Browser-Seiten |
+| 1.7.0 | Elementauswahl: Eltern-, Kind- und Nachbarelemente mit den Pfeiltasten |

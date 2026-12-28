@@ -33,7 +33,8 @@ Unterschiede in Firefox
 Bedienung
 - Ganze Seite              Alt+Umschalt+F
 - Bereich auswählen        Alt+Umschalt+S   (aufziehen; am Fensterrand scrollt die Seite mit)
-- Seitenelement auswählen  Alt+Umschalt+E   (Pfeil hoch = größeres Element, Pfeil runter = zurück)
+- Seitenelement auswählen  Alt+Umschalt+E   (Pfeil hoch = Elternelement, Pfeil runter = Kindelement bzw. zurück,
+                           Pfeil links/rechts = Nachbarelement; dann klicken)
                            Fenster im Fenster: anklicken nimmt es samt komplettem Listeninhalt auf,
                            Umschalt+Klick nimmt es nur so auf, wie es gerade zu sehen ist.
 - Sichtbarer Bereich       (kein Kürzel vorbelegt)

@@ -28,7 +28,7 @@
   const hint = root.querySelector('.hint');
   hint.textContent = mode === 'region'
     ? 'Bereich aufziehen – am Rand scrollt die Seite mit · Esc bricht ab'
-    : 'Element anklicken · ↑ größeres Element · ↓ zurück · Umschalt+Klick: nur wie sichtbar · Esc bricht ab';
+    : 'Element anklicken · ↑ Eltern · ↓ Kind · ← → Nachbarn · Umschalt+Klick: nur wie sichtbar · Esc bricht ab';
   if (mode === 'element') veil.style.display = 'none';
   document.documentElement.appendChild(host);
 
@@ -148,8 +148,40 @@
   }
 
   // ------------------------------------------------------------ Element
-  let stack = [];
-  const cur = () => stack[stack.length - 1];
+  let hover = null;  // Element unter dem Mauszeiger
+  let current = null; // gewähltes Element
+  let trail = [];    // Weg nach oben, damit ↓ dorthin zurückführt
+  let mouse = '';
+  const cur = () => current;
+
+  // Sichtbare Kindelemente, auch in offenen Shadow-DOMs. Elemente ohne eigene
+  // Fläche (display: contents) werden durch ihre Kinder ersetzt.
+  const kids = (el) => {
+    const out = [];
+    const slotted = el.tagName === 'SLOT' && el.assignedElements ? el.assignedElements() : [];
+    for (const c of slotted.length ? slotted : (el.shadowRoot || el).children) {
+      if (c === host) continue;
+      const css = getComputedStyle(c);
+      const r = c.getBoundingClientRect();
+      if (css.display === 'contents') out.push(...kids(c));
+      else if (r.width >= 1 && r.height >= 1 && css.visibility !== 'hidden') out.push(c);
+    }
+    return out;
+  };
+  // Eltern ohne eigene Fläche überspringen.
+  const parent = (el) => {
+    let p = E.parentOf(el);
+    while (p && getComputedStyle(p).display === 'contents') p = E.parentOf(p);
+    return p;
+  };
+  const select = (el) => {
+    current = el;
+    const r = el.getBoundingClientRect();
+    if (r.bottom <= 0 || r.right <= 0 || r.top >= window.innerHeight || r.left >= window.innerWidth) {
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+    draw();
+  };
   const draw = () => {
     const el = cur();
     if (!el) return;
@@ -163,8 +195,12 @@
   const swallow = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 
   on(window, 'mousemove', (e) => {
+    // Scrollt die Seite unter dem ruhenden Zeiger, bleibt die Auswahl bestehen.
+    const pos = e.clientX + ',' + e.clientY;
+    if (pos === mouse) return;
+    mouse = pos;
     const el = E.deepFromPoint(e.clientX, e.clientY);
-    if (el && el !== stack[0]) { stack = [el]; draw(); }
+    if (el && el !== hover) { hover = current = el; trail = []; draw(); }
   }, true);
   on(window, 'scroll', draw, true);
   for (const type of ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'contextmenu']) {
@@ -202,11 +238,18 @@
   on(window, 'keydown', (e) => {
     if (e.key === 'ArrowUp') {
       swallow(e);
-      const p = cur() && E.parentOf(cur());
-      if (p) { stack.push(p); draw(); }
+      const p = cur() && parent(cur());
+      if (p) { trail.push(cur()); select(p); }
     } else if (e.key === 'ArrowDown') {
       swallow(e);
-      if (stack.length > 1) { stack.pop(); draw(); }
+      const c = trail.pop() || (cur() && kids(cur())[0]);
+      if (c) select(c);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      swallow(e);
+      const p = cur() && parent(cur());
+      const list = p ? kids(p) : [];
+      const next = list[list.indexOf(cur()) + (e.key === 'ArrowLeft' ? -1 : 1)];
+      if (next && list.includes(cur())) { trail = []; select(next); }
     }
   }, true);
 })();
