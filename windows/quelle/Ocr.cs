@@ -139,7 +139,7 @@ namespace Snppr
                 Controls.Add(new TextBox { Multiline = true, ReadOnly = true, Text = text, Left = p, Top = y, Width = w - 2 * p, Height = S(150), ScrollBars = ScrollBars.Vertical, Font = Theme.Ui(K, 13), BackColor = Theme.Card, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, AccessibleName = "Erkannter Text", TabStop = false });
                 y += S(160);
             }
-            var b = Btn(this, "Schließen", null, FlatButton.Look.Primary, 0, y, 0, S(32), Close); b.Left = w - p - b.Width;
+            var b = Btn(this, "Schließen", "", FlatButton.Look.Primary, 0, y, 0, S(32), Close); b.Left = w - p - b.Width;
             ClientSize = new Size(w, y + S(44));
             var a = Screen.FromPoint(Cursor.Position).WorkingArea; Location = new Point(a.Right - Width - S(12), a.Bottom - Height - S(12));
         }
