@@ -144,7 +144,7 @@ namespace Snppr
             int by = S(14), bh = S(34);
             var save = Btn(bar, "Speichern", "\uE74E", FlatButton.Look.Primary, 0, by, 0, bh, Save); tip.SetToolTip(save, "PNG, JPG oder PDF (Strg+S)");
             var copy = Btn(bar, "Kopieren", "\uE8C8", FlatButton.Look.Normal, 0, by, 0, bh, Copy); tip.SetToolTip(copy, "In die Zwischenablage (Strg+C)");
-            var drag = Btn(bar, "Ziehen", "\uE7C2", FlatButton.Look.Normal, 0, by, 0, bh, () => Say("Taste gedrückt halten und das Bild in einen Ordner, Chat oder ein Webformular ziehen.")); drag.Cursor = Cursors.SizeAll;
+            var drag = Btn(bar, "Ziehen", "\uE8DE", FlatButton.Look.Normal, 0, by, 0, bh, () => Say("Taste gedrückt halten und das Bild in einen Ordner, Chat oder ein Webformular ziehen.")); drag.Cursor = Cursors.SizeAll;
             tip.SetToolTip(drag, "Festhalten und in Ordner, Chat oder Webformular ziehen"); DragOut.Attach(drag, () => { canvas.EndText(true); Store(); History.Flush(); return new[] { File.Exists(entry) ? entry : Loose() }; });
             Action place = () => { save.Left = bar.Width - save.Width - S(12); copy.Left = save.Left - copy.Width - S(6); drag.Left = copy.Left - drag.Width - S(6); bool slim = drag.Left < redo.Right + S(6); drag.Visible = !slim; };
             bar.SizeChanged += (s, e) => place();

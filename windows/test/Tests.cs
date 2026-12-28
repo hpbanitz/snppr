@@ -97,7 +97,7 @@ namespace SnpprTests
             Application.EnableVisualStyles();
             Console.WriteLine("Bildschirm " + SystemInformation.VirtualScreen);
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
-            foreach (var step in new Dictionary<string, Action> { { "video", Videos }, { "app", AppTests }, { "groß", Big } })
+            foreach (var step in new Dictionary<string, Action> { { "schrift", Fonts }, { "video", Videos }, { "app", AppTests }, { "groß", Big } })
             {
                 if (only != "" && only != step.Key && only != "dpi150") continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
@@ -266,6 +266,23 @@ namespace SnpprTests
                 if (pv != IntPtr.Zero) { Native.SetForegroundWindow(pv); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(1600); var after = File.Exists(Path.ChangeExtension(edited, ".notizen")) ? File.ReadAllLines(Path.ChangeExtension(edited, ".notizen")) : new string[0]; Check(before.Length > 5 && after.Length == before.Length && after[0] != before[0], "Zuschnitt nach dem Wiederöffnen rückgängig: " + before[0] + " zu " + after.FirstOrDefault()); CloseWin("snppr – Aufnahme"); }
             }
             CloseWin("Letzte Aufnahmen"); clock.Invoke((Action)(() => clock.Show()));
+        }
+        static void Fonts()
+        {
+            var words = "Rechnung Nr. 4711 vom 28.12.2026|Gesamtbetrag 1.234,56 Euro|Straße, Größe, Übung und Äpfel|Netto 89,90 zzgl. 19% MwSt. 17,08|Tel. 0341 / 55 66-77, info@beispiel.de|Artikel 7-0815/B: 12,5 x 3,75 mm".Split('|');
+            Func<string, string> norm = s => new string(s.Where(c => !char.IsWhiteSpace(c)).ToArray());
+            foreach (float f in new[] { 1.5f, 2, 2.5f, 3, 4, 5 }) for (int mode = 0; mode < 4; mode++)
+                {
+                    Ocr.Factor = f; Ocr.Mode = mode; int good = 0, all = 0; string miss = ""; var sw = Stopwatch.StartNew();
+                    foreach (var fn in new[] { "Segoe UI", "Arial", "Calibri", "Times New Roman", "Consolas" }) foreach (int px in new[] { 11, 12, 13, 15, 18, 24 })
+                            using (var b = new Bitmap(700, 330, PixelFormat.Format32bppRgb)) using (var fo = new Font(fn, px, GraphicsUnit.Pixel))
+                            {
+                                using (var g = Graphics.FromImage(b)) { g.Clear(px == 13 ? Color.FromArgb(40, 44, 52) : Color.White); for (int i = 0; i < words.Length; i++) TextRenderer.DrawText(g, words[i], fo, new Point(20, 15 + i * 50), px == 13 ? Color.WhiteSmoke : Color.Black, px == 13 ? Color.FromArgb(40, 44, 52) : Color.White); }
+                                string t = norm(Ocr.Read(b)); foreach (var w in words) { all++; if (t.Contains(norm(w))) good++; else if (mode == 0 && f == 3) miss += fn + px + ": " + w.Substring(0, 8) + "; "; }
+                            }
+                    Console.WriteLine("LESEN f=" + f + " mode=" + mode + " " + good + "/" + all + " " + sw.ElapsedMilliseconds + "ms " + miss);
+                }
+            Ocr.Factor = 0; Ocr.Mode = 0;
         }
         static void TextReading()
         {
