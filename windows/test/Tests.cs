@@ -67,6 +67,7 @@ namespace SnpprTests
         {
             Rectangle r = Rectangle.Empty; clock.Invoke((Action)(() => r = clock.RectangleToScreen(new Rectangle(0, 0, 384, 270))));
             var rec = new Recorder(() => r, new RecordOptions { File = Path.Combine(outDir, name + ".mp4"), Quality = 0.35, SystemAudio = audio, Microphone = audio, Cursor = false });
+            if (beep) rec.TestSource = f => new Beeper(f);
             var sw = Stopwatch.StartNew(); rec.Prepare(); long prep = sw.ElapsedMilliseconds;
             long first = 0; string err = null; rec.Finished += e => err = e; rec.Started += () => first = RecClock.Now() / 10000;
             Thread.Sleep(1500);
@@ -105,7 +106,22 @@ namespace SnpprTests
             return bad == 0 ? 0 : 1;
         }
 
-        static void Videos() { Video("video", 5, false, false); Video("video-pause", 0, false, true); Video("video-ton", 3, true, false);
+        /// Piept in den ersten 200 ms jeder Sekunde der Rechneruhr, links; das zweite Gerät rechts und tiefer.
+        sealed class Beeper : Wasapi.IAudioCaptureClient
+        {
+            readonly int flow; long next = RecClock.Now(); readonly IntPtr buf = Marshal.AllocHGlobal(1920);
+            public Beeper(int f) { flow = f; }
+            public int GetNextPacketSize(out int n) { n = RecClock.Now() >= next + 100000 ? 480 : 0; return 0; }
+            public int GetBuffer(out IntPtr d, out int n, out int flags, out long pos, out long qpc)
+            {
+                var a = new short[960];
+                for (int i = 0; i < 480; i++) { long t = next + i * 10000000L / 48000; if (t / 10000 % 1000 < 200) a[i * 2 + flow] = (short)(9000 * Math.Sin(t / 1e7 % 1 * 2 * Math.PI * (flow == 0 ? 1000 : 500))); }
+                Marshal.Copy(a, 0, buf, 960); d = buf; n = 480; flags = 0; pos = 0; qpc = next; next += 100000; return 0;
+            }
+            public int ReleaseBuffer(int n) { return 0; }
+        }
+        static bool beep;
+        static void Videos() { beep = true; Video("video-piep", 5, true, false); Video("video-piep-pause", 0, true, true); beep = false; Video("video", 5, false, false); Video("video-pause", 0, false, true); Video("video-ton", 3, true, false);
             var rec = new Recorder(() => Screen.PrimaryScreen.Bounds, new RecordOptions { File = Path.Combine(outDir, "gross-video.mp4") }); rec.Prepare(); var cpu = Process.GetCurrentProcess().TotalProcessorTime; rec.Start(); Thread.Sleep(5000); rec.Stop(); rec.WaitFinished(20000);
             Console.WriteLine("VIDEO vollbild " + Screen.PrimaryScreen.Bounds.Size + " bilder=" + rec.Frames + " ausgelassen=" + rec.Dropped + " cpu=" + (Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalSeconds.ToString("0.0") + "s kerne=" + Environment.ProcessorCount); Check(rec.Frames > 100, "Vollbildvideo"); }
 

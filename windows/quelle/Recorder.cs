@@ -254,16 +254,19 @@ namespace Snppr
         {
             public Wasapi.IAudioClient Client; public Wasapi.IAudioCaptureClient Capture;
             public long Next = -1; public bool Dead;
-            public void Close() { try { Client.Stop(); } catch (COMException) { } catch (InvalidComObjectException) { } }
+            public void Close() { if (Client != null) try { Client.Stop(); } catch (COMException) { } catch (InvalidComObjectException) { } }
         }
 
         readonly List<Source> audioSources = new List<Source>();
         readonly int[] ring = new int[Rate * 4 * 2];
         long flushed;
 
+        /// Nur für Tests: künstliche Tonquelle anstelle eines Geräts (0 = Systemton, 1 = Mikrofon).
+        internal Func<int, Wasapi.IAudioCaptureClient> TestSource;
+
         void SetupAudio()
         {
-            var en = (Wasapi.IMMDeviceEnumerator)new Wasapi.Enumerator();
+            var en = TestSource != null ? null : (Wasapi.IMMDeviceEnumerator)new Wasapi.Enumerator();
             var missing = new List<string>();
             if (opt.SystemAudio && !Open(en, 0, 0x00020000)) missing.Add("Systemton");
             if (opt.Microphone && !Open(en, 1, 0)) missing.Add("Mikrofon");
@@ -282,6 +285,7 @@ namespace Snppr
 
         bool Open(Wasapi.IMMDeviceEnumerator en, int flow, uint flags)
         {
+            if (TestSource != null) { audioSources.Add(new Source { Capture = TestSource(flow) }); return true; }
             try
             {
                 Wasapi.IMMDevice dev;
@@ -300,7 +304,7 @@ namespace Snppr
 
         void StartAudio()
         {
-            foreach (var s in audioSources) s.Client.Start();
+            foreach (var s in audioSources) if (s.Client != null) s.Client.Start();
             audio = new Thread(AudioLoop) { IsBackground = true, Name = "Ton", Priority = ThreadPriority.Highest };
             audio.SetApartmentState(ApartmentState.MTA);
             audio.Start();
