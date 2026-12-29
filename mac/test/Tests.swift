@@ -159,7 +159,7 @@ func run() {
 
     // Video mit Ton und Pause
     tone(); key(digit[3], cs); nap(1.2); dragRect(pt); nap(1); shot("10-videoleiste")
-    let old = Set(list(vids, "mp4").map { $0.path }), t0 = ms(); key(digit[3], cs); nap(6.5); shot("11-video-laeuft"); nap(1.5); let t1 = ms(); key(digit[3], cs)
+    let old = Set(list(vids, "mp4").map { $0.path }), t0 = ms(); key(digit[3], cs); wait(20) { all(AXUIElementCreateApplication(pid)).contains { (attr($0, kAXTitleAttribute) as? String) == "Beenden" || (attr($0, kAXDescriptionAttribute) as? String) == "Beenden" } }; nap(2.5); shot("11-video-laeuft"); nap(1.5); let t1 = ms(); key(digit[3], cs)
     var v: URL?; check(wait(15) { v = list(vids, "mp4").first { !old.contains($0.path) }; return v != nil && windows().contains { $0.1 == "snppr – Video" } }, "Video gespeichert"); nap(0.7); shot("12-video-fertig")
     if let v = v {
         let f = read(v, pattern: true); log("  \(f.frames.count) Bilder, \(String(format: "%.2f", f.seconds)) s, \(f.size), erste Marken \(f.frames.prefix(4).map { $0.1 - t0 }) ms nach dem Kürzel")

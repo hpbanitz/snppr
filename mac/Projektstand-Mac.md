@@ -37,7 +37,17 @@ Tests: `test/Tests.swift`, laufen bei jedem Push auf den Zweig `mac-app` auf Git
 
 ## Getestet und nicht getestet
 
-ERGEBNIS
+Stand 29.12.2026, Version 0.9.0. Alle Prüfungen laufen auf GitHubs Macs mit echten Tastendrücken und Mausbewegungen gegen die fertige App.
+
+**Bestanden** auf macOS 15 (Intel und Apple Silicon) und macOS 26 (Intel): Bereich, Fenster mit durchsichtigen Ecken und ganzer Bildschirm (Größe und Farbe); Pfeil, Text mit Umlauten, Nummern, Schwärzen, Zuschneiden, Rückgängig; Kopieren; Text kopieren; Video mit vollständigem Anfang (erstes Bild höchstens 26 ms neben der Zeitachse), Systemton links und rechts, Mikrofon, Pause; letzte Aufnahmen und Ziehen in ein anderes Fenster; Einstellungen. Der Speichern-Dialog ist nur auf macOS 15 geprüft.
+
+**Ton, zwei Ursachen für stumme Videos, beide behoben:**
+- `excludesCurrentProcessAudio` macht alles stumm, was vor der Aufnahme schon spielte. Deshalb nicht verwenden.
+- Kommt der Ton mehr als 0,4 Sekunden verspätet, war an der Stelle schon Stille geschrieben. Jetzt wird bis zu 2,5 Sekunden auf den Ton gewartet. Die Prüfung `tonverzug` baut die App mit einer Sekunde Verzug (`SCHALTER="-D TONVERZUG"`).
+
+**Nicht geprüft**, weil es dort nicht geht: Retina-Bildschirme, mehrere Bildschirme, echte Lautsprecher und Mikrofone, die Freigabe-Fragen von macOS, die Warnung beim ersten Start, „Beim Anmelden starten“, macOS 13 und 14, Speichern-Dialog auf macOS 26 (hängt dort auch in einem leeren Programm). Nicht geprüft, obwohl möglich: Speichern als JPG und PDF, Kürzel von Hand ändern.
+
+Die Testrechner sind sehr langsam und schwanken. Einzelne Fehlschläge erst mit den Bildern im Protokoll vergleichen.
 
 ## Offene Punkte
 
