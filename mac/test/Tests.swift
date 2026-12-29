@@ -102,15 +102,17 @@ func read(_ u: URL, pattern: Bool) -> Film {
     return f
 }
 
+/// Wartet, bis die Aufnahme wirklich läuft. Auf den Testrechnern dauert das Vorbereiten manchmal viele Sekunden.
+func running() { let t = ms(); let ok = wait(25) { all(AXUIElementCreateApplication(pid)).contains { (attr($0, kAXTitleAttribute) as? String) == "Beenden" || (attr($0, kAXDescriptionAttribute) as? String) == "Beenden" } }; if !ok || ms() - t > 4000 { log("  Vorbereiten dauerte \(ms() - t) ms, läuft: \(ok)"); if !ok { shot("99-laeuft-nicht") } } }
 func tonprobe() {
     pref("Countdown", false as CFBoolean); let pt = place(pattern)
     for v in ["vorher", "spaeter", "vorher"] {
         let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { !windows().isEmpty }; nap(1.5)
         func play() -> Process { let q = Process(); q.executableURL = URL(fileURLWithPath: "/usr/bin/afplay"); q.arguments = [out.appendingPathComponent("ton.wav").path]; try! q.run(); return q }
         var q: Process?; if v == "vorher" { q = play(); nap(1) }
-        let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); dragRect(pt); nap(1); key(digit[3], cs); nap(2); if q == nil { q = play() }; nap(3); key(digit[3], cs)
+        let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); dragRect(pt); nap(1); key(digit[3], cs); running(); nap(1.5); if q == nil { q = play() }; nap(3); key(digit[3], cs)
         var n: URL?; wait(15) { n = list(vids, "mp4").first { !old.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }; nap(0.5)
-        if let n = n { let f = read(n, pattern: true); let w = stride(from: 0, to: f.left.count - 12000, by: 12000).map { power(Array(f.left[$0..<$0 + 12000]), 440) }, e = w.dropLast(2).suffix(4); check(e.allSatisfy { $0 > 0.2 }, "Ton \(v) gestartet, je Viertelsekunde: " + w.map { String(format: "%.1f", $0) }.joined(separator: " ")) } else { log("FEHLER  TONPROBE \(v) kein Video") }
+        if let n = n { let f = read(n, pattern: true); let w = stride(from: 0, to: f.left.count - 12000, by: 12000).map { power(Array(f.left[$0..<$0 + 12000]), 440) }, e = w.dropLast(2).suffix(4); check(e.allSatisfy { $0 > 0.2 }, "Ton \(v) gestartet, je Viertelsekunde: " + w.map { String(format: "%.1f", $0) }.joined(separator: " ")) } else { check(false, "Ton \(v) gestartet: kein Video"); shot("98-kein-video") }
         q?.terminate(); p.terminate(); p.waitUntilExit(); nap(0.5)
     }
 }
@@ -159,7 +161,7 @@ func run() {
 
     // Video mit Ton und Pause
     tone(); key(digit[3], cs); nap(1.2); dragRect(pt); nap(1); shot("10-videoleiste")
-    let old = Set(list(vids, "mp4").map { $0.path }), t0 = ms(); key(digit[3], cs); wait(20) { all(AXUIElementCreateApplication(pid)).contains { (attr($0, kAXTitleAttribute) as? String) == "Beenden" || (attr($0, kAXDescriptionAttribute) as? String) == "Beenden" } }; nap(2.5); shot("11-video-laeuft"); nap(1.5); let t1 = ms(); key(digit[3], cs)
+    let old = Set(list(vids, "mp4").map { $0.path }), t0 = ms(); key(digit[3], cs); running(); nap(2.5); shot("11-video-laeuft"); nap(1.5); let t1 = ms(); key(digit[3], cs)
     var v: URL?; check(wait(15) { v = list(vids, "mp4").first { !old.contains($0.path) }; return v != nil && windows().contains { $0.1 == "snppr – Video" } }, "Video gespeichert"); nap(0.7); shot("12-video-fertig")
     if let v = v {
         let f = read(v, pattern: true); log("  \(f.frames.count) Bilder, \(String(format: "%.2f", f.seconds)) s, \(f.size), erste Marken \(f.frames.prefix(4).map { $0.1 - t0 }) ms nach dem Kürzel")
