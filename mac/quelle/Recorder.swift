@@ -148,12 +148,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
         let host = CMClockGetHostTimeClock(), t = mic?.synchronizationClock.map { CMSyncConvertTime(s.presentationTimeStamp, from: $0, to: host) } ?? s.presentationTimeStamp
         mix(s, .microphone, t)
     }
-    private var dn = 0, dnil = 0, dlo = 1e9, dhi = -1e9, dpk: Float = 0, dlast = ""
-    private func dbg(_ m: String) { FileHandle.standardError.write(("DBG " + m + "\n").data(using: .utf8)!) }
     private func mix(_ s: CMSampleBuffer, _ from: Mixer.Source, _ t: CMTime) {
-        do { let d = (t - Recorder.clock()).seconds; dn += 1; dlo = min(dlo, d); dhi = max(dhi, d); if map(t) == nil { dnil += 1 }
-            var pk: Float = 0; try? s.withAudioBufferList { l, _ in for b in l { if let p = b.mData?.assumingMemoryBound(to: Float.self) { for i in 0..<Int(b.mDataByteSize) / 4 { pk = max(pk, abs(p[i])) } } } }; dpk = max(dpk, pk)
-            if dn % 25 == 1 { dbg("\(from) n=\(dn) samples=\(s.numSamples) versatz=\(String(format: "%.3f", d)) map=\(map(t)?.seconds ?? -1) peak=\(pk) peakmax=\(dpk) ende=\(mixer.end(from) ?? -1) geschrieben=\(mixer.written) fl=\(s.formatDescription?.audioStreamBasicDescription?.mFormatFlags ?? 0) ch=\(s.formatDescription?.audioStreamBasicDescription?.mChannelsPerFrame ?? 0)") } }
         guard let o = map(t), let f = s.formatDescription?.audioStreamBasicDescription, f.mFormatFlags & kAudioFormatFlagIsFloat != 0 else { return }
         let n = s.numSamples, inter = f.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0, ch = Int(f.mChannelsPerFrame)
         try? s.withAudioBufferList { l, _ in
@@ -192,7 +187,6 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
             let left: Bool = q.sync { flushAudio(to: end); return audio != nil && mixer.written < end - 0.03 }
             if !left { break }; try? await Task.sleep(nanoseconds: 10_000_000)
         }
-        q.sync { dbg("FERTIG end=\(end) n=\(dn) nil=\(dnil) versatz \(dlo)..\(dhi) peak=\(dpk) mixpeak=\(mixer.peak) ende=\(mixer.end(.system) ?? -1) geschrieben=\(mixer.written)") }
         video.markAsFinished(); audio?.markAsFinished(); writer.endSession(atSourceTime: CMTime(seconds: end, preferredTimescale: 60000)); await writer.finishWriting()
         guard writer.status == .completed else { throw writer.error ?? Problem("Das Video ließ sich nicht abschließen.") }
         return Result(url: url, note: silence())

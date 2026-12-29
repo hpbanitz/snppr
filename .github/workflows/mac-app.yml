@@ -11,9 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel]
-        teil: [ton]
-        nr: [1, 2, 3, 4]
+        os: [macos-15-intel, macos-26-intel, macos-15]
+        teil: [normal, ton, tonverzug]
     steps:
       - uses: actions/checkout@v5
       - run: SCHALTER="${{ matrix.teil == 'tonverzug' && '-D TONVERZUG' || '' }}" mac/bauen.sh "$PWD/bau"
