@@ -57,7 +57,8 @@ final class Shelf {
     }
 
     final class Tile: DragView {
-        let url: URL, video: Bool; var image: NSImage?, items: (() -> NSMenu?)?, marked = false { didSet { needsDisplay = true } }
+        let url: URL, video: Bool; var image: NSImage?, items: (() -> NSMenu?)?
+        var marked = false { didSet { needsDisplay = true } }
         private var over = false
         init(_ u: URL, video v: Bool) {
             url = u; video = v; super.init(frame: .zero); setAccessibilityElement(true); setAccessibilityRole(.button); setAccessibilityLabel(u.lastPathComponent)
