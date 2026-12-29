@@ -39,7 +39,7 @@ func hidpi() {
     if CommandLine.arguments.contains("retina") { if let m = l.filter({ $0.pixelWidth == 2 * $0.width && $0.width >= 1200 }).max(by: { $0.width < $1.width }) { log("Umschalten auf \(m.width)x\(m.height)/\(m.pixelWidth): \(CGDisplaySetDisplayMode(d, m, nil).rawValue)") } else { log("Kein Retina-Modus vorhanden") } }
 }
 let win = NSWindow(contentRect: NSRect(x: 60, y: 180, width: 600, height: 420), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-let pattern = Pattern(frame: NSRect(x: 20, y: 20, width: Double(bits) * cell, height: 40)), drop = Drop(frame: NSRect(x: 440, y: 260, width: 140, height: 100)), block = NSView(frame: NSRect(x: 20, y: 80, width: 300, height: 140)), texts = TextView(frame: NSRect(x: 20, y: 250, width: 400, height: 120))
+let pattern = Pattern(frame: NSRect(x: 20, y: 20, width: Double(bits) * cell, height: 40)), drop = Drop(frame: NSRect(x: 440, y: 20, width: 120, height: 90)), block = NSView(frame: NSRect(x: 20, y: 80, width: 300, height: 140)), texts = TextView(frame: NSRect(x: 20, y: 250, width: 400, height: 120))
 block.wantsLayer = true; block.layer?.backgroundColor = CGColor(srgbRed: 0.8, green: 0.2, blue: 0.1, alpha: 1)
 /// Lage einer Ansicht in Aufnahmekoordinaten (Ursprung oben links)
 func place(_ v: NSView) -> CGRect { DispatchQueue.main.sync { let r = win.convertToScreen(v.convert(v.bounds, to: nil)); return CGRect(x: r.minX, y: NSScreen.screens[0].frame.maxY - r.maxY, width: r.width, height: r.height) } }
@@ -69,15 +69,18 @@ let home = FileManager.default.homeDirectoryForCurrentUser, hist = home.appendin
 func list(_ d: URL, _ ext: String) -> [URL] { ((try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == ext }.sorted { $0.path < $1.path } }
 func fresh(_ d: URL, _ ext: String, _ t: Double = 10, _ f: () -> Void) -> URL? { let old = Set(list(d, ext).map { $0.path }); f(); var n: URL?; wait(t) { n = list(d, ext).first { !old.contains($0.path) }; return n != nil }; nap(0.4); return n }
 func image(_ u: URL?) -> NSBitmapImageRep? { u.flatMap { try? Data(contentsOf: $0) }.flatMap { NSBitmapImageRep(data: $0) } }
-func px(_ i: NSBitmapImageRep, _ x: Int, _ y: Int) -> [Int] { let c = i.colorAt(x: x, y: y)?.usingColorSpace(.sRGB); return c.map { [$0.redComponent, $0.greenComponent, $0.blueComponent, $0.alphaComponent].map { Int(($0 * 255).rounded()) } } ?? [] }
+func px(_ i: NSBitmapImageRep, _ x: Int, _ y: Int) -> [Int] {
+    var p = [UInt8](repeating: 0, count: 4); let c = CGContext(data: &p, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    c.draw(i.cgImage!.cropping(to: CGRect(x: x, y: y, width: 1, height: 1))!, in: CGRect(x: 0, y: 0, width: 1, height: 1)); return p.map(Int.init)
+}
 func near(_ a: [Int], _ b: [Int], _ d: Int = 12) -> Bool { a.count == 4 && zip(a, b).allSatisfy { abs($0 - $1) <= d } }
 
 // ---------- Ton ----------
-let engine = AVAudioEngine()
+let player = Process()
 func tone() {
-    let f = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!; var n = 0.0
-    let node = AVAudioSourceNode(format: f) { _, _, c, l in let b = UnsafeMutableAudioBufferListPointer(l); for i in 0..<Int(c) { let t = n / 48000; n += 1; b[0].mData!.assumingMemoryBound(to: Float.self)[i] = Float(0.3 * sin(2 * .pi * 440 * t)); b[1].mData!.assumingMemoryBound(to: Float.self)[i] = Float(0.3 * sin(2 * .pi * 880 * t)) }; return noErr }
-    engine.attach(node); engine.connect(node, to: engine.mainMixerNode, format: f); do { try engine.start() } catch { log("Ton startet nicht: \(error)") }
+    let u = out.appendingPathComponent("ton.wav"), n = 48000 * 60, f = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!, b = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: AVAudioFrameCount(n))!; b.frameLength = AVAudioFrameCount(n)
+    for i in 0..<n { let t = 2 * Double.pi * Double(i) / 48000; b.floatChannelData![0][i] = Float(0.3 * sin(440 * t)); b.floatChannelData![1][i] = Float(0.3 * sin(880 * t)) }
+    try! AVAudioFile(forWriting: u, settings: f.settings).write(from: b); player.executableURL = URL(fileURLWithPath: "/usr/bin/afplay"); player.arguments = [u.path]; try! player.run(); nap(1)
 }
 func power(_ s: [Float], _ f: Double) -> Double { let w = 2 * Double.pi * f / 48000; var a = 0.0, b = 0.0; for (i, v) in s.enumerated() { a += Double(v) * cos(w * Double(i)); b += Double(v) * sin(w * Double(i)) }; return 2 * (a * a + b * b).squareRoot() / Double(max(1, s.count)) }
 
@@ -122,7 +125,7 @@ func run() {
     check(notes().compactMap { $0["kind"] as? String } == ["arrow", "text", "number", "number", "redact"], "Objekte gesichert \(notes().map { "\($0["kind"] ?? "")" })"); check(notes().dropFirst().first?["text"] as? String == "Größe ß", "Text mit Umlauten")
     key(6 , .maskCommand); nap(1.5); check(notes().count == 4 || notes().isEmpty == false && notes().count < 5, "Rückgängig (\(notes().count) Objekte)")
     NSPasteboard.general.clearContents(); key(8, .maskCommand); nap(1); check(NSPasteboard.general.data(forType: .png).flatMap { NSBitmapImageRep(data: $0) }?.pixelsWide == i?.pixelsWide, "Kopieren legt PNG in die Zwischenablage")
-    let pics = home.appendingPathComponent("Pictures/snppr"); let saved = fresh(pics, "png", 8) { key(1, .maskCommand); let z = Date(); wait(90) { windows().filter { $0.1.hasPrefix(pv) }.contains { all($0.0).contains { (attr($0, kAXRoleAttribute) as? String) == "AXSheet" } } }; log(String(format: "  Dialog nach %.1f s", Date().timeIntervalSince(z))); nap(1); shot("06-speichern"); key(36) }; check(image(saved)?.pixelsWide == i?.pixelsWide, "Speichern-Dialog schreibt PNG")
+    let pics = home.appendingPathComponent("Pictures/snppr"); let saved = fresh(pics, "png", 8) { key(1, .maskCommand); let z = Date(); var dumped = false; wait(90) { if !dumped && Date().timeIntervalSince(z) > 8 { dumped = true; let q = Process(); q.executableURL = URL(fileURLWithPath: "/usr/bin/sample"); q.arguments = ["\(pid)", "1", "-file", out.appendingPathComponent("haenger.txt").path]; try? q.run(); q.waitUntilExit() }; return windows().filter { $0.1.hasPrefix(pv) }.contains { all($0.0).contains { (attr($0, kAXRoleAttribute) as? String) == "AXSheet" } } }; log(String(format: "  Dialog nach %.1f s", Date().timeIntervalSince(z))); nap(1); shot("06-speichern"); key(36) }; check(image(saved)?.pixelsWide == i?.pixelsWide, "Speichern-Dialog schreibt PNG")
     check(press(pv, "Zuschneiden"), "Werkzeug Zuschneiden"); c = find(pv, "Bild").map(frame) ?? c; dragRect(CGRect(x: c.midX - 100, y: c.midY - 30, width: 120, height: 60)); nap(1.5); i = image(e1); check(i?.pixelsWide == 120 * k && i?.pixelsHigh == 60 * k, "Zuschneiden: \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0)"); close(pv)
 
     // Fenster, von einem anderen teilweise verdeckt? Hier frei sichtbar; geprüft werden Größe und durchsichtige Ecken.
@@ -158,7 +161,7 @@ func run() {
     close("snppr – Video")
 
     // Fenster als Video, ohne Ton, mit Pause
-    engine.stop(); pref("Systemton", false as CFBoolean); pref("Countdown", false as CFBoolean); pref("Kürzel.VideoPause", "22,393216" as CFString); p.terminate(); p.waitUntilExit()
+    player.terminate(); try? FileManager.default.removeItem(at: out.appendingPathComponent("ton.wav")); pref("Systemton", false as CFBoolean); pref("Countdown", false as CFBoolean); pref("Kürzel.VideoPause", "22,393216" as CFString); p.terminate(); p.waitUntilExit()
     let p2 = Process(); p2.executableURL = p.executableURL; try! p2.run(); pid = p2.processIdentifier; nap(3)
     let old2 = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); click(CGPoint(x: b.maxX + 60, y: b.midY)); nap(1); key(digit[3], cs); nap(3); key(22, cs); nap(2); shot("13-pause"); key(22, cs); nap(2); key(digit[3], cs)
     var v2: URL?; check(wait(15) { v2 = list(vids, "mp4").first { !old2.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }, "Fenstervideo gespeichert"); nap(0.5); shot("14-fenstervideo")

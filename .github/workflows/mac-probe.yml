@@ -9,9 +9,5 @@ jobs:
       - uses: actions/checkout@v5
       - run: swiftc -swift-version 5 mac/probe/p.swift -o p
       - run: brew install --quiet blackhole-2ch switchaudio-osx >/dev/null; sudo killall coreaudiod; sleep 4; for t in output system input; do SwitchAudioSource -t $t -s "BlackHole 2ch"; done
-      - run: |
-          echo "--- vorher"; ./p ton
-          for d in /Library "$HOME/Library"; do f="$d/Application Support/com.apple.TCC/TCC.db"; for s in kTCCServiceMicrophone kTCCServiceAudioCapture; do for c in /bin/bash /opt/hca/hosted-compute-agent; do sudo sqlite3 "$f" "create temp table t as select * from access where service='kTCCServiceScreenCapture' and client='$c'; update t set service='$s'; insert or replace into access select * from t;"; done; done; done
-          sudo killall tccd; sleep 2; echo "--- nachher"; ./p ton
-          osascript -e 'output volume of (get volume settings)' -e 'output muted of (get volume settings)'; osascript -e 'set volume output volume 100 without output muted' ; ./p ton
+      - run: ./p ton
       - run: (sleep 6; pid=$(pgrep -x p); [ -n "$pid" ] && sample $pid 2 -file /tmp/s.txt >/dev/null && sed -n '/Call graph/,/Total number/p' /tmp/s.txt | head -60) & ./p panel & sleep 40; kill %2; wait
