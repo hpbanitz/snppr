@@ -93,7 +93,7 @@ final class Preview {
         if t == .none || t == .crop || t == .redact {
             options.addArrangedSubview(Theme.label(t == .crop ? "Den Teil aufziehen, der bleiben soll." : t == .redact ? "Bereich aufziehen. Im gespeicherten Bild ist er endgültig schwarz." : "Werkzeug wählen oder ein eingesetztes Objekt anklicken, um es zu ändern. Doppelklick auf einen Text bearbeitet ihn.", 13, .regular, Theme.muted)); return
         }
-        func add(_ w: CGFloat, _ name: String, _ look: Button.Look = .tool, _ paint: ((NSRect, NSColor) -> Void)?, _ run: @escaping () -> Void) -> Button {
+        func add(_ w: CGFloat, _ name: String, look: Button.Look = .tool, _ paint: ((NSRect, NSColor) -> Void)?, _ run: @escaping () -> Void) -> Button {
             let b = Button(paint == nil ? name : "", "", look, width: w, height: 36, help: name, run: run); b.paint = paint; options.addArrangedSubview(b); return b
         }
         for p in Styles.presets(t, c.scale) {
@@ -101,8 +101,8 @@ final class Preview {
             refresh.append { b.on = c.current.sameStyle(p) }
         }
         options.addArrangedSubview(gap(26))
-        for col in Styles.palette { let b = add(26, "Farbe", .plain, { r, _ in Preview.swatch(r, col, c.current.color == col) }) { c.restyle { $0.color = col } }; refresh.append { b.needsDisplay = true } }
-        let own = add(30, "Eigene Farbe", .plain, { r, _ in
+        for col in Styles.palette { let b = add(26, "Farbe", look: .plain, { r, _ in Preview.swatch(r, col, c.current.color == col) }) { c.restyle { $0.color = col } }; refresh.append { b.needsDisplay = true } }
+        let own = add(30, "Eigene Farbe", look: .plain, { r, _ in
             if !Styles.palette.contains(c.current.color) { Preview.swatch(r, c.current.color, true); return }
             Theme.muted.setStroke(); let p = NSBezierPath(); p.lineWidth = 1.6; p.move(to: NSPoint(x: r.midX - 5, y: r.midY)); p.line(to: NSPoint(x: r.midX + 5, y: r.midY)); p.move(to: NSPoint(x: r.midX, y: r.midY - 5)); p.line(to: NSPoint(x: r.midX, y: r.midY + 5)); p.stroke()
         }) { [weak self] in self?.pickColor() }
