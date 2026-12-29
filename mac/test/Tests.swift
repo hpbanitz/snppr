@@ -160,12 +160,13 @@ func run() {
     }
     close("snppr – Video")
 
-    // Fenster als Video, ohne Ton, mit Pause
-    player.terminate(); try? FileManager.default.removeItem(at: out.appendingPathComponent("ton.wav")); pref("Systemton", false as CFBoolean); pref("Countdown", false as CFBoolean); pref("Kürzel.VideoPause", "22,393216" as CFString); p.terminate(); p.waitUntilExit()
+    // Fenster als Video, nur Mikrofon, mit Pause
+    pref("Mikrofon", true as CFBoolean); pref("Systemton", false as CFBoolean); pref("Countdown", false as CFBoolean); pref("Kürzel.VideoPause", "22,393216" as CFString); p.terminate(); p.waitUntilExit()
     let p2 = Process(); p2.executableURL = p.executableURL; try! p2.run(); pid = p2.processIdentifier; nap(3)
     let old2 = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); click(CGPoint(x: b.maxX + 60, y: b.midY)); nap(1); key(digit[3], cs); nap(3); key(22, cs); nap(2); shot("13-pause"); key(22, cs); nap(2); key(digit[3], cs)
     var v2: URL?; check(wait(15) { v2 = list(vids, "mp4").first { !old2.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }, "Fenstervideo gespeichert"); nap(0.5); shot("14-fenstervideo")
-    if let v = v2 { let f = read(v, pattern: false); log("  \(f.frames.count) Bilder, \(String(format: "%.2f", f.seconds)) s, \(f.size)"); check(f.seconds > 3.2 && f.seconds < 5.4, "Pause fehlt im Film (\(String(format: "%.2f", f.seconds)) s)"); check(abs(f.size.width - wf.width * Double(k)) <= 2 && abs(f.size.height - wf.height * Double(k)) <= 2, "Fenstervideo: Größe"); check(near(f.color, [204, 51, 26, 255], 16), "Video: Farbe \(f.color)") }
+    if let v = v2 { let f = read(v, pattern: false); log("  \(f.frames.count) Bilder, \(String(format: "%.2f", f.seconds)) s, \(f.size)"); check(f.seconds > 3.2 && f.seconds < 5.4, "Pause fehlt im Film (\(String(format: "%.2f", f.seconds)) s)"); check(abs(f.size.width - wf.width * Double(k)) <= 2 && abs(f.size.height - wf.height * Double(k)) <= 2, "Fenstervideo: Größe"); check(near(f.color, [204, 51, 26, 255], 16), "Video: Farbe \(f.color)"); let l = Array(f.left.dropFirst(24000).prefix(48000)); check(power(l, 440) > 0.05 && abs(Double(f.left.count) / 48000 - f.seconds) < 0.15, String(format: "Mikrofon im Fenstervideo, mit Pause (440 Hz %.3f, %.2f s)", power(l, 440), Double(f.left.count) / 48000)) }
+    player.terminate(); try? FileManager.default.removeItem(at: out.appendingPathComponent("ton.wav"));
     close("snppr – Video")
 
     // Letzte Aufnahmen, Einstellungen

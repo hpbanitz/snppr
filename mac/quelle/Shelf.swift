@@ -10,7 +10,7 @@ final class Shelf {
     init() {
         window.minSize = NSSize(width: 420, height: 320); window.center()
         let root = NSView(); window.contentView = root; let foot = ColorView(Theme.back)
-        scroll.documentView = doc; scroll.hasVerticalScroller = true; scroll.backgroundColor = Theme.back; scroll.postsFrameChangedNotifications = true
+        scroll.documentView = doc; scroll.hasVerticalScroller = true; scroll.scrollerStyle = .overlay; scroll.backgroundColor = Theme.back; scroll.postsFrameChangedNotifications = true
         for v in [scroll, foot, hint] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false }; root.addSubview(scroll); root.addSubview(foot); foot.addSubview(hint)
         NSLayoutConstraint.activate([scroll.topAnchor.constraint(equalTo: root.topAnchor), scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor), foot.topAnchor.constraint(equalTo: scroll.bottomAnchor), foot.leadingAnchor.constraint(equalTo: root.leadingAnchor), foot.trailingAnchor.constraint(equalTo: root.trailingAnchor), foot.bottomAnchor.constraint(equalTo: root.bottomAnchor), foot.heightAnchor.constraint(equalToConstant: 32), hint.leadingAnchor.constraint(equalTo: foot.leadingAnchor, constant: 14), hint.centerYAnchor.constraint(equalTo: foot.centerYAnchor)])
         NotificationCenter.default.addObserver(forName: History.changed, object: nil, queue: .main) { [weak self] _ in if self?.window.isVisible == true { self?.reload() } }

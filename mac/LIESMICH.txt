@@ -44,7 +44,8 @@ Video
 Bereich, Fenster oder Bildschirm wählen, in der Leiste Systemton (von Haus aus an) und Mikrofon (aus) schalten, dann
 "Aufnahme starten". snppr bereitet alles vor und zählt erst danach 3 Sekunden herunter (abschaltbar). Gespeichert
 wird als MP4 im Ordner Filme/snppr. Leiste und Rahmen sind im Film nicht zu sehen. Bei einem Fenster kommt nur
-dieses Fenster in den Film, auch wenn es verschoben oder verdeckt wird, und nur der Ton dieses Programms.
+dieses Fenster in den Film, auch wenn es verschoben oder verdeckt wird. Der Systemton
+ist immer der ganze Ton des Macs.
 Beim ersten Einschalten des Mikrofons fragt macOS um Erlaubnis.
 
 Noch nicht dabei (die Windows-App kann es): lange Aufnahme mit Scrollen, Auswahl einzelner Fensterteile.

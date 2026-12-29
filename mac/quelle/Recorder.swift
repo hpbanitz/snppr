@@ -12,9 +12,8 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
     private struct Part { var from: CMTime; var to: CMTime?; var out: CMTime }
 
     private let q = DispatchQueue(label: "snppr.aufnahme", qos: .userInteractive)
-    private var stream: SCStream?, mic: AVCaptureSession?, writer: AVAssetWriter!, video: AVAssetWriterInput!, audio: AVAssetWriterInput?, adaptor: AVAssetWriterInputPixelBufferAdaptor!
+    private var stream: SCStream?, sound: SCStream?, mic: AVCaptureSession?, writer: AVAssetWriter!, video: AVAssetWriterInput!, audio: AVAssetWriterInput?, adaptor: AVAssetWriterInputPixelBufferAdaptor!
     private var latest: CVPixelBuffer?, parts: [Part] = [], lastOut = CMTime.invalid, timer: DispatchSourceTimer?, mixer = Mixer(), wantSystem = false, wantMic = false
-    private var dbg = 0
     private var first: CheckedContinuation<Void, Error>?, broken: Error?, closing = false
     private(set) var url: URL!
     /// Aufgerufen auf dem Hauptfaden, wenn die Aufnahme von außen endet (Fenster geschlossen, Bildschirm abgezogen).
@@ -29,9 +28,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
         switch src {
         case .screen(let s), .rect(let s, _):
             guard let d = c.displays.first(where: { $0.displayID == s.displayID }) else { throw Problem("Der Bildschirm ist nicht mehr angeschlossen.") }
-            // Leiste und Rahmen aus dem Film halten. Der Weg über excludingWindows macht den Systemton stumm.
-            let me = c.applications.filter { $0.processID == getpid() }
-            filter = SCContentFilter(display: d, excludingApplications: me, exceptingWindows: c.windows.filter { $0.owningApplication?.processID == getpid() && !hide.contains($0.windowID) }); scale = s.backingScaleFactor; size = s.frame.size
+            filter = SCContentFilter(display: d, excludingWindows: c.windows.filter { hide.contains($0.windowID) }); scale = s.backingScaleFactor; size = s.frame.size
             if case .rect(_, let r) = src { conf.sourceRect = r; size = r.size }
         case .window(let w):
             guard let sw = c.windows.first(where: { $0.windowID == w.id }) else { throw Problem("Das Fenster ist nicht mehr da.") }
@@ -44,7 +41,6 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
         let pw = max(16, Int(w.rounded()) / 2 * 2), ph = max(16, Int(h.rounded()) / 2 * 2)
         conf.width = pw; conf.height = ph; conf.scalesToFit = true; conf.showsCursor = true; conf.queueDepth = 6; conf.minimumFrameInterval = CMTime(value: 1, timescale: 30)
         conf.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange; conf.colorMatrix = CGDisplayStream.yCbCrMatrix_ITU_R_709_2; conf.colorSpaceName = CGColorSpace.sRGB; conf.backgroundColor = .black
-        if systemAudio { conf.capturesAudio = true; conf.sampleRate = 48000; conf.channelCount = 2; conf.excludesCurrentProcessAudio = true }
 
         let dir = Settings.videoFolder
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -69,7 +65,12 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
         if microphone { try openMic() }
         let s = SCStream(filter: filter, configuration: conf, delegate: self); stream = s
         try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: q)
-        if systemAudio { try s.addStreamOutput(self, type: .audio, sampleHandlerQueue: q) }
+        // Der Ton läuft über einen eigenen Strom: Sobald im Bild Fenster ausgeblendet sind, liefert macOS dort nur Stille.
+        if systemAudio, let d = c.displays.first {
+            let ac = SCStreamConfiguration(); ac.width = 16; ac.height = 16; ac.minimumFrameInterval = CMTime(value: 1, timescale: 1); ac.capturesAudio = true; ac.sampleRate = 48000; ac.channelCount = 2; ac.excludesCurrentProcessAudio = true
+            let a = SCStream(filter: SCContentFilter(display: d, excludingWindows: []), configuration: ac, delegate: nil); sound = a
+            try a.addStreamOutput(self, type: .audio, sampleHandlerQueue: q); try a.addStreamOutput(self, type: .screen, sampleHandlerQueue: q); try await a.startCapture()
+        }
         try await s.startCapture()
         try await withCheckedThrowingContinuation { (k: CheckedContinuation<Void, Error>) in
             q.async {
@@ -127,17 +128,17 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
     func stream(_ stream: SCStream, didOutputSampleBuffer s: CMSampleBuffer, of type: SCStreamOutputType) {
         guard s.isValid, !closing else { return }
         if type == .screen {
+            guard stream === self.stream else { return }
             guard let a = (CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]])?.first, let r = a[.status] as? Int, r == SCFrameStatus.complete.rawValue, let b = s.imageBuffer else { return }
             latest = b; first?.resume(); first = nil
             if let o = map(s.presentationTimeStamp) { write(b, o) }
-        } else if type == .audio { sound(s, .system, s.presentationTimeStamp) }
+        } else if type == .audio { mix(s, .system, s.presentationTimeStamp) }
     }
     func captureOutput(_ output: AVCaptureOutput, didOutput s: CMSampleBuffer, from connection: AVCaptureConnection) {
         let host = CMClockGetHostTimeClock(), t = mic?.synchronizationClock.map { CMSyncConvertTime(s.presentationTimeStamp, from: $0, to: host) } ?? s.presentationTimeStamp
-        sound(s, .microphone, t)
+        mix(s, .microphone, t)
     }
-    private func sound(_ s: CMSampleBuffer, _ from: Mixer.Source, _ t: CMTime) {
-        dbg += 1; if dbg < 4 || dbg % 100 == 0 { NSLog("TON %@ pts %f uhr %f map %@ flags %d n %d spitze %f", "\(from)", t.seconds, Recorder.clock().seconds, "\(String(describing: map(t)?.seconds))", Int(s.formatDescription?.audioStreamBasicDescription?.mFormatFlags ?? 0), s.numSamples, mixer.peak[from] ?? -1) }
+    private func mix(_ s: CMSampleBuffer, _ from: Mixer.Source, _ t: CMTime) {
         guard let o = map(t), let f = s.formatDescription?.audioStreamBasicDescription, f.mFormatFlags & kAudioFormatFlagIsFloat != 0 else { return }
         let n = s.numSamples, inter = f.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0, ch = Int(f.mChannelsPerFrame)
         try? s.withAudioBufferList { l, _ in
@@ -162,7 +163,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
         let end: Double = q.sync { let n = Recorder.clock(); if !parts.isEmpty, parts[parts.count - 1].to == nil { parts[parts.count - 1].to = n }; return elapsed(n).seconds }
         // Der Ton der letzten Zehntelsekunden ist noch unterwegs.
         if audio != nil { try? await Task.sleep(nanoseconds: 400_000_000) }
-        try? await stream?.stopCapture()
+        try? await stream?.stopCapture(); try? await sound?.stopCapture()
         q.sync {
             closing = true; timer?.cancel(); mic?.stopRunning(); let t = CMTime(seconds: end, preferredTimescale: 60000)
             if let b = latest { write(b, t) }
@@ -185,7 +186,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
     }
     func cancel() async {
         q.sync { closing = true; timer?.cancel(); mic?.stopRunning() }
-        try? await stream?.stopCapture()
+        try? await stream?.stopCapture(); try? await sound?.stopCapture()
         if writer?.status == .writing { writer.cancelWriting() }
         if let u = url { try? FileManager.default.removeItem(at: u) }
     }
