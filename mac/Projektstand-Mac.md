@@ -45,11 +45,11 @@ Stand 29.12.2026, Version 0.9.0. Alle Prüfungen laufen auf GitHubs Macs mit ech
 - `excludesCurrentProcessAudio` macht alles stumm, was vor der Aufnahme schon spielte. Deshalb nicht verwenden.
 - Kommt der Ton mehr als 0,4 Sekunden verspätet, war an der Stelle schon Stille geschrieben. Jetzt wird bis zu 2,5 Sekunden auf den Ton gewartet. Die Prüfung `tonverzug` baut die App mit einer Sekunde Verzug (`SCHALTER="-D TONVERZUG"`).
 
-**Offen, Systemton unter macOS 26:** In 4 von 19 ausgewerteten Tonproben fehlte der Systemton ganz oder teilweise, obwohl er am Tongerät nachweislich lief (die Prüfung hört dort unabhängig mit). Schon macOS lieferte dabei Stille, snppr schrieb sie nur mit. Unter macOS 15 kam das mit der jetzigen Fassung nicht vor. Vermutlich liegt es an der Überlastung der virtuellen Testrechner; klären kann das nur ein echter Mac. Bleibt ein Video ganz stumm, steht im Fenster danach „Vom Mac kam kein Ton.“ Falls es auch auf einem echten Mac auftritt: Ton über Core Audio Process Taps (ab macOS 14.2) statt über ScreenCaptureKit aufnehmen.
+**Offen, Systemton unter macOS 26:** In 8 von 33 ausgewerteten Tonproben fehlte der Systemton ganz oder teilweise, obwohl er am Tongerät nachweislich lief (die Prüfung hört dort unabhängig mit). Schon macOS lieferte dabei Stille, snppr schrieb sie nur mit. Unter macOS 15 gab es mit der jetzigen Fassung nur einen einzelnen kurzen Einbruch (Apple Silicon). Vermutlich liegt es an der Überlastung der virtuellen Testrechner; klären kann das nur ein echter Mac. Bleibt ein Video ganz stumm, steht im Fenster danach „Vom Mac kam kein Ton.“ Falls es auch auf einem echten Mac auftritt: Ton über Core Audio Process Taps (ab macOS 14.2) statt über ScreenCaptureKit aufnehmen.
 
 **Nicht geprüft**, weil es dort nicht geht: Retina-Bildschirme, mehrere Bildschirme, echte Lautsprecher und Mikrofone, die Freigabe-Fragen von macOS, die Warnung beim ersten Start, „Beim Anmelden starten“, macOS 13 und 14, Speichern-Dialog auf macOS 26 (hängt dort auch in einem leeren Programm). Nicht geprüft, obwohl möglich: Speichern als JPG und PDF, Kürzel von Hand ändern.
 
-Die Testrechner sind sehr langsam und schwanken. Einzelne Fehlschläge erst mit den Bildern im Protokoll vergleichen.
+Die Testrechner sind sehr langsam und schwanken. Gleich nach dem Programmstart zieht der Test manchmal schon auf, bevor die Auswahl offen ist (zu sehen in den Bildern 02 und 99); dann fehlen Bild oder Video. Einzelne Fehlschläge erst mit den Bildern im Protokoll vergleichen.
 
 ## Offene Punkte
 
