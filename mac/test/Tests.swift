@@ -101,7 +101,20 @@ func read(_ u: URL, pattern: Bool) -> Film {
     return f
 }
 
+func tonprobe() {
+    pref("Countdown", false as CFBoolean); let pt = place(pattern)
+    for v in ["-", "b", "g", "s", "-", "f", "bf"] {
+        let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); p.environment = ProcessInfo.processInfo.environment.merging(["TON": v]) { $1 }; try! p.run(); pid = p.processIdentifier; nap(2.5)
+        func play() -> Process { let q = Process(); q.executableURL = URL(fileURLWithPath: "/usr/bin/afplay"); q.arguments = [out.appendingPathComponent("ton.wav").path]; try! q.run(); return q }
+        var q: Process?; if !v.contains("f") { q = play(); nap(1) }
+        let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); dragRect(pt); nap(1); key(digit[3], cs); nap(2); if q == nil { q = play() }; nap(3); key(digit[3], cs)
+        var n: URL?; wait(15) { n = list(vids, "mp4").first { !old.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }; nap(0.5)
+        if let n = n { let f = read(n, pattern: true); let e = f.left.suffix(24000 + 4800).prefix(24000); log("OK      TONPROBE \(v): Länge \(f.seconds), Spitze \(f.left.map(abs).max() ?? 0), 440 Hz \(power(Array(e), 440))") } else { log("FEHLER  TONPROBE \(v) kein Video") }
+        q?.terminate(); p.terminate(); p.waitUntilExit(); nap(0.5)
+    }
+}
 func run() {
+    if CommandLine.arguments.contains("ton") { tone(); player.terminate(); tonprobe(); return }
     log("Freigaben: Aufnahme \(CGPreflightScreenCaptureAccess()), Bedienungshilfen \(AXIsProcessTrusted())")
     let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier
     check(wait(10) { windows().contains { $0.1 == "snppr" } }, "Start: Hauptfenster offen"); nap(1); shot("01-start")
