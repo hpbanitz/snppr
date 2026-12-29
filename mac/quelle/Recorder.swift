@@ -29,7 +29,9 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
         switch src {
         case .screen(let s), .rect(let s, _):
             guard let d = c.displays.first(where: { $0.displayID == s.displayID }) else { throw Problem("Der Bildschirm ist nicht mehr angeschlossen.") }
-            filter = SCContentFilter(display: d, excludingWindows: c.windows.filter { hide.contains($0.windowID) }); scale = s.backingScaleFactor; size = s.frame.size
+            // Leiste und Rahmen aus dem Film halten. Der Weg über excludingWindows macht den Systemton stumm.
+            let me = c.applications.filter { $0.processID == getpid() }
+            filter = SCContentFilter(display: d, excludingApplications: me, exceptingWindows: c.windows.filter { $0.owningApplication?.processID == getpid() && !hide.contains($0.windowID) }); scale = s.backingScaleFactor; size = s.frame.size
             if case .rect(_, let r) = src { conf.sourceRect = r; size = r.size }
         case .window(let w):
             guard let sw = c.windows.first(where: { $0.windowID == w.id }) else { throw Problem("Das Fenster ist nicht mehr da.") }
@@ -135,7 +137,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
         sound(s, .microphone, t)
     }
     private func sound(_ s: CMSampleBuffer, _ from: Mixer.Source, _ t: CMTime) {
-        dbg += 1; if dbg < 4 || dbg % 100 == 0 { NSLog("TON %@ pts %f uhr %f map %@ flags %d n %d", "\(from)", t.seconds, Recorder.clock().seconds, "\(String(describing: map(t)?.seconds))", Int(s.formatDescription?.audioStreamBasicDescription?.mFormatFlags ?? 0), s.numSamples) }
+        dbg += 1; if dbg < 4 || dbg % 100 == 0 { NSLog("TON %@ pts %f uhr %f map %@ flags %d n %d spitze %f", "\(from)", t.seconds, Recorder.clock().seconds, "\(String(describing: map(t)?.seconds))", Int(s.formatDescription?.audioStreamBasicDescription?.mFormatFlags ?? 0), s.numSamples, mixer.peak[from] ?? -1) }
         guard let o = map(t), let f = s.formatDescription?.audioStreamBasicDescription, f.mFormatFlags & kAudioFormatFlagIsFloat != 0 else { return }
         let n = s.numSamples, inter = f.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0, ch = Int(f.mChannelsPerFrame)
         try? s.withAudioBufferList { l, _ in
