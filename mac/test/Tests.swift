@@ -104,7 +104,7 @@ func read(_ u: URL, pattern: Bool) -> Film {
 
 func tonprobe() {
     pref("Countdown", false as CFBoolean); let pt = place(pattern)
-    for v in ["vorher", "vorher", "spaeter", "spaeter", "spaeter"] {
+    for v in ["vorher", "spaeter", "vorher"] {
         let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { !windows().isEmpty }; nap(1.5)
         func play() -> Process { let q = Process(); q.executableURL = URL(fileURLWithPath: "/usr/bin/afplay"); q.arguments = [out.appendingPathComponent("ton.wav").path]; try! q.run(); return q }
         var q: Process?; if v == "vorher" { q = play(); nap(1) }

@@ -116,8 +116,12 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
     private func beat() {
         guard !closing, let p = parts.last else { return }; let now = Recorder.clock()
         if p.to == nil, let b = latest, let o = map(now), !lastOut.isValid || (o - lastOut).seconds > 0.25 { write(b, o) }
-        flushAudio(to: elapsed(now).seconds - 0.4)
+        let e = elapsed(now).seconds; flushAudio(to: max(e - 2.5, min(e - 0.4, arrived)))
     }
+    /// Bis hierhin haben alle Tonquellen geliefert. Auf einem ausgelasteten Mac kommt der Ton deutlich verspätet an; wer dann
+    /// schon Stille geschrieben hat, verliert ihn ganz. Deshalb wird bis zu 2,5 Sekunden gewartet.
+    private var arrived: Double { sources.map { mixer.end($0) ?? 0 }.min() ?? 0 }
+    private var sources: [Mixer.Source] { (wantSystem ? [.system] : []) + (wantMic ? [.microphone] : []) }
     private func flushAudio(to s: Double) {
         guard let a = audio else { return }
         while a.isReadyForMoreMediaData, let b = mixer.take(upTo: s) { if !a.append(b) { break } }
@@ -132,7 +136,13 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
             guard let a = (CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]])?.first, let r = a[.status] as? Int, r == SCFrameStatus.complete.rawValue, let b = s.imageBuffer else { return }
             latest = b; first?.resume(); first = nil
             if let o = map(s.presentationTimeStamp) { write(b, o) }
-        } else if type == .audio { mix(s, .system, s.presentationTimeStamp) }
+        } else if type == .audio {
+            #if TONVERZUG       // nur für den Test: Ton kommt eine Sekunde zu spät
+            q.asyncAfter(deadline: .now() + 1) { if !self.closing { self.mix(s, .system, s.presentationTimeStamp) } }
+            #else
+            mix(s, .system, s.presentationTimeStamp)
+            #endif
+        }
     }
     func captureOutput(_ output: AVCaptureOutput, didOutput s: CMSampleBuffer, from connection: AVCaptureConnection) {
         let host = CMClockGetHostTimeClock(), t = mic?.synchronizationClock.map { CMSyncConvertTime(s.presentationTimeStamp, from: $0, to: host) } ?? s.presentationTimeStamp
@@ -162,7 +172,12 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
     func finish() async throws -> Result {
         let end: Double = q.sync { let n = Recorder.clock(); if !parts.isEmpty, parts[parts.count - 1].to == nil { parts[parts.count - 1].to = n }; return elapsed(n).seconds }
         // Der Ton der letzten Zehntelsekunden ist noch unterwegs.
-        if audio != nil { try? await Task.sleep(nanoseconds: 400_000_000) }
+        if audio != nil {
+            for k in 0..<50 {
+                try? await Task.sleep(nanoseconds: 50_000_000)
+                if k >= 7, q.sync(execute: { sources.allSatisfy { s in mixer.end(s).map { $0 > end - 0.03 } ?? (k >= 20) } }) { break }
+            }
+        }
         try? await stream?.stopCapture(); try? await sound?.stopCapture()
         q.sync {
             closing = true; timer?.cancel(); mic?.stopRunning(); let t = CMTime(seconds: end, preferredTimescale: 60000)
@@ -200,13 +215,15 @@ struct Mixer {
     static let rate = 48000, block = 1024
     var written: Double { Double(base) / Double(Mixer.rate) }
 
+    func end(_ s: Source) -> Double? { next[s].map { Double($0) / Double(Mixer.rate) } }
+
     mutating func add(_ s: Source, at t: Double, _ l: [Float], _ r: [Float]) {
         guard !l.isEmpty, l.count == r.count else { return }
         var i = Int((t * Double(Mixer.rate)).rounded()); if let n = next[s], abs(n - i) < Mixer.rate / 40 { i = n }      // kleine Schwankungen der Zeitstempel nicht hörbar machen
         next[s] = i + l.count
         let need = (i + l.count - base) * 2; if need > buf.count { buf.append(contentsOf: repeatElement(0, count: need - buf.count)) }
         var p = peak[s] ?? 0
-        for k in 0..<l.count { let o = (i + k - base) * 2; p = max(p, abs(l[k]), abs(r[k])); if o < 0 { continue }; buf[o] += l[k]; buf[o + 1] += r[k] }
+        for k in 0..<l.count { let o = (i + k - base) * 2; if o < 0 { continue }; p = max(p, abs(l[k]), abs(r[k])); buf[o] += l[k]; buf[o + 1] += r[k] }
         peak[s] = p
     }
     mutating func take(upTo t: Double) -> CMSampleBuffer? {
