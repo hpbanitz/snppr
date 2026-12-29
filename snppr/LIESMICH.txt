@@ -65,6 +65,8 @@ nur bei Aufnahme des ganzen Bildschirms. Beenden geht außerdem über den Aufnah
 das Tastenkürzel oder "Freigabe beenden". Gespeichert wird als MP4 (oder WebM), ohne Zusatzprogramm.
 Der Aufnahme-Tab muss offen bleiben; die Aufnahme liegt bis zum Speichern im Arbeitsspeicher (bei Full HD
 und Qualität "Hoch" bis etwa 90 MB pro Minute, bei ruhigem Bild weniger).
+"Video speichern" fragt nach dem Speicherort und zeigt danach, wo die Datei liegt. Brichst du ab, bleibt das
+Video im Tab erhalten.
 
 Hinweise
 - Die genannten brave://-Adressen heißen in Chrome chrome://.

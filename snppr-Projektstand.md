@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 28.12.2026, Version 1.10.2
+Stand: 28.12.2026, Version 1.11.0
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -27,7 +27,7 @@ Das Menü hinter dem Symbol zeigt die Funktionen mit den aktuell gültigen Kürz
 
 | Datei | Aufgabe |
 |---|---|
-| `manifest.json` | Berechtigungen `activeTab`, `scripting`, `unlimitedStorage`; Tastenkürzel |
+| `manifest.json` | Berechtigungen `activeTab`, `downloads`, `scripting`, `unlimitedStorage`; Tastenkürzel |
 | `background.js` | Service Worker: Auslöser, Bildschirmaufnahmen, Zusammensetzen der Streifen, Ablage, Öffnen des Aufnahme-Tabs |
 | `engine.js` | Läuft in der Seite: Scrollbereich finden, Seite vorbereiten, schrittweise scrollen, wiederherstellen |
 | `picker.js` | Läuft in der Seite: Auswahl-Overlay für Bereich und Element |
@@ -65,7 +65,8 @@ Sonderfälle:
 - **Große Aufnahmen.** Über 65.000 px Kantenlänge oder 240 Mio. Bildpunkte wird verkleinert, mit Hinweis in der Vorschau.
 - **MP4 direkt.** Der Browser schreibt MP4 selbst, ein Konverter ist nicht nötig. Angeboten wird nur, was `MediaRecorder` unterstützt.
 - **Bitrate nach Bildgröße.** Fest 5 Mbit/s ergaben sichtbare Blockartefakte. Jetzt Bildpunkte × 30 × Faktor (0,1 / 0,2 / 0,35), begrenzt auf 4 bis 60 Mbit/s; bei Full HD und „Hoch“ 12,4 Mbit/s.
-- **Schwebende Steuerung** über Document Picture-in-Picture. Freigabe und Steuerfenster müssen im selben Klick angestoßen werden, erst die Freigabe, dann das Fenster.
+- **Schwebende Steuerung** über Document Picture-in-Picture. Das Fenster öffnet sich erst nach der Quellenwahl. Wird es im selben Klick wie die Freigabe angestoßen (so bis 1.10.2), bricht es den Auswahldialog ab. Frühere Tests bemerkten das nicht, weil sie die Auswahl automatisch übersprangen.
+- **Video speichern** über `chrome.downloads` mit `saveAs`, weil `showSaveFilePicker` in Brave ab Werk abgeschaltet ist und in Firefox fehlt. Als gesichert gilt das Video erst, wenn der Browser den Download als vollständig meldet. Name: `snppr-video_<Datum>_<Uhrzeit>`.
 - **Video-Start braucht eine Eingabe im Aufnahme-Tab.** Deshalb öffnet das Kürzel nur den Tab; Enter startet.
 - **Symbol „Schnapper“.** Fisch, der ein Stück Bildschirm schnappt; Motiv und Farbe Petrol hat Hans-Peter am 28.12.2026 gewählt. 16 und 32 px sind eigens vereinfacht gezeichnet und dürfen nicht aus der großen Fassung verkleinert werden. In der Leiste ohne Kachel (#0E9AA0), bei 128 px mit Kachel (#0B7F86, Fisch #FFF3DC, Happen #FFB52E).
 - **Ein Code, zwei Pakete.** `snppr/` ist die gemeinsame Quelle und zugleich die Chrome-Fassung. Unterschiede stehen im Manifest (`paketieren.py`) oder hinter `IS_FIREFOX`. Firefox nutzt eine Hintergrundseite statt eines Service Workers.
@@ -80,6 +81,7 @@ Sonderfälle:
 
 Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright an nachgebauten Seiten mit Overlays, inneren Scrollbereichen und Shadow-DOM.
 
+- **Im Testbrowser geprüft (Version 1.11.0):** Chrome 159 mit echter Quellenauswahl: Tab, ganzer Bildschirm, ohne schwebende Steuerung, Auswahl abbrechen, Steuerung schließen und neu öffnen; Speichern-Dialog abbrechen und bestätigen, Dateigröße verglichen. Firefox 162: Video aufnehmen, Speichern abbrechen und bestätigen. Aufnahmetests in Chrome erneut bestanden. Nicht geprüft: Brave, Windows, „Im Ordner zeigen“, einzelnes Fenster als Quelle.
 - **Im Testbrowser geprüft (Version 1.10.0):** alle fünf Werkzeuge in Chrome 159 (auch bei doppelter Auflösung und 20.000 px Höhe), Verschieben, Griffe, Farbe, Text ändern, Löschen, Rückgängig, Neuladen; geschwärzte Fläche in Zwischenablage, JPG und PDF Bildpunkt für Bildpunkt geprüft. In Firefox 162 dasselbe ohne Marker, Griffe, Farbe und Löschen, geprüft am PNG. Frühere Aufnahme- und Exporttests erneut bestanden. Mit 1.10.1 wiederholt: Aufnahmetests in beiden Browsern, dazu Start einer Aufnahme bei offener Auswahl; Bearbeiten und Export sind unverändert. Nicht geprüft: Brave, Windows, Bedienung per Finger oder Stift.
 - **Im Testbrowser geprüft (Version 1.9.1):** Menü in Chrome 159, hell und dunkel; Menü und ganze Seite in Firefox 162.
 - **Im Testbrowser geprüft (Version 1.9.0):** Texterkennung in Chrome 159 an vier selbst gebauten Textseiten (hell, dunkel, 11 px, Serifen): 0,4 bis 0,9 % falsche Zeichen, 1.846 px Höhe in 8 s, keine Netzwerkzugriffe, Bild ohne Text ergibt „Kein Text gefunden“. In Firefox 162 eine Seite samt Kopieren. Alle übrigen Aufnahme- und Exporttests in Chrome und Firefox bestanden. Nicht geprüft: Fotos, Scans, Tabellen, mehrspaltige Seiten, sehr lange Seiten, Brave, Windows.
@@ -135,3 +137,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.10.0 | Pfeil, Rahmen, Text, Marker und Schwärzen in der Vorschau |
 | 1.10.1 | Fehler behoben: Startete bei offener Auswahl eine andere Aufnahme per Tastenkürzel, war die Abdunklung mit im Bild; eigenes Paket für den Chrome Web Store |
 | 1.10.2 | Voller Name „snppr: Screenshot und Bildschirmvideo“ für die Stores, Kurzname bleibt snppr; keine Funktionsänderung |
+| 1.11.0 | Video: Speichern-Dialog mit Rückmeldung und „Im Ordner zeigen“, Dateiname `snppr-video_…`; Fehler behoben: „Schwebende Steuerung“ brach die Quellenauswahl ab; neue Berechtigung `downloads` |

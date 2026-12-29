@@ -41,7 +41,7 @@ if (!hasPip) $('optControlsWrap').hidden = true;
 let pip = null; // { win, dot, time, pause, stop }
 
 async function openControls() {
-  if (!hasPip || !$('optControls').checked) return;
+  if (!hasPip || pip) return;
   try {
     const win = await documentPictureInPicture.requestWindow({ width: 320, height: 70, disallowReturnToOpener: true });
     const d = win.document;
@@ -53,7 +53,7 @@ async function openControls() {
     dot.style.cssText = 'width:11px;height:11px;border-radius:50%;background:#555;flex:none';
     const time = d.createElement('span');
     time.style.cssText = 'font:600 17px ui-monospace,Consolas,monospace;min-width:4.2em';
-    time.textContent = 'Quelle …';
+    time.textContent = $('time').textContent;
     const pause = d.createElement('button');
     pause.style.cssText = css;
     pause.textContent = 'Pause';
@@ -66,7 +66,8 @@ async function openControls() {
     stopBtn.addEventListener('click', stop);
     d.body.append(dot, time, pause, stopBtn);
     pip = { win, dot, time, pause, stop: stopBtn };
-    win.addEventListener('pagehide', () => { pip = null; });
+    win.addEventListener('pagehide', () => { pip = null; showState(); });
+    showState();
   } catch (e) {
     pip = null;
   }
@@ -83,6 +84,7 @@ function showState() {
   const label = running || !isActive() ? 'Pause' : 'Weiter';
   $('pause').textContent = label;
   $('dot').classList.toggle('on', running);
+  $('controls').hidden = !hasPip || !!pip;
   if (pip) {
     pip.pause.textContent = label;
     pip.pause.disabled = !isActive();
@@ -116,27 +118,24 @@ async function start() {
   if (isActive() || starting) return;
   starting = true;
   status('');
-  // Beides muss noch im selben Klick angestoßen werden: erst die Freigabe, dann das Steuerfenster.
-  const sharing = navigator.mediaDevices.getDisplayMedia({
-    video: { frameRate: { ideal: 30 } },
-    audio: $('optAudio').checked,
-    selfBrowserSurface: 'exclude',
-    surfaceSwitching: 'include',
-    systemAudio: 'include',
-  });
-  const controls = openControls();
   let display;
   try {
-    display = await sharing;
-    await controls;
+    display = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 30 } },
+      audio: $('optAudio').checked,
+      selfBrowserSurface: 'exclude',
+      surfaceSwitching: 'include',
+      systemAudio: 'include',
+    });
   } catch (e) {
-    await controls;
-    closeControls();
     starting = false;
     if (e && e.name === 'NotAllowedError') status('Keine Quelle gewählt – es wurde nichts aufgenommen.');
     else status('Die Aufnahme ließ sich nicht starten: ' + ((e && e.message) || e), true);
     return;
   }
+  // Erst nach der Quellenwahl: Ein früher geöffnetes Steuerfenster bricht den Auswahldialog ab.
+  $('time').textContent = '00:00';
+  if ($('optControls').checked) await openControls();
   streams = [display];
   const notes = [];
 
@@ -238,6 +237,7 @@ function finish() {
   video.src = URL.createObjectURL(blob);
   video.style.display = 'block';
   $('done').hidden = false;
+  saveNote('');
   const mb = blob.size / 1048576;
   $('info').textContent = $('time').textContent + ' · ' + (mb >= 1 ? mb.toFixed(1) + ' MB' : Math.round(blob.size / 1024) + ' kB') +
     ' · ' + format.label;
@@ -250,18 +250,50 @@ function finish() {
   });
 }
 
-function save() {
-  if (!blob) return;
+let saving = false;
+
+function saveNote(text, warn, downloadId) {
+  $('saveText').textContent = text;
+  $('saveText').classList.toggle('warn', !!warn);
+  $('show').hidden = !downloadId;
+  $('show').onclick = () => chrome.downloads.show(downloadId);
+}
+
+// Speichert über den Dialog des Browsers. Als gesichert gilt das Video erst,
+// wenn die Datei vollständig geschrieben ist.
+async function save() {
+  if (!blob || saving) return;
+  const current = blob;
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');
   const stamp = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
     '_' + p(d.getHours()) + '-' + p(d.getMinutes()) + '-' + p(d.getSeconds());
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'Aufnahme_' + stamp + '.' + format.ext;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  saved = true;
+  const url = URL.createObjectURL(current);
+  saving = true;
+  $('save').disabled = $('again').disabled = true;
+  saveNote('Speicherort wählen …');
+  try {
+    const id = await chrome.downloads.download({ url, filename: 'snppr-video_' + stamp + '.' + format.ext, saveAs: true });
+    let item;
+    for (;;) {
+      [item] = await chrome.downloads.search({ id });
+      if (!item || item.state !== 'in_progress') break;
+      // Bis der Dialog bestätigt ist, kennt der Browser noch keinen Dateinamen.
+      if (item.filename) saveNote('Wird gespeichert …');
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    if (!item || item.state !== 'complete') throw new Error((item && item.error) || 'unbekannter Fehler');
+    saved = true;
+    saveNote('Gespeichert: ' + item.filename, false, id);
+  } catch (e) {
+    const text = String((e && e.message) || e);
+    if (/cancell?ed/i.test(text)) saveNote(saved ? 'Speichern abgebrochen.' : 'Nicht gespeichert. Das Video ist noch hier, bis du den Tab schließt.', true);
+    else saveNote('Speichern fehlgeschlagen: ' + text, true);
+  } finally {
+    URL.revokeObjectURL(url);
+    saving = false;
+    $('save').disabled = $('again').disabled = false;
+  }
 }
 
 function again() {
@@ -274,6 +306,7 @@ function again() {
   video.load();
   video.style.display = 'none';
   $('done').hidden = true;
+  saveNote('');
   $('setup').hidden = false;
   status('');
 }
@@ -281,6 +314,7 @@ function again() {
 $('start').addEventListener('click', start);
 $('pause').addEventListener('click', togglePause);
 $('stop').addEventListener('click', stop);
+$('controls').addEventListener('click', openControls);
 $('save').addEventListener('click', save);
 $('again').addEventListener('click', again);
 
