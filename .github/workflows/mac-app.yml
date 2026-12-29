@@ -1,0 +1,30 @@
+name: Mac-App
+on:
+  push:
+    branches: [mac-app]
+    paths: ['mac/**', '.github/workflows/mac-app.yml']
+jobs:
+  probe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel, macos-15]
+    steps:
+      - run: |
+          sw_vers; uname -m; csrutil status; xcodebuild -version; swiftc --version
+          system_profiler SPDisplaysDataType SPAudioDataType
+          for d in /Library "$HOME/Library"; do echo "TCC $d"; sudo sqlite3 "$d/Application Support/com.apple.TCC/TCC.db" "select service,client,client_type,auth_value from access where service like '%Screen%' or service like '%Access%' or service like '%Micro%' or service like '%Post%'" || true; done
+          screencapture -x a.png; sips -g pixelWidth -g pixelHeight a.png
+          cat > p.swift <<'S'
+          import Cocoa
+          import ScreenCaptureKit
+          print("preflight", CGPreflightScreenCaptureAccess(), "ax", AXIsProcessTrusted())
+          let s = DispatchSemaphore(value: 0)
+          SCShareableContent.getExcludingDesktopWindows(false, onScreenWindowsOnly: true) { c, e in
+            print("fenster", c?.windows.map { ($0.owningApplication?.applicationName ?? "?") + ":" + ($0.title ?? "") } ?? [], e as Any); s.signal() }
+          _ = s.wait(timeout: .now() + 15)
+          S
+          swiftc p.swift -o p && ./p
+          sips -Z 700 a.png -s format jpeg --out a.jpg >/dev/null; echo "B64:$(base64 -i a.jpg | tr -d '\n')"
