@@ -12,12 +12,21 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15-intel, macos-26-intel, macos-15]
+        teil: [normal]
+        include: [{ os: macos-26-intel, teil: retina }]
     steps:
       - uses: actions/checkout@v5
       - run: mac/bauen.sh "$PWD/bau"
       - run: swiftc -swift-version 5 mac/test/Tests.swift -o snppr-tests
+      # Das eingebaute Scheingerät liefert keinen Ton. BlackHole ist Lautsprecher und Mikrofon zugleich.
+      - name: Virtuelles Tongerät
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          brew install --quiet blackhole-2ch switchaudio-osx; sudo killall coreaudiod; sleep 4
+          SwitchAudioSource -a; for t in output system input; do SwitchAudioSource -t $t -s "BlackHole 2ch"; done
       - name: Tests
-        run: ./snppr-tests bau/snppr.app ergebnis
+        run: ./snppr-tests bau/snppr.app ergebnis ${{ matrix.teil }}
       - if: failure()
         name: Abstürze
         run: |
@@ -28,5 +37,5 @@ jobs:
         name: Ergebnisse ins Protokoll
         run: |
           [ -d ergebnis ] && ditto -c -k ergebnis ergebnis.zip && base64 -i ergebnis.zip | fold -w 4000 | sed 's/^/B64:/'
-          [ "${{ matrix.os }}" = macos-15 ] && [ -d bau/snppr.app ] && ditto -c -k --keepParent bau/snppr.app app.zip && base64 -i app.zip | fold -w 4000 | sed 's/^/APP:/'
+          [ "${{ matrix.os }}" = macos-15-intel ] && [ -d bau/snppr.app ] && ditto -c -k --keepParent bau/snppr.app app.zip && base64 -i app.zip | fold -w 4000 | sed 's/^/APP:/'
           true

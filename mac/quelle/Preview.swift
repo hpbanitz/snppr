@@ -17,8 +17,8 @@ final class Preview {
     private init(_ s: Shot, _ entry: URL, _ crop: CGRect?, _ notes: [Note]) {
         self.entry = entry; canvas = Canvas(s, crop: crop, notes: notes)
         let v = NSScreen.underMouse.visibleFrame, w = CGFloat(s.image.width) / s.scale, h = CGFloat(s.image.height) / s.scale
-        window = Window("snppr – Aufnahme \(s.image.width) × \(s.image.height)", NSSize(width: min(v.width * 0.92, max(980, w + 70)), height: min(v.height * 0.92 - 28, max(500, h + 190))), resizable: true)
-        window.minSize = NSSize(width: min(980, v.width * 0.92), height: 420)
+        window = Window("snppr – Aufnahme \(s.image.width) × \(s.image.height)", NSSize(width: min(v.width * 0.92, max(1100, w + 70)), height: min(v.height * 0.92 - 28, max(500, h + 190))), resizable: true)
+        window.minSize = NSSize(width: min(1100, v.width * 0.92), height: 420)
         window.setFrameOrigin(NSPoint(x: v.midX - window.frame.width / 2, y: v.midY - window.frame.height / 2))
         build()
         canvas.changed = { [weak self] in self?.sync() }

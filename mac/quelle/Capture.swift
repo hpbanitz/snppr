@@ -37,11 +37,11 @@ enum Capture {
         if #available(macOS 14.0, *) {
             let c = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
             guard let d = c.displays.first(where: { $0.displayID == id }) else { throw Problem("Der Bildschirm ist nicht mehr angeschlossen.") }
-            let conf = SCStreamConfiguration(); conf.width = Int(f.width * k); conf.height = Int(f.height * k); conf.showsCursor = false; conf.captureResolution = .best
+            let conf = SCStreamConfiguration(); conf.width = Int(f.width * k); conf.height = Int(f.height * k); conf.showsCursor = false; conf.captureResolution = .best; conf.colorSpaceName = CGColorSpace.sRGB
             return Shot(image: try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(display: d, excludingWindows: []), configuration: conf), scale: k)
         }
         guard let i = CGDisplayCreateImage(id) else { throw Problem("macOS hat kein Bild geliefert.") }
-        return Shot(image: i, scale: CGFloat(i.width) / f.width)
+        return Shot(image: ImageOut.srgb(i), scale: CGFloat(i.width) / f.width)
     }
 
     /// Das Fenster allein, auch wenn etwas davor liegt, mit durchsichtigen Ecken und ohne Schatten.
@@ -50,11 +50,11 @@ enum Capture {
             let c = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
             guard let sw = c.windows.first(where: { $0.windowID == w.id }) else { throw Problem("Das Fenster ist nicht mehr da.") }
             let filter = SCContentFilter(desktopIndependentWindow: sw), k = CGFloat(filter.pointPixelScale), conf = SCStreamConfiguration()
-            conf.width = Int(filter.contentRect.width * k); conf.height = Int(filter.contentRect.height * k); conf.showsCursor = false; conf.ignoreShadowsSingleWindow = true; conf.captureResolution = .best
+            conf.width = Int(filter.contentRect.width * k); conf.height = Int(filter.contentRect.height * k); conf.showsCursor = false; conf.ignoreShadowsSingleWindow = true; conf.captureResolution = .best; conf.colorSpaceName = CGColorSpace.sRGB
             return Shot(image: try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: conf), scale: k)
         }
         guard let i = CGWindowListCreateImage(.null, .optionIncludingWindow, w.id, [.boundsIgnoreFraming, .bestResolution]) else { throw Problem("macOS hat kein Bild geliefert.") }
-        return Shot(image: i, scale: CGFloat(i.width) / w.frame.width)
+        return Shot(image: ImageOut.srgb(i), scale: CGFloat(i.width) / w.frame.width)
     }
 }
 

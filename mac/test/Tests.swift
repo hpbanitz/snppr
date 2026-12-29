@@ -24,8 +24,22 @@ final class TextView: NSView {
         for (i, s) in ["Grüße aus Köln, Straße 12", "Rechnung vom 29.12.2026", "Summe 1.234,56 €"].enumerated() { (s as NSString).draw(at: NSPoint(x: 14, y: 12 + i * 32), withAttributes: a) }
     }
 }
+final class Drop: NSView {
+    static var got: [String] = []
+    override init(frame: NSRect) { super.init(frame: frame); registerForDraggedTypes([.fileURL]) }
+    required init?(coder: NSCoder) { fatalError() }
+    override func draw(_ r: NSRect) { NSColor.systemTeal.setFill(); bounds.fill() }
+    override func draggingEntered(_ s: NSDraggingInfo) -> NSDragOperation { .copy }
+    override func performDragOperation(_ s: NSDraggingInfo) -> Bool { Drop.got = (s.draggingPasteboard.readObjects(forClasses: [NSURL.self]) as? [URL] ?? []).map { $0.lastPathComponent }; return true }
+}
+func pref(_ k: String, _ v: CFPropertyList) { CFPreferencesSetAppValue(k as CFString, v, "de.snppr.mac" as CFString); CFPreferencesAppSynchronize("de.snppr.mac" as CFString) }
+func hidpi() {
+    let d = CGMainDisplayID(), l = CGDisplayCopyAllDisplayModes(d, [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary) as? [CGDisplayMode] ?? []
+    log("Bildschirmmodi: " + l.map { "\($0.width)x\($0.height)/\($0.pixelWidth)" }.joined(separator: " "))
+    if CommandLine.arguments.contains("retina") { if let m = l.filter({ $0.pixelWidth == 2 * $0.width && $0.width >= 1200 }).max(by: { $0.width < $1.width }) { log("Umschalten auf \(m.width)x\(m.height)/\(m.pixelWidth): \(CGDisplaySetDisplayMode(d, m, nil).rawValue)") } else { log("Kein Retina-Modus vorhanden") } }
+}
 let win = NSWindow(contentRect: NSRect(x: 60, y: 180, width: 600, height: 420), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-let pattern = Pattern(frame: NSRect(x: 20, y: 20, width: Double(bits) * cell, height: 40)), block = NSView(frame: NSRect(x: 20, y: 80, width: 300, height: 140)), texts = TextView(frame: NSRect(x: 20, y: 250, width: 400, height: 120))
+let pattern = Pattern(frame: NSRect(x: 20, y: 20, width: Double(bits) * cell, height: 40)), drop = Drop(frame: NSRect(x: 440, y: 260, width: 140, height: 100)), block = NSView(frame: NSRect(x: 20, y: 80, width: 300, height: 140)), texts = TextView(frame: NSRect(x: 20, y: 250, width: 400, height: 120))
 block.wantsLayer = true; block.layer?.backgroundColor = CGColor(srgbRed: 0.8, green: 0.2, blue: 0.1, alpha: 1)
 /// Lage einer Ansicht in Aufnahmekoordinaten (Ursprung oben links)
 func place(_ v: NSView) -> CGRect { DispatchQueue.main.sync { let r = win.convertToScreen(v.convert(v.bounds, to: nil)); return CGRect(x: r.minX, y: NSScreen.screens[0].frame.maxY - r.maxY, width: r.width, height: r.height) } }
@@ -67,7 +81,7 @@ func tone() {
 }
 func power(_ s: [Float], _ f: Double) -> Double { let w = 2 * Double.pi * f / 48000; var a = 0.0, b = 0.0; for (i, v) in s.enumerated() { a += Double(v) * cos(w * Double(i)); b += Double(v) * sin(w * Double(i)) }; return 2 * (a * a + b * b).squareRoot() / Double(max(1, s.count)) }
 
-struct Film { var frames: [(Double, Int)] = [], left: [Float] = [], right: [Float] = [], seconds = 0.0, size = CGSize.zero, audioTracks = 0 }
+struct Film { var frames: [(Double, Int)] = [], color: [Int] = [], left: [Float] = [], right: [Float] = [], seconds = 0.0, size = CGSize.zero, audioTracks = 0 }
 func read(_ u: URL, pattern: Bool) -> Film {
     var f = Film(); let a = AVURLAsset(url: u); f.seconds = a.duration.seconds; guard let r = try? AVAssetReader(asset: a), let v = a.tracks(withMediaType: .video).first else { return f }; f.size = v.naturalSize
     let vo = AVAssetReaderTrackOutput(track: v, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]); r.add(vo); var ao: AVAssetReaderTrackOutput?; f.audioTracks = a.tracks(withMediaType: .audio).count
@@ -77,6 +91,7 @@ func read(_ u: URL, pattern: Bool) -> Film {
         guard let b = s.imageBuffer else { continue }; var t = 0
         CVPixelBufferLockBaseAddress(b, .readOnly); let p = CVPixelBufferGetBaseAddress(b)!.assumingMemoryBound(to: UInt8.self), row = CVPixelBufferGetBytesPerRow(b), w = Double(CVPixelBufferGetWidth(b)), h = CVPixelBufferGetHeight(b)
         for i in 0..<bits { let x = Int((Double(i) + 0.5) * w / Double(bits)); if p[h / 2 * row + x * 4 + 1] > 128 { t |= 1 << i } }
+        if !pattern { let q = p + Int(Double(h) * (1 - 150.0 / 420) ) * row + Int(w * 170 / 600) * 4; f.color = [Int(q[2]), Int(q[1]), Int(q[0]), 255] }
         CVPixelBufferUnlockBaseAddress(b, .readOnly); f.frames.append((s.presentationTimeStamp.seconds, t))
     }
     if let ao = ao { while let s = ao.copyNextSampleBuffer() { if let b = s.dataBuffer { var d = [Float](repeating: 0, count: b.dataLength / 4); _ = d.withUnsafeMutableBytes { CMBlockBufferCopyDataBytes(b, atOffset: 0, dataLength: b.dataLength, destination: $0.baseAddress!) }; for i in stride(from: 0, to: d.count - 1, by: 2) { f.left.append(d[i]); f.right.append(d[i + 1]) } } } }
@@ -107,7 +122,7 @@ func run() {
     check(notes().compactMap { $0["kind"] as? String } == ["arrow", "text", "number", "number", "redact"], "Objekte gesichert \(notes().map { "\($0["kind"] ?? "")" })"); check(notes().dropFirst().first?["text"] as? String == "Größe ß", "Text mit Umlauten")
     key(6 , .maskCommand); nap(1.5); check(notes().count == 4 || notes().isEmpty == false && notes().count < 5, "Rückgängig (\(notes().count) Objekte)")
     NSPasteboard.general.clearContents(); key(8, .maskCommand); nap(1); check(NSPasteboard.general.data(forType: .png).flatMap { NSBitmapImageRep(data: $0) }?.pixelsWide == i?.pixelsWide, "Kopieren legt PNG in die Zwischenablage")
-    let pics = home.appendingPathComponent("Pictures/snppr"); let saved = fresh(pics, "png", 8) { key(1, .maskCommand); nap(2); shot("06-speichern"); key(36) }; check(image(saved)?.pixelsWide == i?.pixelsWide, "Speichern-Dialog schreibt PNG")
+    let pics = home.appendingPathComponent("Pictures/snppr"); let saved = fresh(pics, "png", 8) { key(1, .maskCommand); let z = Date(); wait(90) { windows().filter { $0.1.hasPrefix(pv) }.contains { all($0.0).contains { (attr($0, kAXRoleAttribute) as? String) == "AXSheet" } } }; log(String(format: "  Dialog nach %.1f s", Date().timeIntervalSince(z))); nap(1); shot("06-speichern"); key(36) }; check(image(saved)?.pixelsWide == i?.pixelsWide, "Speichern-Dialog schreibt PNG")
     check(press(pv, "Zuschneiden"), "Werkzeug Zuschneiden"); c = find(pv, "Bild").map(frame) ?? c; dragRect(CGRect(x: c.midX - 100, y: c.midY - 30, width: 120, height: 60)); nap(1.5); i = image(e1); check(i?.pixelsWide == 120 * k && i?.pixelsHigh == 60 * k, "Zuschneiden: \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0)"); close(pv)
 
     // Fenster, von einem anderen teilweise verdeckt? Hier frei sichtbar; geprüft werden Größe und durchsichtige Ecken.
@@ -143,23 +158,28 @@ func run() {
     close("snppr – Video")
 
     // Fenster als Video, ohne Ton, mit Pause
-    engine.stop(); for (n, x) in [("Systemton", "NO"), ("Countdown", "NO")] { let d = Process(); d.executableURL = URL(fileURLWithPath: "/usr/bin/defaults"); d.arguments = ["write", "de.snppr.mac", n, "-bool", x]; try? d.run(); d.waitUntilExit() }
-    let d = Process(); d.executableURL = URL(fileURLWithPath: "/usr/bin/defaults"); d.arguments = ["write", "de.snppr.mac", "Kürzel.VideoPause", "22,393216"]; try? d.run(); d.waitUntilExit(); p.terminate(); p.waitUntilExit()
+    engine.stop(); pref("Systemton", false as CFBoolean); pref("Countdown", false as CFBoolean); pref("Kürzel.VideoPause", "22,393216" as CFString); p.terminate(); p.waitUntilExit()
     let p2 = Process(); p2.executableURL = p.executableURL; try! p2.run(); pid = p2.processIdentifier; nap(3)
     let old2 = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); click(CGPoint(x: b.maxX + 60, y: b.midY)); nap(1); key(digit[3], cs); nap(3); key(22, cs); nap(2); shot("13-pause"); key(22, cs); nap(2); key(digit[3], cs)
     var v2: URL?; check(wait(15) { v2 = list(vids, "mp4").first { !old2.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }, "Fenstervideo gespeichert"); nap(0.5); shot("14-fenstervideo")
-    if let v = v2 { let f = read(v, pattern: false); log("  \(f.frames.count) Bilder, \(String(format: "%.2f", f.seconds)) s, \(f.size)"); check(f.seconds > 3.2 && f.seconds < 5.4, "Pause fehlt im Film (\(String(format: "%.2f", f.seconds)) s)"); check(abs(f.size.width - wf.width * Double(k)) <= 2 && abs(f.size.height - wf.height * Double(k)) <= 2, "Fenstervideo: Größe") }
+    if let v = v2 { let f = read(v, pattern: false); log("  \(f.frames.count) Bilder, \(String(format: "%.2f", f.seconds)) s, \(f.size)"); check(f.seconds > 3.2 && f.seconds < 5.4, "Pause fehlt im Film (\(String(format: "%.2f", f.seconds)) s)"); check(abs(f.size.width - wf.width * Double(k)) <= 2 && abs(f.size.height - wf.height * Double(k)) <= 2, "Fenstervideo: Größe"); check(near(f.color, [204, 51, 26, 255], 16), "Video: Farbe \(f.color)") }
     close("snppr – Video")
 
     // Letzte Aufnahmen, Einstellungen
     key(digit[4], cs); check(wait(5) { windows().contains { $0.1 == "snppr – Letzte Aufnahmen" } }, "Letzte Aufnahmen"); nap(1.5); shot("15-verlauf")
     if let e = e1, let tile = find("snppr – Letzte", e.lastPathComponent) { let f = frame(tile); click(CGPoint(x: f.midX, y: f.midY)); check(wait(5) { windows().contains { $0.1.hasPrefix(pv) } }, "Aufnahme wieder geöffnet"); nap(0.7); shot("16-wieder-offen"); close(pv) } else { check(false, "Kachel nicht gefunden") }
-    close("snppr – Letzte"); check(press("snppr", "Einstellungen"), "Knopf Einstellungen"); nap(1); shot("17-einstellungen")
+    if let e = e1, let tile = find("snppr – Letzte", e.lastPathComponent) {
+        let f = frame(tile), z = place(drop); log("  Kachel \(f), Ziel \(z)"); drag(CGPoint(x: f.midX, y: f.midY), CGPoint(x: z.midX, y: z.midY)); nap(1); check(Drop.got == [e.lastPathComponent], "Ziehen aus der Liste: \(Drop.got)")
+    }
+    close("snppr – Letzte")
+    if let m = attr(AXUIElementCreateApplication(pid), "AXExtrasMenuBar"), let i = (attr(m as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement])?.first { let f = frame(i); click(CGPoint(x: f.midX, y: f.midY)); nap(1); shot("18-menue"); key(53); nap(0.5) } else { check(false, "Symbol in der Menüleiste") }
+    NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: appPath).absoluteURL, configuration: .init()); nap(2)
+    check(press("snppr", "Einstellungen"), "Knopf Einstellungen"); nap(1); shot("17-einstellungen")
     check(p2.isRunning, "App läuft am Ende noch"); p2.terminate(); check(wait(5) { !p2.isRunning }, "App beendet sich")
 }
 
-let app = NSApplication.shared; app.setActivationPolicy(.regular)
-win.title = "Testfenster"; win.backgroundColor = .windowBackgroundColor; for v in [pattern, block, texts] { win.contentView!.addSubview(v) }; win.makeKeyAndOrderFront(nil); app.activate(ignoringOtherApps: true)
+hidpi(); let app = NSApplication.shared; app.setActivationPolicy(.regular)
+win.title = "Testfenster"; win.backgroundColor = .windowBackgroundColor; for v in [pattern, block, texts, drop] { win.contentView!.addSubview(v) }; win.makeKeyAndOrderFront(nil); app.activate(ignoringOtherApps: true)
 Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { _ in pattern.needsDisplay = true }
 try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 Thread { nap(1.5); run(); log(bad == 0 ? "ALLES OK" : "\(bad) FEHLER"); exit(bad == 0 ? 0 : 1) }.start()

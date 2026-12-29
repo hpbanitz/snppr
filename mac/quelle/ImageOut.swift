@@ -17,6 +17,8 @@ enum ImageOut {
     static func put(_ i: CGImage, _ r: CGRect, _ c: CGContext) {
         c.saveGState(); c.translateBy(x: r.minX, y: r.maxY); c.scaleBy(x: 1, y: -1); c.draw(i, in: CGRect(origin: .zero, size: r.size)); c.restoreGState()
     }
+    /// Bilder immer in sRGB weitergeben: In den Farben des eigenen Bildschirms sähen sie anderswo verfälscht aus.
+    static func srgb(_ i: CGImage) -> CGImage { draw(i.width, i.height) { put(i, CGRect(x: 0, y: 0, width: i.width, height: i.height), $0) } ?? i }
     static func render(_ i: CGImage, _ notes: [Note], opaque: Bool = false) -> CGImage {
         if notes.isEmpty && !opaque { return i }
         return draw(i.width, i.height, opaque: opaque) { c in put(i, CGRect(x: 0, y: 0, width: i.width, height: i.height), c); notes.forEach { $0.paint(c) } } ?? i
