@@ -36,6 +36,7 @@ func pref(_ k: String, _ v: CFPropertyList) { CFPreferencesSetAppValue(k as CFSt
 func hidpi() {
     let d = CGMainDisplayID(), l = CGDisplayCopyAllDisplayModes(d, [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary) as? [CGDisplayMode] ?? []
     log("Bildschirmmodi: " + l.map { "\($0.width)x\($0.height)/\($0.pixelWidth)" }.joined(separator: " "))
+    if l.filter({ $0.width == 1920 }).first != nil && CGDisplayBounds(d).width < 1900 { CGDisplaySetDisplayMode(d, l.first { $0.width == 1920 }!, nil) }
     if CommandLine.arguments.contains("retina") { if let m = l.filter({ $0.pixelWidth == 2 * $0.width && $0.width >= 1200 }).max(by: { $0.width < $1.width }) { log("Umschalten auf \(m.width)x\(m.height)/\(m.pixelWidth): \(CGDisplaySetDisplayMode(d, m, nil).rawValue)") } else { log("Kein Retina-Modus vorhanden") } }
 }
 let win = NSWindow(contentRect: NSRect(x: 60, y: 180, width: 600, height: 420), styleMask: [.titled, .closable], backing: .buffered, defer: false)
@@ -50,7 +51,7 @@ func key(_ k: Int, _ f: CGEventFlags = []) { for d in [true, false] { let e = CG
 func type(_ s: String) { for c in s { var u = Array(String(c).utf16); for d in [true, false] { let e = CGEvent(keyboardEventSource: src, virtualKey: 0, keyDown: d)!; e.flags = []; e.keyboardSetUnicodeString(stringLength: u.count, unicodeString: &u); e.post(tap: .cghidEventTap); nap(0.02) } } }
 func mouse(_ t: CGEventType, _ p: CGPoint, clicks: Int64 = 1) { let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!; e.flags = []; e.setIntegerValueField(.mouseEventClickState, value: clicks); e.post(tap: .cghidEventTap); nap(0.03) }
 func click(_ p: CGPoint) { mouse(.mouseMoved, p); nap(0.1); mouse(.leftMouseDown, p); mouse(.leftMouseUp, p); nap(0.15) }
-func drag(_ a: CGPoint, _ b: CGPoint, hold: String? = nil) { mouse(.mouseMoved, a); nap(0.15); mouse(.leftMouseDown, a); for i in 1...10 { let k = CGFloat(i) / 10; mouse(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k)) }; nap(0.1); if let h = hold { nap(0.5); mouse(.leftMouseDragged, b); shot(h); mouse(.leftMouseDragged, b); nap(0.3) }; mouse(.leftMouseUp, b); nap(0.15) }
+func drag(_ a: CGPoint, _ b: CGPoint, hold: String? = nil) { mouse(.mouseMoved, a); nap(0.15); mouse(.leftMouseDown, a); for i in 1...(hold == nil ? 10 : 40) { let k = CGFloat(i) / (hold == nil ? 10 : 40); mouse(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k)) }; nap(0.1); if let h = hold { nap(0.5); mouse(.leftMouseDragged, b); shot(h); mouse(.leftMouseDragged, b); nap(0.3) }; mouse(.leftMouseUp, b); nap(0.15) }
 func dragRect(_ r: CGRect) { drag(r.origin, CGPoint(x: r.maxX, y: r.maxY)) }
 let cs: CGEventFlags = [.maskControl, .maskShift]; let digit = [18, 19, 20, 21, 23]
 
@@ -103,13 +104,13 @@ func read(_ u: URL, pattern: Bool) -> Film {
 
 func tonprobe() {
     pref("Countdown", false as CFBoolean); let pt = place(pattern)
-    for v in ["-", "b", "g", "s", "-", "f", "bf"] {
-        let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); p.environment = ProcessInfo.processInfo.environment.merging(["TON": v]) { $1 }; try! p.run(); pid = p.processIdentifier; nap(2.5)
+    for v in ["vorher", "vorher", "spaeter", "spaeter", "spaeter"] {
+        let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { !windows().isEmpty }; nap(1.5)
         func play() -> Process { let q = Process(); q.executableURL = URL(fileURLWithPath: "/usr/bin/afplay"); q.arguments = [out.appendingPathComponent("ton.wav").path]; try! q.run(); return q }
-        var q: Process?; if !v.contains("f") { q = play(); nap(1) }
+        var q: Process?; if v == "vorher" { q = play(); nap(1) }
         let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); dragRect(pt); nap(1); key(digit[3], cs); nap(2); if q == nil { q = play() }; nap(3); key(digit[3], cs)
         var n: URL?; wait(15) { n = list(vids, "mp4").first { !old.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }; nap(0.5)
-        if let n = n { let f = read(n, pattern: true); let e = f.left.suffix(24000 + 4800).prefix(24000); log("OK      TONPROBE \(v): Länge \(f.seconds), Spitze \(f.left.map(abs).max() ?? 0), 440 Hz \(power(Array(e), 440))") } else { log("FEHLER  TONPROBE \(v) kein Video") }
+        if let n = n { let f = read(n, pattern: true); let w = stride(from: 0, to: f.left.count - 12000, by: 12000).map { power(Array(f.left[$0..<$0 + 12000]), 440) }, e = w.dropLast(2).suffix(4); check(e.allSatisfy { $0 > 0.2 }, "Ton \(v) gestartet, je Viertelsekunde: " + w.map { String(format: "%.1f", $0) }.joined(separator: " ")) } else { log("FEHLER  TONPROBE \(v) kein Video") }
         q?.terminate(); p.terminate(); p.waitUntilExit(); nap(0.5)
     }
 }

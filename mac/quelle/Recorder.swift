@@ -65,15 +65,13 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
         if microphone { try openMic() }
         let s = SCStream(filter: filter, configuration: conf, delegate: self); stream = s
         try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: q)
-        // Der Ton läuft über einen eigenen Strom: Sobald im Bild Fenster ausgeblendet sind, liefert macOS dort nur Stille.
-        let dbgv = ProcessInfo.processInfo.environment["TON"] ?? ""
+        // Der Ton läuft über einen eigenen Strom: So kommt auch bei Fensteraufnahmen der ganze Ton des Macs mit.
         if systemAudio, let d = c.displays.first {
-            let ac = SCStreamConfiguration(); ac.width = 16; ac.height = 16; ac.minimumFrameInterval = CMTime(value: 1, timescale: 1); ac.capturesAudio = true; ac.sampleRate = 48000; ac.channelCount = 2; ac.excludesCurrentProcessAudio = !dbgv.contains("b")
-            if dbgv.contains("g") { ac.width = 64; ac.height = 64; ac.minimumFrameInterval = CMTime(value: 1, timescale: 60) }
+            let ac = SCStreamConfiguration(); ac.width = 16; ac.height = 16; ac.minimumFrameInterval = CMTime(value: 1, timescale: 1); ac.capturesAudio = true; ac.sampleRate = 48000; ac.channelCount = 2; // Nicht den eigenen Ton ausnehmen (excludesCurrentProcessAudio): Damit bleibt auch stumm, was vor der Aufnahme schon spielte.
             let a = SCStream(filter: SCContentFilter(display: d, excludingWindows: []), configuration: ac, delegate: nil); sound = a
             try a.addStreamOutput(self, type: .audio, sampleHandlerQueue: q); try a.addStreamOutput(self, type: .screen, sampleHandlerQueue: q); try await a.startCapture()
         }
-        if !dbgv.contains("s") { try await s.startCapture() } else { try await s.startCapture(); try await sound?.stopCapture(); try await Task.sleep(nanoseconds: 500_000_000); try await sound?.startCapture() }
+        try await s.startCapture()
         try await withCheckedThrowingContinuation { (k: CheckedContinuation<Void, Error>) in
             q.async {
                 if let e = self.broken { k.resume(throwing: e) } else if self.latest != nil { k.resume() } else { self.first = k }

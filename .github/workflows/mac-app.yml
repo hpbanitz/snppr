@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-26-intel]
-        teil: [ton]
+        os: [macos-15-intel, macos-26-intel, macos-15]
+        teil: [normal, ton]
     steps:
       - uses: actions/checkout@v5
       - run: mac/bauen.sh "$PWD/bau"

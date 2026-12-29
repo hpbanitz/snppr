@@ -28,7 +28,7 @@ Tests: `test/Tests.swift`, laufen bei jedem Push auf den Zweig `mac-app` auf Git
 - **Neu geschrieben statt übertragen.** Windows Forms gibt es auf dem Mac nicht; Aussehen, Bedienung und Varianten sind übernommen.
 - **Ab macOS 13.** Ältere Fassungen können keinen Systemton ohne Zusatztreiber aufnehmen.
 - **Video in zwei Schritten.** `prepare()` startet die Aufnahme und wartet auf das erste Bild, `start()` legt den Nullpunkt fest und schreibt dieses Bild sofort. So fehlt der Anfang nicht.
-- **Systemton über einen eigenen Strom.** Blendet man im Videostrom Fenster aus (die Steuerleiste), liefert macOS dort nur Stille. Unter macOS 26 gilt das auch für `excludingApplications`.
+- **Systemton über einen eigenen Strom**, damit auch bei Fensteraufnahmen der ganze Ton des Macs mitkommt. `excludesCurrentProcessAudio` bleibt aus: Eingeschaltet lieferte macOS 15 und 26 nur Stille für alles, was vor der Aufnahme schon spielte (gemessen).
 - **Systemton und Mikrofon in einer Spur.** Browser und Chats spielen sonst nur die erste ab.
 - **Kürzel Ctrl+Umschalt+Ziffer.** Cmd+Umschalt+3 bis 5 gehören Apple, Alt+Umschalt+Buchstabe der Browsererweiterung. `RegisterEventHotKey` braucht keine Freigabe.
 - **Fenster werden einzeln aufgenommen**, auch verdeckt und mit durchsichtigen Ecken. Menüs kommen aus dem eingefrorenen Bild, weil sie beim Auswählen verschwinden.
