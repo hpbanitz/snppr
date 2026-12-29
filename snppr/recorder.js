@@ -252,6 +252,37 @@ function finish() {
 
 let saving = false;
 
+// Hört eine andere Erweiterung bei Downloads mit, verwirft Chrome den Namen aus
+// download() und nimmt den letzten Teil der Adresse, bei blob: also eine Kennung.
+// Deshalb wird das Video kurz als Datei mit richtigem Namen im Browser abgelegt.
+// Firefox kennt weder das Problem noch diese Schnittstelle, dort genügt blob:.
+const browserFiles = () => new Promise((ok, no) => webkitRequestFileSystem(window.TEMPORARY, 1, ok, no));
+
+async function saveSource(data, name) {
+  try {
+    const { root } = await browserFiles();
+    const file = await new Promise((ok, no) => root.getFile(name, { create: true }, ok, no));
+    const remove = () => file.remove(() => {}, () => {});
+    try {
+      const writer = await new Promise((ok, no) => file.createWriter(ok, no));
+      await new Promise((ok, no) => { writer.onwrite = ok; writer.onerror = () => no(writer.error); writer.write(data); });
+    } catch (e) {
+      remove();
+      throw e;
+    }
+    return { url: file.toURL(), free: remove };
+  } catch (e) {
+    const url = URL.createObjectURL(data);
+    return { url, free: () => URL.revokeObjectURL(url) };
+  }
+}
+
+// Reste entfernen, falls der Tab mitten im Speichern geschlossen wurde.
+if (window.webkitRequestFileSystem) {
+  browserFiles().then(({ root }) => root.createReader().readEntries(
+    (list) => list.forEach((f) => f.remove(() => {}, () => {})), () => {})).catch(() => {});
+}
+
 function saveNote(text, warn, downloadId) {
   $('saveText').textContent = text;
   $('saveText').classList.toggle('warn', !!warn);
@@ -268,12 +299,13 @@ async function save() {
   const p = (n) => String(n).padStart(2, '0');
   const stamp = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
     '_' + p(d.getHours()) + '-' + p(d.getMinutes()) + '-' + p(d.getSeconds());
-  const url = URL.createObjectURL(current);
+  const filename = 'snppr-video_' + stamp + '.' + format.ext;
   saving = true;
   $('save').disabled = $('again').disabled = true;
   saveNote('Speicherort wählen …');
+  const source = await saveSource(current, filename);
   try {
-    const id = await chrome.downloads.download({ url, filename: 'snppr-video_' + stamp + '.' + format.ext, saveAs: true });
+    const id = await chrome.downloads.download({ url: source.url, filename, saveAs: true });
     let item;
     for (;;) {
       [item] = await chrome.downloads.search({ id });
@@ -290,7 +322,7 @@ async function save() {
     if (/cancell?ed/i.test(text)) saveNote(saved ? 'Speichern abgebrochen.' : 'Nicht gespeichert. Das Video ist noch hier, bis du den Tab schließt.', true);
     else saveNote('Speichern fehlgeschlagen: ' + text, true);
   } finally {
-    URL.revokeObjectURL(url);
+    source.free();
     saving = false;
     $('save').disabled = $('again').disabled = false;
   }
