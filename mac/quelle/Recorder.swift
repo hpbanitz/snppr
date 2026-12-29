@@ -14,6 +14,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
     private let q = DispatchQueue(label: "snppr.aufnahme", qos: .userInteractive)
     private var stream: SCStream?, mic: AVCaptureSession?, writer: AVAssetWriter!, video: AVAssetWriterInput!, audio: AVAssetWriterInput?, adaptor: AVAssetWriterInputPixelBufferAdaptor!
     private var latest: CVPixelBuffer?, parts: [Part] = [], lastOut = CMTime.invalid, timer: DispatchSourceTimer?, mixer = Mixer(), wantSystem = false, wantMic = false
+    private var dbg = 0
     private var first: CheckedContinuation<Void, Error>?, broken: Error?, closing = false
     private(set) var url: URL!
     /// Aufgerufen auf dem Hauptfaden, wenn die Aufnahme von außen endet (Fenster geschlossen, Bildschirm abgezogen).
@@ -134,6 +135,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
         sound(s, .microphone, t)
     }
     private func sound(_ s: CMSampleBuffer, _ from: Mixer.Source, _ t: CMTime) {
+        dbg += 1; if dbg < 4 || dbg % 100 == 0 { NSLog("TON %@ pts %f uhr %f map %@ flags %d n %d", "\(from)", t.seconds, Recorder.clock().seconds, "\(String(describing: map(t)?.seconds))", Int(s.formatDescription?.audioStreamBasicDescription?.mFormatFlags ?? 0), s.numSamples) }
         guard let o = map(t), let f = s.formatDescription?.audioStreamBasicDescription, f.mFormatFlags & kAudioFormatFlagIsFloat != 0 else { return }
         let n = s.numSamples, inter = f.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0, ch = Int(f.mChannelsPerFrame)
         try? s.withAudioBufferList { l, _ in
