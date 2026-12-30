@@ -90,7 +90,7 @@ final class Preview {
         // Schieberegler in Zweierpotenzen: Mitte ist 100 %, links bis 12,5 %, rechts bis 400 %.
         let view = NSStackView(); view.spacing = 2; view.translatesAutoresizingMaskIntoConstraints = false; foot.addSubview(view)
         slider = NSSlider(value: 0, minValue: -3, maxValue: 2, target: nil, action: nil); slider.controlSize = .small; slider.toolTip = "Größe der Ansicht; ändert die gespeicherte Datei nicht"; slider.setAccessibilityLabel("Größe der Ansicht"); slider.widthAnchor.constraint(equalToConstant: 150).isActive = true
-        action(slider) { [weak self] in guard let me = self else { return }; let v = me.slider.doubleValue; me.canvas.setZoom(abs(v) < 0.08 ? 1 : CGFloat(pow(2, v))) }       // rastet bei 100 % ein
+        action(slider) { [weak self] in guard let me = self else { return }; let v = me.slider.doubleValue; me.canvas.setZoom(abs(v) < 0.12 ? 1 : CGFloat(pow(2, v))) }       // rastet bei 100 % ein
         percent = Button("100 %", "", .tool, width: 60, height: 24, help: "Originalgröße") { [weak self] in self?.canvas.setZoom(1) }
         fit = Button("Einpassen", "", .tool, width: 80, height: 24, help: "Auf die Fenstergröße verkleinern") { [weak self] in self?.canvas.setZoom(1, fit: true) }
         for b in [Button("", "minus", .tool, width: 26, height: 24, help: "Ansicht verkleinern") { [weak self] in self?.canvas.step(1 / 1.25) }, slider, Button("", "plus", .tool, width: 26, height: 24, help: "Ansicht vergrößern") { [weak self] in self?.canvas.step(1.25) }, percent, fit] as [NSView] { view.addArrangedSubview(b) }

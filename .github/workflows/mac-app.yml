@@ -19,6 +19,7 @@ jobs:
       - run: mkdir testbau && cp mac/test/Tests.swift testbau/main.swift && swiftc -swift-version 5 testbau/main.swift mac/quelle/Format.swift -o snppr-tests
       # Das eingebaute Scheingerät liefert keinen Ton. BlackHole ist Lautsprecher und Mikrofon zugleich.
       - name: Virtuelles Tongerät
+        if: contains(fromJSON('["normal", "ton", "tonverzug", "raster"]'), matrix.teil)
         timeout-minutes: 4
         continue-on-error: true
         run: |
