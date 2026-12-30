@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 30.12.2026, Version 1.16.0
+Stand: 30.12.2026, Version 1.17.0
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -18,7 +18,7 @@ Der Name „snppr“ (klein geschrieben) hat Hans-Peter am 28.12.2026 festgelegt
 | Video starten/beenden | Alt+Umschalt+V | Öffnet den Aufnahme-Tab (dort Enter zum Starten) bzw. beendet die laufende Aufnahme. |
 | Video Pause/Weiter | nicht vorbelegt | |
 
-Nach einem Screenshot öffnet sich ein Tab mit Vorschau und den Ausgaben PNG, JPG, PDF als eine lange Seite, PDF auf A4-Seiten und Zwischenablage. In der Vorschau lassen sich Pfeil, Rahmen, Text, Marker und Schwärzung einzeichnen und nachträglich ändern. „Text kopieren“ erkennt den Text im Bild, kopiert ihn und zeigt ihn in einem bearbeitbaren Feld. Aufbewahrt werden die letzten 10 Aufnahmen, lokal im Browser.
+Nach einem Screenshot öffnet sich ein Tab mit Vorschau und den Ausgaben PNG, JPG, PDF als eine lange Seite, PDF auf A4-Seiten und Zwischenablage. In der Vorschau lassen sich Pfeil, Linie, Freihandlinie, Rahmen, Text, Nummern oder Buchstaben, Symbole, Marker und Schwärzung einzeichnen und nachträglich ändern. „Text kopieren“ erkennt den Text im Bild, kopiert ihn und zeigt ihn in einem bearbeitbaren Feld. Aufbewahrt werden die letzten 10 Aufnahmen, lokal im Browser.
 
 Video: Tab, Fenster oder ganzer Bildschirm, wahlweise mit Ton und Mikrofon, als MP4 (H.264) oder WebM, Qualität in drei Stufen. Auf Wunsch ein schwebendes Steuerfenster mit Zeit, Pause und Beenden.
 
@@ -86,6 +86,7 @@ Sonderfälle:
 
 Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright an nachgebauten Seiten mit Overlays, inneren Scrollbereichen und Shadow-DOM.
 
+- **Im Testbrowser geprüft (Version 1.17.0):** Linie, Pfeil, Freihand und Rahmen in allen vier Stricharten, Nummern, Buchstaben, Symbole, Ändern, Neuladen, PNG und PDF in Chrome 159 bei 100 und 200 %; Zeichnen und Einrechnen in Firefox 162 bei 100 %. Aufnahme mit 9000 px Höhe ohne sichtbare Naht zwischen den Streifen. Raue Striche entstehen mit SVG-Filtern (Rauschen); ihre Körnung sieht in Chrome und Firefox ähnlich, aber nicht gleich aus.
 - **Im Testbrowser geprüft (Version 1.16.0):** Vorschau in Chrome 159 bei 100, 110, 125, 150, 175 und 200 %: Originalgröße stimmt auf den Bildpunkt; bei 100, 125, 150 und 200 % Regler, Stufen, Einpassen, Klick ins Bild, Strg und Mausrad. Firefox 162 bei 100 %: Originalgröße, Regler, Stufe, Klick. Einzeichnen bei 100 und 200 %. Echte Trackpad-Geste nicht geprüft.
 - **Im Testbrowser geprüft (Version 1.15.1):** Taste W in Chrome 159 und Firefox 162.
 - **Im Testbrowser geprüft (Version 1.15.0):** Chrome 159 bei 100 und 125 %: Ecken, Seiten, Verschieben, Knopf, Eingabetaste, Alt an der Ecke, getippte Größe im stehenden Rahmen; bei 100 % dazu Überkreuzziehen, Seitenrand, neuer Rahmen daneben, Umschalt beim Loslassen, Rahmen höher als das Fenster. Firefox 162: Bereich, Alt, Wiederholen, feste Größen. Aufnahmetests in Chrome erneut bestanden. Nicht geprüft: Brave, Windows, macOS, Bedienung per Finger.
@@ -127,7 +128,7 @@ Grenzen der Testumgebung, die man kennen muss:
 
 - Firefox-Paket bei Mozilla signieren lassen.
 - Chrome Web Store: Eintrag ist vorbereitet (`store/Store-Eintrag.html`, Bilder, Paket mit `manifest.json` auf der obersten Ebene). Zuerst nur auf Deutsch und mit dem Zusatz „Screenshot“ im Namen (Entscheidung vom 29.12.2026 nach der Namensrecherche). Konto, Gebühr und Einreichen macht Hans-Peter. Datenschutzseite: https://snppr.de/datenschutz
-- Nicht gebaut: Nummern und Zuschneiden im Bild (kann die Windows-App); Schneiden von Videos; Hervorhebung von Mausklicks; GIF-Export; Aufnahme mit seitlichem Scrollen.
+- Nicht gebaut: Zuschneiden im Bild (kann die Windows-App); Schneiden von Videos; Hervorhebung von Mausklicks; GIF-Export; Aufnahme mit seitlichem Scrollen.
 
 ## Versionen
 
@@ -157,3 +158,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.15.0 | Bereich auswählen: Rahmen bleibt nach dem Aufziehen stehen und lässt sich anpassen, Knopf „Aufnehmen“ |
 | 1.15.1 | Taste W wiederholt in der Bereichsauswahl den letzten Bereich (vorher Eingabetaste), wie in den Apps |
 | 1.16.0 | Vorschau in Originalgröße (ein Bildpunkt der Aufnahme = ein Punkt des Bildschirms, auch auf Retina), Ansicht per Schieberegler skalierbar |
+| 1.17.0 | Bearbeiten: gerade Linie, Freihandlinie, vier Stricharten bis zur Kreide, Nummern und Buchstaben, 16 Symbole |

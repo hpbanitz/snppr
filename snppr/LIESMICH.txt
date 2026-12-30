@@ -62,7 +62,10 @@ Zwischenablage kopieren. PDF gibt es als eine lange Seite oder auf A4-Seiten ver
 Die Vorschau zeigt die Aufnahme in Originalgröße. Unten rechts lässt sich die Ansicht mit dem Schieberegler
 vergrößern und verkleinern, auch mit Strg und Mausrad oder zwei Fingern auf dem Trackpad. "Einpassen"
 verkleinert auf die Fensterbreite, ein Klick auf die Prozentzahl stellt 100 % her. Die Datei ändert sich nicht.
-Bearbeiten: Pfeil, Rahmen, Text, Marker und Schwärzen über die Leiste oberhalb des Bildes. "Auswählen"
+Bearbeiten: Pfeil, Linie, Freihand, Rahmen, Text, Nummern, Symbole, Marker und Schwärzen über die Leiste
+oberhalb des Bildes. Striche gibt es glatt, leicht rau, wie Wachsstift und wie Kreide. Nummern zählen von
+selbst weiter, wahlweise als 1 2 3, A B C oder a b c; Doppelklick ändert eine Nummer. Mit Umschalt rasten
+Linien und Pfeile in 45-Grad-Schritten ein. "Auswählen"
 verschiebt und ändert Eingezeichnetes, Doppelklick ändert einen Text, Entf löscht, Strg+Z macht rückgängig.
 Im gespeicherten oder kopierten Bild ist Geschwärztes endgültig weg. Die unbearbeitete Aufnahme bleibt aber
 bei den letzten 10 im eigenen Browser erhalten.
