@@ -123,7 +123,7 @@ namespace SnpprTests
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
             foreach (var step in new Dictionary<string, Action> { { "ton", RealSound }, { "video", Videos }, { "zeichnen", Drawing }, { "app", AppTests }, { "rahmen", Frames }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
             {
-                if (only != "" && only != step.Key) continue;
+                if (only != "" && !only.Split('+').Contains(step.Key)) continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
             }
             string log = Path.Combine(Settings.Dir, "fehler.txt"); if (File.Exists(log)) Console.WriteLine("PROTOKOLL " + File.ReadAllText(log));
@@ -378,7 +378,7 @@ namespace SnpprTests
             Thread.Sleep(600); var gone = at(540, 60); Click(gone.X, gone.Y); Click(gone.X, gone.Y); Thread.Sleep(150); Check(last().Pts.Length == 5 && !last().Pts.Contains(new Point(540, 60)), "Doppelklick löscht die Ecke: " + last().Pts.Length);
             Thread.Sleep(600); var twice = at(485, 125); int had = last().Pts.Length; Click(twice.X, twice.Y); Click(twice.X, twice.Y); Thread.Sleep(150); Check(last().Pts.Length == had + 1, "Doppelklick auf eine Seitenmitte legt nur an: " + last().Pts.Length); Key(Keys.ControlKey, Keys.Z);
             // Kontur aus und an, nie unsichtbar
-            Click(at(300, 90).X, at(300, 90).Y); Thread.Sleep(100); if (c.Selected == null) Check(false, "Kontur greifbar"); Menu(pv, "Strich", "Ohne Kontur"); Check(last().Bare && last().Fill == Fill.Color && last().FillAlpha == 40, "Ohne Kontur füllt mit der Konturfarbe"); Menu(pv, "Fläche", "Keine Fläche"); Check(!last().Bare && last().Fill == Fill.None, "Keine Fläche zeigt die Kontur");
+            Click(at(350, 230).X, at(350, 230).Y); Thread.Sleep(100); if (c.Selected == null) Check(false, "Kontur greifbar"); Menu(pv, "Strich", "Ohne Kontur"); Check(last().Bare && last().Fill == Fill.Color && last().FillAlpha == 40, "Ohne Kontur füllt mit der Konturfarbe"); Menu(pv, "Fläche", "Keine Fläche"); Check(!last().Bare && last().Fill == Fill.None, "Keine Fläche zeigt die Kontur");
             Menu(pv, "Fläche", "Verpixeln"); Menu(pv, "Strich", "Größe groß"); Menu(pv, "Farbe", "Petrol"); Check(last().Fill == Fill.Pixel && last().Color.ToArgb() == Styles.Petrol.ToArgb() && Math.Abs(last().Width - 8 * s) < 0.1, "Kontur und Fläche getrennt");
             // leerer Rahmen lässt innen zeichnen
             Key(Keys.Escape); Menu(pv, "Form", "Rahmen"); pull(600, 40, 860, 200); Menu(pv, "Form", "Pfeil"); pull(640, 160, 800, 90); Check(last().Kind == Tool.Arrow && c.Notes.Count == 4 && last().Color.ToArgb() == Styles.Petrol.ToArgb(), "Pfeil im leeren Rahmen, Farbe gilt für alle Werkzeuge: " + c.Notes.Count);
@@ -426,7 +426,7 @@ namespace SnpprTests
             Key(Keys.ControlKey, Keys.Z); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(150); Check(Has(mid, Styles.Coral), "Rückgängig"); Key(Keys.ControlKey, Keys.Y); Thread.Sleep(150); Check(Has(mid, Styles.Palette[4]), "Wiederholen"); Key(Keys.ControlKey, Keys.Y);
             Menu(pv, "Form", "Rahmen"); Push(pv, "Variante", 2); Screenshot("7-editor-rahmen").Dispose(); Drag(cx - 180, cy - 90, cx - 60, cy - 40); Up(); Thread.Sleep(150); Check(Has(new Rectangle(cx - 154, cy - 94, 8, 8), Theme.Amber), "Variante Rahmen");
             // verschieben und an der Ecke größer ziehen
-            Drag(cx - 120, cy - 65, cx - 120, cy - 45); Up(); Drag(cx - 60, cy - 20, cx - 40, cy); Up(); Thread.Sleep(150);
+            Drag(cx - 120, cy - 65, cx - 120, cy - 45); Up(); keybd_event(0x10, 0, 0, IntPtr.Zero); Drag(cx - 60, cy - 20, cx - 40, cy); Up(); keybd_event(0x10, 0, 2, IntPtr.Zero); Thread.Sleep(150);
             Check(Has(new Rectangle(cx - 44, cy - 57, 8, 8), Theme.Amber), "Rahmen verschoben und vergrößert"); Screenshot("7-editor-rahmen-gezogen").Dispose();
             Push(pv, "Nummer"); Click(cx + 60, cy + 20); Click(cx + 110, cy + 20); Screenshot("7-editor-nummer").Dispose();
             Menu(pv, "Fläche", "Bernstein"); Drag(cx + 20, cy + 50, cx + 160, cy + 75); Up(); Screenshot("7-editor-marker").Dispose();
