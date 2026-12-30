@@ -6,7 +6,7 @@ Bildschirmfotos, Text aus Bildern und Videos in jedem Programm. Für macOS 13 un
 Starten
 1. ZIP doppelklicken und snppr in den Ordner "Programme" ziehen. Das ist wichtig: Aus "Downloads" gestartet, vergisst
    macOS die Freigabe für die Bildschirmaufnahme.
-2. Mit der rechten Maustaste auf snppr klicken und "Öffnen" wählen, in Path Finder "Öffnen mit" und dann "snppr.app".
+2. Mit der rechten Maustaste auf snppr klicken und "Öffnen" wählen, in Path Finder "Öffnen mit" und dann snppr.
    Beim Doppelklick bietet macOS nur "Abbrechen" und "In den Papierkorb legen" an, weil snppr nicht über ein
    Apple-Entwicklerkonto signiert ist. Dann "Abbrechen" klicken und den Rechtsklick nehmen.
 3. "Dennoch öffnen" klicken. Erscheint das nicht: Apfel-Menü, Systemeinstellungen, "Datenschutz & Sicherheit", ganz
