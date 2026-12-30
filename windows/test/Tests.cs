@@ -295,7 +295,7 @@ namespace SnpprTests
                 for (int r = 0; r < 5; r++)
                 {
                     if (r > 0) Key(Keys.Escape); if (c.Tool == Tool.None) Check(false, "Escape hebt nur die Auswahl auf");
-                    if (k == 0 && r == 4) Menu(pv, "Strich", "Größe sehr breit"); else if (k == 0 && r == 0) Menu(pv, "Strich", "Größe groß"); else Push(pv, "Strich");
+                    if (k == 0 && r == 4) Menu(pv, "Strich", "Größe sehr breit"); else if (k == 0 && r == 0) Menu(pv, "Strich", "Größe groß"); Push(pv, "Strich");
                     var m = Wait("snppr Menü", 3000); Push(m, Rough.Names[r]); if (k == 1 && r == 1) Screenshot("z-strichmenue").Dispose(); Key(Keys.Escape); Thread.Sleep(60);
                     int x0 = 60 + k * 215, y0 = 70 + r * 62; if (k == 2) { var p = at(x0, y0 + 20); Move(p.X, p.Y); Native.mouse_event(2, 0, 0, 0, IntPtr.Zero); for (int i = 1; i <= 24; i++) { p = at(x0 + i * 7, y0 + 20 + (int)(18 * Math.Sin(i / 2.5))); Move(p.X, p.Y); } Up(); }
                     else pull(x0, y0 + (k == 3 ? 0 : 34), x0 + 165, y0 + (k == 3 ? 38 : 6));

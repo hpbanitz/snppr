@@ -20,7 +20,8 @@ Eigenständige App für Windows 10 und 11, eine einzige EXE ohne Installation.
 
 - Bildschirmfotos von Bereich, Fenster, Element, ganzem Bildschirm oder langen Inhalten
 - Rahmen nach dem Aufziehen anpassen, mit Alt auf Standardgrößen einrasten, feste Größe wählen oder eintippen, letzten Bereich mit W wiederholen
-- Nachträglich änderbare Pfeile, Rahmen, Texte, Nummern, Marker und Schwärzungen, Zuschneiden
+- Pfeile, Linien, Freihand, Rahmen und Vielecke, Text, Nummern, Buchstaben und Symbole einzeichnen und nachträglich ändern
+- Stellen hervorheben, schwärzen, verwischen oder verpixeln, Bild zuschneiden
 - Text aus Bildern kopieren, Videoaufnahme als MP4
 - Fenster „Letzte Aufnahmen“, aus dem sich Bilder in Ordner und Webformulare ziehen lassen
 
