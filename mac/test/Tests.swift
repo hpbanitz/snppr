@@ -155,7 +155,7 @@ func run() {
 
     // Bearbeiten: Pfeil, Text, Nummer, Schwärzen
     let pv = "snppr – Aufnahme"; var c = find(pv, "Bild").map(frame) ?? .zero; log("  Bildfläche \(c)"); let m = CGPoint(x: c.midX, y: c.midY)
-    check(press(pv, "Pfeil"), "Werkzeug Pfeil"); drag(CGPoint(x: m.x - 100, y: m.y + 35), CGPoint(x: m.x - 20, y: m.y - 25)); nap(0.3); shot("03-pfeil")
+    check(press(pv, "Form") && { nap(0.3); return press(pv, "Pfeil") }(), "Werkzeug Pfeil"); drag(CGPoint(x: m.x - 100, y: m.y + 35), CGPoint(x: m.x - 20, y: m.y - 25)); nap(0.3); shot("03-pfeil")
     check(press(pv, "Text"), "Werkzeug Text"); click(CGPoint(x: m.x + 5, y: m.y - 30)); type("Größe ß"); nap(0.3); shot("04-text"); key(36, .maskCommand); nap(0.3)
     check(press(pv, "Nummer"), "Werkzeug Nummer"); click(CGPoint(x: m.x - 110, y: m.y - 30)); click(CGPoint(x: m.x - 75, y: m.y - 30))
     check(press(pv, "Schwärzen"), "Werkzeug Schwärzen"); dragRect(CGRect(x: m.x + 60, y: m.y + 10, width: 50, height: 30)); nap(1.5); shot("05-bearbeitet")
@@ -315,12 +315,12 @@ func werkzeuge() {
     form("Linie"); for i in 0..<5 { stroke(i == 4 ? "sehr breit" : "groß", i); if i == 3 { shot("82-strich") }; drag(P(40, 40 + Double(i) * 45), P(330, 60 + Double(i) * 45)); key(53) }
     form("Freihand")
     for i in 0..<5 { stroke(i == 4 ? "breit" : "groß", i); let y = 60 + Double(i) * 45; mouse(.mouseMoved, P(370, y)); mouse(.leftMouseDown, P(370, y)); for q in 1...60 { let d = Double(q), py: Double = y + 16 * sin(d / 4); mouse(.leftMouseDragged, P(370 + d * 4.5, py)) }; mouse(.leftMouseUp, P(640, y + 16 * sin(15))); nap(0.2); key(53) }
-    form("Pfeil"); for i in 0..<5 { stroke(i == 3 ? "breit" : "groß", i); drag(P(690, 60 + Double(i) * 45), P(960, 40 + Double(i) * 45)); key(53) }
+    form("Pfeil"); for i in 0..<5 { stroke(i == 3 ? "breit" : "groß", i); key(53); nap(0.1); drag(P(690, 60 + Double(i) * 45), P(960, 40 + Double(i) * 45)); key(53) }
     form("Rahmen"); for i in 0..<5 { stroke("mittel", i); let x = 40 + Double(i) * 110; dragRect(CGRect(x: o.x + x, y: o.y + 260, width: 85, height: 60)); key(53) }
     tool("Nummer"); tool("1 2 3"); click(P(620, 290)); click(P(670, 290)); shot("83-nummer-optionen"); tool("A B C"); for x in [720.0, 770, 820] { click(P(x, 290)) }; tool("a b c"); click(P(870, 290)); tool("1 2 3"); click(P(920, 290))
     tool("Symbol"); shot("84-symbol-optionen")
     for (i, n) in ["Häkchen", "Falsch", "Ausrufezeichen", "Fragezeichen", "Info", "Warnung", "Lächeln", "Traurig", "Stern", "Herz", "Blitz", "Fahne", "Idee", "Schloss", "Lupe", "Mauszeiger"].enumerated() { tool(n); click(P(60 + Double(i % 8) * 80, 380 + Double(i / 8) * 80)); key(53) }
-    key(53); drag(P(720, 360), P(860, 480)); nap(0.3); tool("Farbe Lagune"); tool("Marker"); dragRect(CGRect(x: o.x + 30, y: o.y + 500, width: 300, height: 40)); nap(1.8); shot("85-alles")
+    drag(P(720, 360), P(860, 480)); nap(0.3); tool("Farbe Lagune"); tool("Marker"); dragRect(CGRect(x: o.x + 30, y: o.y + 500, width: 300, height: 40)); nap(1.8); shot("85-alles")
     let l = notes(), kinds = l.compactMap { $0["kind"] as? String }; log("  Objekte: \(kinds.joined(separator: " "))")
     for (n, w) in [("line", 5), ("pen", 5), ("arrow", 5), ("frame", 5), ("number", 7), ("symbol", 17), ("marker", 1)] { let g = kinds.filter { $0 == n }.count; check(g == w, "Objekte \(n): \(g), erwartet \(w)") }
     check(l.compactMap { $0["kind"] as? String == "number" ? $0["text"] as? String : nil } == ["1", "2", "A", "B", "C", "a", "3"], "Zählweise \(l.compactMap { $0["kind"] as? String == "number" ? $0["text"] as? String : nil })")

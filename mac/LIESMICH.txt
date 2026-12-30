@@ -46,9 +46,15 @@ Bereich auswählen (für Bildschirmfotos und Videos)
 Beim Text kopieren gibt es keinen Zwischenschritt.
 
 Nach dem Screenshot
-Pfeil, Rahmen, Text, Nummern, Marker, Schwärzen und Zuschneiden, jeweils mit fertigen Varianten; Farbe, Stärke und
-Schrift sind frei wählbar. Ein angeklicktes Objekt lässt sich verschieben und ändern, Doppelklick auf einen Text
-schreibt ihn neu. Rücktaste löscht, Cmd+D verdoppelt, Cmd+Z macht rückgängig, Umschalt hält Pfeile gerade.
+Die Vorschau zeigt das Bild in Originalgröße. Mit dem Regler unten rechts, Cmd+Mausrad oder zwei Fingern wird die
+Ansicht größer und kleiner, "Einpassen" zeigt das ganze Bild. Die gespeicherte Datei ändert sich dadurch nicht.
+- Formen: Pfeil, gerade Linie, Freihand und Rahmen. Umschalt hält Pfeile und Linien waagerecht, senkrecht oder schräg.
+- Strich: fünf Größen und fünf Arten, vom Vollstrich über Wachsstift und Kreide bis zum durchscheinenden Textmarker.
+- Nummern zählen von selbst weiter, wahlweise 1 2 3, A B C oder a b c. Doppelklick ändert eine Nummer.
+- 16 Symbole: Ein Klick setzt das Symbol, Aufziehen bestimmt die Größe.
+- Dazu Text, Marker, Schwärzen und Zuschneiden. Farbe, Größe und Schrift sind frei wählbar.
+Ein angeklicktes Objekt lässt sich verschieben und ändern, Doppelklick auf einen Text schreibt ihn neu. Rücktaste
+löscht, Cmd+D verdoppelt, Cmd+Z macht rückgängig.
 Speichern als PNG, JPG oder PDF, kopieren mit Cmd+C oder mit "Ziehen" direkt in Ordner, Chat oder Webformular ziehen.
 Ein angeklicktes Fenster wird allein aufgenommen, auch wenn etwas davor liegt, mit durchsichtigen Ecken.
 
