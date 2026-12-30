@@ -314,7 +314,7 @@ func werkzeuge() {
     func stroke(_ w: String?, _ i: Int) { if find(pv, rough[0]) == nil { tool("Strich"); nap(0.2) }; if let w = w { tool("Größe " + w) }; tool(rough[i]) }
     form("Linie"); for i in 0..<5 { stroke(i == 4 ? "sehr breit" : "groß", i); if i == 3 { shot("82-strich") }; drag(P(40, 40 + Double(i) * 45), P(330, 60 + Double(i) * 45)) }
     key(53); key(53); form("Freihand")
-    for i in 0..<5 { stroke(i == 4 ? "breit" : "groß", i); let y = 60 + Double(i) * 45; mouse(.mouseMoved, P(370, y)); mouse(.leftMouseDown, P(370, y)); for q in 1...60 { mouse(.leftMouseDragged, P(370 + Double(q) * 4.5, y + 16 * sin(Double(q) / 4))) }; mouse(.leftMouseUp, P(640, y + 16 * sin(15))); nap(0.2) }
+    for i in 0..<5 { stroke(i == 4 ? "breit" : "groß", i); let y = 60 + Double(i) * 45; mouse(.mouseMoved, P(370, y)); mouse(.leftMouseDown, P(370, y)); for q in 1...60 { let d = Double(q), py: Double = y + 16 * sin(d / 4); mouse(.leftMouseDragged, P(370 + d * 4.5, py)) }; mouse(.leftMouseUp, P(640, y + 16 * sin(15))); nap(0.2) }
     form("Pfeil"); for i in 0..<5 { stroke(i == 3 ? "breit" : "groß", i); drag(P(690, 60 + Double(i) * 45), P(960, 40 + Double(i) * 45)) }
     form("Rahmen"); for i in 0..<5 { stroke("mittel", i); let x = 40 + Double(i) * 110; dragRect(CGRect(x: o.x + x, y: o.y + 260, width: 85, height: 60)) }
     tool("Nummer"); tool("1 2 3"); click(P(620, 290)); click(P(670, 290)); shot("83-nummer-optionen"); tool("A B C"); for x in [720.0, 770, 820] { click(P(x, 290)) }; tool("a b c"); click(P(870, 290)); tool("1 2 3"); click(P(920, 290))
@@ -328,7 +328,7 @@ func werkzeuge() {
     check((l.filter { $0["kind"] as? String == "pen" }.first?["pts"] as? [Any])?.count ?? 0 > 30, "Freihand hat viele Punkte")
     if let i = image(e) {
         try? FileManager.default.copyItem(at: e, to: out.appendingPathComponent("86-gespeichert.png"))
-        for (n, y, lo, hi) in [("Vollstrich", 50, 0.97, 1.0), ("Kreide", 185, 0.3, 0.93)] { let v = (80..<290).map { px(i, $0 * k, (y + ($0 - 185) * 20 / 290) * k) }.filter { $0[1] < 200 }.count; let q = Double(v) / 210; check(q >= lo && q <= hi, "\(n) deckt \(Int(q * 100)) % der Linienmitte") }
+        let probes: [(String, Int, Double, Double)] = [("Vollstrich", 50, 0.97, 1.0), ("Kreide", 185, 0.3, 0.93)]; for (n, y, lo, hi) in probes { var v = 0; for x in 80..<290 { let row: Int = y + (x - 185) * 20 / 290; if px(i, x * k, row * k)[1] < 200 { v += 1 } }; let q = Double(v) / 210; check(q >= lo && q <= hi, "\(n) deckt \(Int(q * 100)) % der Linienmitte") }
         check(i.pixelsWide == 1000 * k, "Gespeichertes Bild in voller Größe")
     }
     // Raue Linie anfassen und verschieben
