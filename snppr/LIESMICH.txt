@@ -63,7 +63,8 @@ Die Vorschau zeigt die Aufnahme in Originalgröße. Unten rechts lässt sich die
 vergrößern und verkleinern, auch mit Strg und Mausrad oder zwei Fingern auf dem Trackpad. "Einpassen"
 verkleinert auf die Fensterbreite, ein Klick auf die Prozentzahl stellt 100 % her. Die Datei ändert sich nicht.
 Bearbeiten: Pfeil, Linie, Freihand, Rahmen, Text, Nummern, Symbole, Marker und Schwärzen über die Leiste
-oberhalb des Bildes. Form, Farbe und Strich stehen in Menüs.
+oberhalb des Bildes. Form, Strich und Farbe stehen in Menüs.
+Die Leiste zeigt nur Bilder, der Name erscheint beim Überfahren mit der Maus.
 Striche gibt es in fünf Breiten, glatt, leicht rau, wie Wachsstift, wie Kreide und durchscheinend wie Textmarker. Nummern zählen von
 selbst weiter, wahlweise als 1 2 3, A B C oder a b c; Doppelklick ändert eine Nummer. Mit Umschalt rasten
 Linien und Pfeile in 45-Grad-Schritten ein. "Auswählen"

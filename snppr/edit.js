@@ -213,8 +213,7 @@ function editDraw() {
   for (const b of editBar.querySelectorAll('[data-symbol]')) b.setAttribute('aria-pressed', b.dataset.symbol === (m && m.symbol || editor.symbol));
   document.getElementById('shape').setAttribute('aria-pressed', EDIT_ROUGH.includes(editor.tool));
   document.querySelector('#colour i').style.background = m ? m.color : editColor(editor.tool);
-  const size = m && m.size || editor.size;
-  document.querySelector('#stroke svg').innerHTML = editStroke(size, rough);
+  document.getElementById('markerbar').style.stroke = editor.markerColor;
   document.getElementById('undo').disabled = !editUndo.length;
   document.getElementById('redo').disabled = !editRedo.length;
   document.getElementById('delete').disabled = !m;
@@ -457,6 +456,7 @@ editBar.addEventListener('click', (e) => {
   // Größe und Strichart wählt man oft zusammen, dieses Menü bleibt dabei offen.
   if (!b.dataset.size && !b.dataset.rough) editMenus();
   if (b.id === 'shape') editTool(editor.shape);
+  editTip();
   if (open) {
     menu.hidden = false;
     b.setAttribute('aria-expanded', 'true');
@@ -491,18 +491,43 @@ document.addEventListener('pointerdown', (e) => { if (!editBar.contains(e.target
 
 const editStroke = (size, rough) => markSvg({ kind: 'line', x1: 5, y1: 9, x2: 29, y2: 9, width: [3, 5, 8, 12, 16][size - 1], color: '#e6e8eb', size, rough });
 
-// Knöpfe für Form, Strich, Zählweise und Symbole zeigen, was sie zeichnen.
+// Knöpfe für Form und Zählweise zeigen, was sie zeichnen.
 function editIcons() {
   document.getElementById('shape').innerHTML = editBar.querySelector(`[data-tool=${editor.shape}]`).innerHTML;
   editBar.querySelector('[data-tool=number] b').textContent = editor.count;
-  editBar.querySelector('[data-tool=symbol] svg').innerHTML = editSymbolSvg(editor.symbol, '#e6e8eb');
 }
 for (const b of editBar.querySelectorAll('[data-rough]')) {
   b.innerHTML = `<svg viewBox="0 0 34 18" aria-hidden="true">${editStroke(+b.dataset.rough === 4 ? 4 : 2, +b.dataset.rough)}</svg>`;
 }
 document.getElementById('symbols').innerHTML = Object.entries(EDIT_SYMBOLS).map(([name, [label]]) =>
-  `<button data-symbol="${name}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${editSymbolSvg(name, '#e6e8eb')}</svg></button>`).join('');
+  `<button data-symbol="${name}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${editSymbolSvg(name, '#e6e8eb')}</svg></button>`).join('');
+// Vier kleine Symbole statt eines einzelnen: Ein Haken allein sähe nach „Fertig“ aus.
+editBar.querySelector('[data-tool=symbol] svg').innerHTML = ['check', 'star', 'heart', 'cross']
+  .map((name, i) => `<g transform="translate(${i % 2 * 12.5} ${(i >> 1) * 12.5}) scale(.48)">${editSymbolSvg(name, '#e6e8eb')}</g>`).join('');
 editIcons();
+
+// Name und Erklärung eines Knopfs; der eigene Hinweis des Browsers käme erst nach rund einer Sekunde.
+const editTipBox = document.getElementById('tip');
+let editTipTimer;
+function editTip(b) {
+  clearTimeout(editTipTimer);
+  editTipBox.hidden = true;
+  if (!b || b.getAttribute('aria-expanded') === 'true') return;
+  editTipTimer = setTimeout(() => {
+    editTipBox.firstChild.textContent = b.getAttribute('aria-label');
+    editTipBox.lastChild.textContent = (b.dataset.tip || '').replace('Strg', navigator.platform.startsWith('Mac') ? 'Cmd' : 'Strg');
+    editTipBox.hidden = false;
+    const r = b.getBoundingClientRect();
+    editTipBox.style.top = r.bottom + 8 + 'px';
+    editTipBox.style.left = '0';
+    const w = editTipBox.offsetWidth;
+    editTipBox.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+  }, 150);
+}
+editBar.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') editTip(e.target.closest('button')); });
+editBar.addEventListener('pointerleave', () => editTip());
+editBar.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) editTip(e.target); });
+editBar.addEventListener('focusout', () => editTip());
 
 document.addEventListener('keydown', (e) => {
   if (!editImg || e.target.tagName === 'TEXTAREA') return;

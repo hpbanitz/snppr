@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 30.12.2026, Version 1.18.0
+Stand: 30.12.2026, Version 1.18.1
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -86,6 +86,7 @@ Sonderfälle:
 
 Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright an nachgebauten Seiten mit Overlays, inneren Scrollbereichen und Shadow-DOM.
 
+- **Im Testbrowser geprüft (Version 1.18.1):** Leiste nur mit Bildern, Namen beim Überfahren und mit der Tabulatortaste, schmales Fenster, Zeichnen und Bearbeiten in Chrome 159; Zeichnen, breiter Textmarker und Namen in Firefox 162.
 - **Im Testbrowser geprüft (Version 1.18.0):** Menüs für Form, Farbe und Strich, breite Striche und Textmarker in Chrome 159 bei 100 und 200 %, Zeichnen und Einrechnen in Firefox 162 (ohne breite Striche).
 - **Im Testbrowser geprüft (Version 1.17.0):** Linie, Pfeil, Freihand und Rahmen in allen vier Stricharten, Nummern, Buchstaben, Symbole, Ändern, Neuladen, PNG und PDF in Chrome 159 bei 100 und 200 %; Zeichnen und Einrechnen in Firefox 162 bei 100 %. Aufnahme mit 9000 px Höhe ohne sichtbare Naht zwischen den Streifen. Raue Striche entstehen mit SVG-Filtern (Rauschen); ihre Körnung sieht in Chrome und Firefox ähnlich, aber nicht gleich aus.
 - **Im Testbrowser geprüft (Version 1.16.0):** Vorschau in Chrome 159 bei 100, 110, 125, 150, 175 und 200 %: Originalgröße stimmt auf den Bildpunkt; bei 100, 125, 150 und 200 % Regler, Stufen, Einpassen, Klick ins Bild, Strg und Mausrad. Firefox 162 bei 100 %: Originalgröße, Regler, Stufe, Klick. Einzeichnen bei 100 und 200 %. Echte Trackpad-Geste nicht geprüft.
@@ -162,3 +163,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.17.0 | Bearbeiten: gerade Linie, Freihandlinie, vier Stricharten bis zur Kreide, Nummern und Buchstaben, 16 Symbole |
 | 1.17.1 | Farben zum Einzeichnen aus der snppr-Palette: Koralle, Bernstein, Seegras, Petrol, Lagune, Tiefsee, Creme |
 | 1.18.0 | Bearbeiten: Form, Farbe und Strich in Menüs; zwei breitere Stufen (16 und 28 px) und durchscheinender Textmarker-Strich |
+| 1.18.1 | Bearbeiten: Leiste nur mit Bildern, Name und Erklärung beim Überfahren; Strich und Farbe direkt neben den Formen; neue Bilder für Strich, Symbol, Marker und Schwärzen |
