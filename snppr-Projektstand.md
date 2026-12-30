@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 30.12.2026, Version 1.15.1
+Stand: 30.12.2026, Version 1.16.0
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -86,6 +86,7 @@ Sonderfälle:
 
 Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright an nachgebauten Seiten mit Overlays, inneren Scrollbereichen und Shadow-DOM.
 
+- **Im Testbrowser geprüft (Version 1.16.0):** Vorschau in Chrome 159 bei 100, 110, 125, 150, 175 und 200 %: Originalgröße stimmt auf den Bildpunkt; bei 100, 125, 150 und 200 % Regler, Stufen, Einpassen, Klick ins Bild, Strg und Mausrad. Firefox 162 bei 100 %: Originalgröße, Regler, Stufe, Klick. Einzeichnen bei 100 und 200 %. Echte Trackpad-Geste nicht geprüft.
 - **Im Testbrowser geprüft (Version 1.15.1):** Taste W in Chrome 159 und Firefox 162.
 - **Im Testbrowser geprüft (Version 1.15.0):** Chrome 159 bei 100 und 125 %: Ecken, Seiten, Verschieben, Knopf, Eingabetaste, Alt an der Ecke, getippte Größe im stehenden Rahmen; bei 100 % dazu Überkreuzziehen, Seitenrand, neuer Rahmen daneben, Umschalt beim Loslassen, Rahmen höher als das Fenster. Firefox 162: Bereich, Alt, Wiederholen, feste Größen. Aufnahmetests in Chrome erneut bestanden. Nicht geprüft: Brave, Windows, macOS, Bedienung per Finger.
 - **Im Testbrowser geprüft (Version 1.14.0):** Chrome 159: Einrasten quer, hochkant, rückwärts und am Seitenrand bei 100, 125 und 200 % (rückwärts nur 100 und 125 %); letzten Bereich wiederholen mit Eingabetaste bei gescrollter Seite und direkt, bei 100 und 125 %. Bei 125 % kann die Wiederholung nach dem Scrollen um einen Bildpunkt versetzt sein. Firefox 162: Einrasten, feste Größen, Wiederholung Bildpunkt für Bildpunkt gleich. Mit 1.14.1 zusätzlich: Untereintrag im echten Menü angeklickt (Chrome). Aufnahmetests in Chrome erneut bestanden. Nicht geprüft: Brave, Windows, macOS.
@@ -155,3 +156,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.14.1 | Menü: „Letzten wiederholen“ als Untereintrag von „Bereich auswählen“, erst sichtbar, wenn es einen letzten Bereich gibt |
 | 1.15.0 | Bereich auswählen: Rahmen bleibt nach dem Aufziehen stehen und lässt sich anpassen, Knopf „Aufnehmen“ |
 | 1.15.1 | Taste W wiederholt in der Bereichsauswahl den letzten Bereich (vorher Eingabetaste), wie in den Apps |
+| 1.16.0 | Vorschau in Originalgröße (ein Bildpunkt der Aufnahme = ein Punkt des Bildschirms, auch auf Retina), Ansicht per Schieberegler skalierbar |

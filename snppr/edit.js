@@ -13,6 +13,7 @@ const editor = {
   markerColor: '#ffd83d',  // eigene Farbe, weil Rot als Marker schlecht lesbar ist
   size: 2,         // 1 fein, 2 mittel, 3 stark
   onChange: () => {},
+  onBlank: () => {},  // Klick neben alle Objekte
 };
 
 const editStage = document.getElementById('stage');
@@ -204,9 +205,10 @@ editSvg.addEventListener('pointerdown', (e) => {
       return { ...m, x1: m.x1 + dx, y1: m.y1 + dy, x2: m.x2 + dx, y2: m.y2 + dy };
     };
   } else if (editor.tool === 'select') {
-    if (index < 0) editStage.classList.toggle('full');
     editor.selected = -1;
-    return editDraw();
+    editDraw();
+    if (index < 0) editor.onBlank(e);
+    return;
   } else {
     const mark = {
       kind: editor.tool, x1: start.x, y1: start.y, x2: start.x, y2: start.y,
@@ -266,7 +268,7 @@ editBar.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (!editImg || /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
+  if (!editImg || e.target.tagName === 'TEXTAREA') return;
   const key = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && key === 'z' && !e.shiftKey) editStep(editUndo, editRedo);
   else if ((e.ctrlKey || e.metaKey) && (key === 'y' || key === 'z')) editStep(editRedo, editUndo);

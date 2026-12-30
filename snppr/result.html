@@ -14,7 +14,7 @@
   button:hover { background: #38404a; }
   button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
   button.primary:hover { background: #3b82f6; }
-  #info { margin-left: auto; color: #9aa3ad; font-size: 13px; }
+  #info { margin-right: auto; color: #9aa3ad; font-size: 13px; }
   #note, #error { display: none; padding: 8px 14px; font-size: 13px; }
   #note { background: #4a3b12; color: #ffe08a; }
   #error { background: #4a1d1a; color: #ffb4ab; font-size: 14px; }
@@ -24,30 +24,33 @@
                       border: 1px solid #454c54; border-radius: 6px; background: #15181b; color: inherit; font: inherit; }
   #textbox div { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   #textbox span { color: #9aa3ad; font-size: 13px; }
-  main { flex: 1; overflow: auto; padding: 16px; text-align: center; }
-  #stage { position: relative; display: inline-block; max-width: 100%; vertical-align: top; }
-  #stage.full { max-width: none; }
-  img { display: block; max-width: 100%; height: auto; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.5); }
-  .full img { max-width: none; }
+  /* Seitlich kein Rand: Eine Aufnahme in voller Fensterbreite passt so ohne Rollbalken in Originalgröße. */
+  main { flex: 1; overflow: auto; padding: 16px 0; text-align: center; }
+  #stage { position: relative; display: inline-block; vertical-align: top; }
+  img { display: block; height: auto; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.5); }
   img[hidden] { display: none; }
   #marks { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; user-select: none; }
-  #stage[data-tool=select] #marks { cursor: zoom-in; }
-  #stage.full[data-tool=select] #marks { cursor: zoom-out; }
+  #stage[data-tool=select] #marks { cursor: default; }
+  #stage[data-tool=select][data-zoom=in] #marks { cursor: zoom-in; }
+  #stage[data-tool=select][data-zoom=out] #marks { cursor: zoom-out; }
   #stage[data-tool=select] [data-i] { cursor: move; }
   #stage[data-tool=text] #marks { cursor: text; }
   .handle { fill: #fff; stroke: #1f6feb; cursor: grab; }
   .outline { fill: none; stroke: #1f6feb; pointer-events: none; }
   #stage textarea { position: absolute; box-sizing: content-box; margin: 0; padding: 0; border: 0; outline: 2px dashed #1f6feb;
                     outline-offset: 3px; background: rgba(255,255,255,.35); resize: none; overflow: hidden; white-space: pre; text-align: left; }
-  #tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 14px; background: #1f2327;
-           border-bottom: 1px solid #33383e; }
-  #tools[hidden] { display: none; }
-  #tools button { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-color: transparent; background: none; }
-  #tools button:hover:enabled { background: #2c3138; }
+  #tools, #zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 14px; background: #1f2327; }
+  #tools { border-bottom: 1px solid #33383e; }
+  #zoom { padding: 3px 14px; border-top: 1px solid #33383e; }
+  #zoom input { width: 150px; margin: 0 4px; accent-color: #3b82f6; cursor: pointer; }
+  #zoom #zoom100 { justify-content: center; min-width: 62px; font-variant-numeric: tabular-nums; }
+  #tools[hidden], #zoom[hidden] { display: none; }
+  #tools button, #zoom button { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-color: transparent; background: none; }
+  #tools button:hover:enabled, #zoom button:hover:enabled { background: #2c3138; }
   #tools button[aria-pressed=true] { background: #1f3a63; border-color: #3b82f6; }
-  #tools button:disabled { opacity: .35; }
-  #tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  #tools .icon, #tools .color { padding: 5px; }
+  #tools button:disabled, #zoom button:disabled { opacity: .35; }
+  #tools svg, #zoom svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #tools .icon, #tools .color, #zoom .icon { padding: 5px; }
   #tools i { display: block; width: 18px; height: 18px; box-sizing: border-box; border: 1px solid #777f88; border-radius: 50%; }
   #tools hr { width: 1px; height: 22px; margin: 0 3px; border: 0; background: #3a4047; }
 </style>
@@ -60,7 +63,6 @@
     <button id="pdfa4" title="Die Aufnahme auf A4-Seiten verteilt, zum Drucken">PDF (A4-Seiten)</button>
     <button id="copy">In die Zwischenablage</button>
     <button id="text" title="Text im Bild erkennen und kopieren">Text kopieren</button>
-    <span id="info"></span>
   </header>
   <div id="tools" role="toolbar" aria-label="Bearbeiten" hidden>
     <button data-tool="select" title="Objekt anklicken, verschieben, ändern; Entf löscht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5 18.5 10l-5.7 2-2 5.7z"/></svg>Auswählen</button>
@@ -93,6 +95,14 @@
     <div><button id="textcopy" class="primary">Kopieren</button><button id="textclose">Schließen</button><span id="textinfo"></span></div>
   </section>
   <main><div id="stage"><img id="img" alt="Aufnahme" hidden><svg id="marks"></svg></div></main>
+  <footer id="zoom" hidden>
+    <span id="info"></span>
+    <button id="zoomout" class="icon" title="Ansicht verkleinern" aria-label="Ansicht verkleinern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+    <input id="zoomrange" type="range" min="-3" max="2" step="0.05" value="0" title="Größe der Ansicht; ändert die gespeicherte Datei nicht" aria-label="Größe der Ansicht">
+    <button id="zoomin" class="icon" title="Ansicht vergrößern" aria-label="Ansicht vergrößern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+    <button id="zoom100" title="Originalgröße">100 %</button>
+    <button id="zoomfit" title="Auf die Breite des Fensters verkleinern">Einpassen</button>
+  </footer>
   <script src="db.js"></script>
   <script src="edit.js"></script>
   <script src="ocr.js"></script>

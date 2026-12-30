@@ -51,12 +51,84 @@ async function init() {
   img.src = URL.createObjectURL(rec.blob);
   await img.decode().catch(() => {});
   img.hidden = false;
+  document.getElementById('zoom').hidden = false;
   editInit(img, rec.marks);
   const mb = rec.blob.size / 1048576;
   info.textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' px · ' +
     (mb >= 1 ? mb.toFixed(1) + ' MB' : Math.round(rec.blob.size / 1024) + ' kB');
+  zoomApply();
+  // Fenstergröße, Browser-Zoom oder umbrechende Leisten.
+  new ResizeObserver(zoomApply).observe(zoomMain);
   document.title = 'Aufnahme – ' + (rec.title || rec.url);
 }
+
+// ---------------------------------------------------------------- Ansicht
+// Bei 100 % entspricht ein Bildpunkt der Aufnahme genau einem Punkt des Bildschirms.
+// Auf Retina-Bildschirmen und bei Browser-Zoom sind das weniger CSS-Pixel als Bildpunkte.
+
+const zoomMain = document.querySelector('main');
+const zoomRange = document.getElementById('zoomrange');
+let zoom = 1;
+
+const zoomFit = () => {
+  const fit = zoomMain.clientWidth * devicePixelRatio / img.naturalWidth;
+  return fit > 0.998 ? 1 : fit;  // Rundungsreste bei krummen Skalierungen
+};
+// Ziel eines Klicks ins Bild: zwischen Originalgröße und eingepasst wechseln.
+const zoomOther = () => (Math.abs(zoom - 1) < 0.001 ? zoomFit() : 1);
+
+function zoomApply() {
+  if (!img.naturalWidth) return;
+  img.style.width = img.naturalWidth * zoom / devicePixelRatio + 'px';
+  const percent = Math.round(zoom * 100) + ' %';
+  zoomRange.value = Math.log2(zoom);
+  zoomRange.setAttribute('aria-valuetext', percent);
+  document.getElementById('zoom100').textContent = percent;
+  document.getElementById('zoomfit').disabled = zoomFit() >= 1;
+  const other = zoomOther();
+  document.getElementById('stage').dataset.zoom = other > zoom ? 'in' : other < zoom ? 'out' : '';
+}
+
+// Ändert die Größe so, dass die angegebene Stelle (sonst die Mitte) unter dem Zeiger bleibt.
+function zoomTo(value, x, y) {
+  if (!img.naturalWidth) return;
+  if (editInput) editInput.blur();
+  const view = zoomMain.getBoundingClientRect();
+  if (x === undefined) { x = view.left + zoomMain.clientWidth / 2; y = view.top + zoomMain.clientHeight / 2; }
+  const a = img.getBoundingClientRect();
+  const fx = (x - a.left) / a.width;
+  const fy = (y - a.top) / a.height;
+  zoom = Math.min(4, Math.max(0.125, value));
+  zoomApply();
+  const b = img.getBoundingClientRect();
+  zoomMain.scrollLeft += b.left + fx * b.width - x;
+  zoomMain.scrollTop += b.top + fy * b.height - y;
+}
+
+zoomRange.addEventListener('input', () => {
+  const v = +zoomRange.value;
+  zoomTo(Math.abs(v) < 0.08 ? 1 : 2 ** v);  // rastet bei 100 % ein
+});
+// Die Stufen halten auf dem Weg immer bei 100 %.
+const zoomStep = (value) => zoomTo((zoom - 1) * (value - 1) < 0 && Math.abs(zoom - 1) > 0.001 ? 1 : value);
+document.getElementById('zoomout').addEventListener('click', () => zoomStep(zoom / 1.25));
+document.getElementById('zoomin').addEventListener('click', () => zoomStep(zoom * 1.25));
+document.getElementById('zoom100').addEventListener('click', () => zoomTo(1));
+document.getElementById('zoomfit').addEventListener('click', () => zoomTo(zoomFit()));
+editor.onBlank = (e) => zoomTo(zoomOther(), e.clientX, e.clientY);
+
+// Strg + Mausrad; die Zwei-Finger-Geste auf dem Trackpad kommt genauso an.
+zoomMain.addEventListener('wheel', (e) => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  const step = e.deltaMode ? e.deltaY * 33 : e.deltaY;
+  zoomTo(zoom * 2 ** (-Math.max(-100, Math.min(100, step)) / 200), e.clientX, e.clientY);
+}, { passive: false });
+
+// Wechsel auf einen anderen Bildschirm.
+(function watchScreen() {
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { zoomApply(); watchScreen(); }, { once: true });
+})();
 
 let flat = null;
 let saveTimer = 0;
