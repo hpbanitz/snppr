@@ -171,7 +171,7 @@ namespace Snppr
             step(0, "-", "Ansicht verkleinern", () => canvas.StepZoom(false));
             slider = new ZoomSlider { K = K, Left = S(28), Top = 0, Width = S(140), Height = fh }; slider.Picked += z => canvas.SetZoom(z, false); view.Controls.Add(slider); tip.SetToolTip(slider, "Größe der Ansicht; das gespeicherte Bild ändert sich nicht");
             step(S(170), "+", "Ansicht vergrößern", () => canvas.StepZoom(true));
-            full = new FlatButton { Style = FlatButton.Look.Link, Scale_ = K, Left = S(200), Width = S(74), Height = fh, AccessibleName = "Originalgröße" }; full.Click += (s, e) => canvas.SetZoom(1, false); tip.SetToolTip(full, "Originalgröße (Strg+0)"); view.Controls.Add(full);
+            full = new FlatButton { Style = FlatButton.Look.Link, Scale_ = K, Left = S(200), Width = S(74), Height = fh, AccessibleName = "Originalgröße", FixedName = true }; full.Click += (s, e) => canvas.SetZoom(1, false); tip.SetToolTip(full, "Originalgröße (Strg+0)"); view.Controls.Add(full);
             whole = new FlatButton { Style = FlatButton.Look.Link, Scale_ = K, Left = S(276), Width = S(90), Height = fh, Text = "Einpassen", AccessibleName = "Einpassen" }; whole.Click += (s, e) => canvas.SetZoom(1, true); tip.SetToolTip(whole, "Das Bild ins Fenster einpassen"); view.Controls.Add(whole);
 
             bar = new Panel { Dock = DockStyle.Top, Height = S(62), BackColor = Theme.Card };
@@ -189,8 +189,8 @@ namespace Snppr
             };
             form = menu("Pfeil", "Pfeil, Linie, Freihand oder Rahmen", (g, r, c) => ToolIcon.Paint(g, Styles.Form, r, c), b => { if (!Forms.Any(q => q.Key == canvas.Tool)) canvas.SetTool(Styles.Form); FormMenu(b); }); form.AccessibleName = "Form";
             add(Tool.Text, "Text", "Stelle anklicken und schreiben; Strg+Enter übernimmt");
-            tools[Tool.Number] = menu("Nummer", "Nummern oder Buchstaben setzen, zählt von selbst weiter; Doppelklick ändert", (g, r, c) => CountIcon(g, r, c, Styles.Count), b => { if (canvas.Tool != Tool.Number) canvas.SetTool(Tool.Number); CountMenu(b); });
-            tools[Tool.Symbol] = menu("Symbol", "Symbol setzen: anklicken oder aufziehen", (g, r, c) => { r.Inflate(K, K); Symbols.Paint(g, canvas.StyleOf(Tool.Symbol).Text, r, c, Color.White); }, b => { if (canvas.Tool != Tool.Symbol) canvas.SetTool(Tool.Symbol); SymbolMenu(b); });
+            tools[Tool.Number] = menu("Nummer", "Nummern oder Buchstaben setzen, zählt von selbst weiter; Doppelklick ändert", (g, r, c) => CountIcon(g, r, c, Styles.Count), b => { canvas.SetTool(Tool.Number); CountMenu(b); });
+            tools[Tool.Symbol] = menu("Symbol", "Symbol setzen: anklicken oder aufziehen", (g, r, c) => { r.Inflate(K, K); Symbols.Paint(g, canvas.StyleOf(Tool.Symbol).Text, r, c, Color.White); }, b => { canvas.SetTool(Tool.Symbol); SymbolMenu(b); });
             add(Tool.Marker, "Marker", "Stelle farbig hervorheben"); add(Tool.Redact, "Schwärzen", "Stelle deckend schwärzen"); add(Tool.Crop, "Zuschneiden", "Ausschnitt aufziehen");
             x += Gap(bar, x);
             var ocr = Tb(bar, "Text kopieren", x, y, S(88), h, ToolIcon.Read, () => { Say("Text wird gelesen …"); Ocr.Copy(canvas.Readable(), a => { try { BeginInvoke((Action)(() => { a(); Say(notice); })); } catch (InvalidOperationException) { } }); });

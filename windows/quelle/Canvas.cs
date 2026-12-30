@@ -318,7 +318,7 @@ namespace Snppr
         void BeginText(Note n, int index)
         {
             EndText(true); boxNote = n; boxIndex = index;
-            box = new TextBox { Multiline = n.Kind == Tool.Text, BorderStyle = BorderStyle.FixedSingle, WordWrap = false, AcceptsReturn = true, Text = n.Text.Replace("\n", "\r\n"), AccessibleName = "Text" };
+            box = new TextBox { Multiline = true, BorderStyle = BorderStyle.FixedSingle, WordWrap = false, AcceptsReturn = true, Text = n.Text.Replace("\n", "\r\n"), AccessibleName = "Text" };
             DressBox(); box.TextChanged += (q, a) => SizeBox();
             box.KeyDown += (q, a) =>
             {

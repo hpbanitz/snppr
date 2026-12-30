@@ -40,7 +40,7 @@ namespace Snppr
         public enum Look { Normal, Primary, Tile, Tool, Dark, Link }
         public Look Style = Look.Normal;
         public string Glyph = "", Sub = "", Badge = "";
-        public bool BadgeWarn, Toggled;
+        public bool BadgeWarn, Toggled, FixedName;
         public Color? Swatch;
         public Action<Graphics, Rectangle, Color> Draw;     // eigenes Symbol
         public float Scale_ = 1;
@@ -60,7 +60,7 @@ namespace Snppr
         protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
         protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
         protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
-        protected override void OnTextChanged(EventArgs e) { AccessibleName = Text; Invalidate(); base.OnTextChanged(e); }
+        protected override void OnTextChanged(EventArgs e) { if (!FixedName) AccessibleName = Text; Invalidate(); base.OnTextChanged(e); }
         protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) { e.Handled = true; PerformClick(); } base.OnKeyDown(e); }
 

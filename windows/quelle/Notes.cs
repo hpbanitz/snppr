@@ -200,7 +200,8 @@ namespace Snppr
             using (var f = MakeFont()) using (var t = new GraphicsPath())
             {
                 t.AddString(Text, f.FontFamily, (int)f.Style, f.Size, PointF.Empty, StringFormat.GenericTypographic);
-                var tb = t.GetBounds(); float fitted = Math.Min(1, r.Width * 0.76f / Math.Max(1, tb.Width));
+                var tb = t.GetBounds(); using (var h = new GraphicsPath()) { h.AddString("H", f.FontFamily, (int)f.Style, f.Size, PointF.Empty, StringFormat.GenericTypographic); var hb = h.GetBounds(); tb.Y = hb.Y; tb.Height = hb.Height; }      // gemeinsame Grundlinie, auch mit Unterlängen
+                float fitted = Math.Min(1, r.Width * 0.76f / Math.Max(1, tb.Width));
                 using (var m = new Matrix()) { m.Translate(A.X, A.Y); m.Scale(fitted, fitted); m.Translate(-A.X, -A.Y); m.Translate(A.X - tb.X - tb.Width / 2, A.Y - tb.Y - tb.Height / 2); t.Transform(m); }
                 using (var b = new SolidBrush(Shape == 1 ? Color : On)) g.FillPath(b, t);
             }

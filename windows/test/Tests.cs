@@ -294,6 +294,7 @@ namespace SnpprTests
                 Menu(pv, "Form", kinds[k]); Check(c.Tool == new[] { Tool.Line, Tool.Arrow, Tool.Pen, Tool.Frame }[k], "Form " + kinds[k]);
                 for (int r = 0; r < 5; r++)
                 {
+                    Key(Keys.Escape); if (c.Tool == Tool.None) Check(false, "Escape hebt nur die Auswahl auf");
                     if (k == 0 && r == 4) Menu(pv, "Strich", "Größe sehr breit"); else if (k == 0 && r == 0) Menu(pv, "Strich", "Größe groß"); else Push(pv, "Strich");
                     var m = Wait("snppr Menü", 3000); Push(m, Rough.Names[r]); if (k == 1 && r == 1) Screenshot("z-strichmenue").Dispose(); Key(Keys.Escape); Thread.Sleep(60);
                     int x0 = 60 + k * 215, y0 = 70 + r * 62; if (k == 2) { var p = at(x0, y0 + 20); Move(p.X, p.Y); Native.mouse_event(2, 0, 0, 0, IntPtr.Zero); for (int i = 1; i <= 24; i++) { p = at(x0 + i * 7, y0 + 20 + (int)(18 * Math.Sin(i / 2.5))); Move(p.X, p.Y); } Up(); }
@@ -313,11 +314,11 @@ namespace SnpprTests
             Push(pv, "Nummer"); Thread.Sleep(300); Screenshot("z-nummernmenue").Dispose(); click(80, 460); click(130, 460); Check(last() == "2", "Nummern 1 und 2: " + last());
             Menu(pv, "Nummer", "Große Buchstaben"); click(180, 460); click(230, 460); click(280, 460); Check(last() == "C", "Buchstaben A bis C: " + last());
             Menu(pv, "Nummer", "Kleine Buchstaben"); click(330, 460); Check(last() == "a", "Kleiner Buchstabe: " + last());
-            var dbl = at(330, 460); Click(dbl.X, dbl.Y); Click(dbl.X, dbl.Y); Thread.Sleep(250); Key(Keys.Y); Key(Keys.Enter); Thread.Sleep(150); click(380, 460); click(430, 460); Check(last() == "aa" || last() == "z", "Zählt vom geänderten Buchstaben weiter: " + last());
+            var dbl = at(330, 460); Click(dbl.X, dbl.Y); Click(dbl.X, dbl.Y); Thread.Sleep(250); Key(Keys.Y); Key(Keys.Enter); Thread.Sleep(150); click(380, 460); click(430, 460); Check(last() == "aa", "Zählt vom geänderten Buchstaben weiter: " + last());
 
             // Symbole
             Push(pv, "Symbol"); Thread.Sleep(300); Screenshot("z-symbolmenue").Dispose(); Push(Wait("snppr Menü", 3000), "Stern"); click(560, 460); var star = c.Notes.Last(); Check(star.Kind == Tool.Symbol && star.Text == "star" && Math.Abs(star.Rect.Width - 52 * s) <= 2, "Symbol per Klick: " + star.Text + " " + star.Rect.Width);
-            Menu(pv, "Symbol", "Warnung"); Menu(pv, "Farbe", "Bernstein"); pull(620, 410, 700, 470); var warn = c.Notes.Last(); Check(warn.Text == "warning" && warn.Rect.Width == warn.Rect.Height && Math.Abs(warn.Rect.Width - 80) <= 2 && warn.Color.ToArgb() == Styles.Amber.ToArgb(), "Symbol aufgezogen: " + warn.Text + " " + warn.Rect.Size);
+            Menu(pv, "Symbol", "Warnung"); Check(star == c.Notes.Last(), "Symbolwahl lässt das vorige Symbol stehen"); Menu(pv, "Farbe", "Bernstein"); pull(620, 410, 700, 470); var warn = c.Notes.Last(); Check(warn.Text == "warning" && warn.Rect.Width == warn.Rect.Height && Math.Abs(warn.Rect.Width - 80) <= 2 && warn.Color.ToArgb() == Styles.Amber.ToArgb(), "Symbol aufgezogen: " + warn.Text + " " + warn.Rect.Size);
             Push(pv, "Größe groß"); Thread.Sleep(150); Check(Math.Abs(c.Notes.Last().Rect.Width - 84 * s) <= 2, "Symbolgröße geändert: " + c.Notes.Last().Rect.Width);
             Menu(pv, "Symbol", "Mauszeiger"); Menu(pv, "Farbe", "Creme"); click(800, 460); Screenshot("z-optionen-symbol").Dispose();
 
