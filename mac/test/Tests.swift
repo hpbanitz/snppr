@@ -131,6 +131,7 @@ func tonprobe() {
     }
 }
 func run() {
+    if CommandLine.arguments.contains("raster") { raster(); return }
     if CommandLine.arguments.contains("vorn") { vorn(); return }
     if CommandLine.arguments.contains("ton") { tone(); player.terminate(); tonprobe(); return }
     log("Freigaben: Aufnahme \(CGPreflightScreenCaptureAccess()), Bedienungshilfen \(AXIsProcessTrusted())")
@@ -216,6 +217,30 @@ func run() {
 }
 
 /// Vorn liegt das Fenster einer App ohne Dock-Symbol (wie „Über diesen Mac“), dahinter der Finder. Daran darf snppr nichts ändern.
+func raster() {
+    // Rechnung, auch für Retina (2 Bildpunkte je Punkt)
+    func f(_ w: Double, _ h: Double, _ k: Double, _ rw: Double = 5000, _ rh: Double = 5000) -> String { let t = Format.fit(CGSize(width: w, height: h), room: CGSize(width: rw, height: rh), scale: k); return t.map { "\($0.size.width)x\($0.size.height) \($0.label)" } ?? "nichts" }
+    for (got, want) in [(f(795, 590, 1), "800.0x600.0 800 × 600 · 4:3 · Standardgröße"), (f(590, 795, 1), "600.0x800.0 600 × 800 · 3:4 · Standardgröße"), (f(950, 540, 2), "960.0x540.0 1920 × 1080 · 16:9 · Standardgröße"),
+                        (f(690, 380, 2), "683.0x384.0 1366 × 768 · 16:9 · Standardgröße"), (f(400, 310, 1), "400.0x300.0 400 × 300 · 4:3"), (f(795, 590, 1, 797, 900), "787.0x590.0 787 × 590 · 4:3"), (f(100, 5, 1), "nichts")] { check(got == want, "Format: \(got)" + (got == want ? "" : ", erwartet \(want)")) }
+    let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { windows().contains { $0.1 == "snppr" } }; nap(3); close("snppr")
+    let alt = CGEventFlags.maskAlternate, a = CGPoint(x: 300, y: 200)
+    func option(_ on: Bool) { let e = CGEvent(keyboardEventSource: src, virtualKey: 58, keyDown: on)!; e.type = .flagsChanged; e.flags = on ? alt : []; e.post(tap: .cghidEventTap); nap(0.2) }
+    func pull(_ a: CGPoint, _ b: CGPoint, _ name: String, release: Bool = false) {
+        func m(_ t: CGEventType, _ p: CGPoint, _ f: CGEventFlags) { let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!; e.flags = f; e.post(tap: .cghidEventTap); nap(0.05) }
+        m(.mouseMoved, a, []); nap(0.2); m(.leftMouseDown, a, []); m(.leftMouseDragged, CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), []); option(true); m(.leftMouseDragged, b, alt); nap(0.5); shot(name)
+        if release { option(false) }; m(.leftMouseUp, b, release ? [] : alt); if !release { option(false) }
+    }
+    func size(_ n: String, _ b: CGPoint, _ from: CGPoint, _ w: Int, _ h: Int, release: Bool = false) {
+        let u = fresh(hist, "png", 15) { key(digit[0], cs); nap(2.5); pull(from, b, n, release: release) }, i = image(u); check(i?.pixelsWide == w && i?.pixelsHigh == h, "Wahltaste, \(n): \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0), erwartet \(w) x \(h)"); nap(1); close("snppr – Aufnahme"); nap(0.5)
+    }
+    size("40-standard", CGPoint(x: a.x + 795, y: a.y + 590), a, 800, 600)
+    size("41-links-oben", CGPoint(x: 1500 - 1270, y: 900 - 715), CGPoint(x: 1500, y: 900), 1280, 720)
+    size("42-frei-im-format", CGPoint(x: a.x + 400, y: a.y + 310), a, 400, 300)
+    size("43-losgelassen", CGPoint(x: a.x + 795, y: a.y + 590), a, 795, 590, release: true)
+    pref("Countdown", false as CFBoolean); p.terminate(); p.waitUntilExit(); let p2 = Process(); p2.executableURL = p.executableURL; try! p2.run(); pid = p2.processIdentifier; nap(4)
+    let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(2.5); pull(a, CGPoint(x: a.x + 1275, y: a.y + 718), "44-video"); nap(1.5); key(digit[3], cs); running(); nap(2); key(digit[3], cs)
+    var v: URL?; wait(20) { v = list(vids, "mp4").first { !old.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }; let s = v.map { read($0, pattern: true).size } ?? .zero; check(s == CGSize(width: 1280, height: 720), "Wahltaste, Video: \(s)"); p2.terminate()
+}
 func vorn() {
     func order() -> [String] { (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).filter { $0[kCGWindowLayer as String] as? Int == 0 && ($0[kCGWindowBounds as String] as? [String: Double])?["Height"] ?? 0 > 100 }.map { $0[kCGWindowOwnerName as String] as? String ?? "?" } }
     DispatchQueue.main.sync { _ = app.setActivationPolicy(.accessory) }

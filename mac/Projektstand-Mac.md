@@ -1,6 +1,6 @@
 # snppr für Mac – Projektstand
 
-Stand: 30.12.2026, Version 0.9.1 (Vorabfassung). Neu gegenüber 0.9.0: Videos heißen `snppr-video_JJJJ-MM-TT_HH-MM-SS.mp4`, wie in der Browsererweiterung. Nach einem Abbruch steht die Übersicht wieder da, wenn die Aufnahme dort begann. Fremde Fenster behalten ihre Reihenfolge: `NSApp.hide` holte die zuletzt benutzte normale App nach vorn (nachgestellt mit der Prüfung `vorn`), jetzt wird gezielt das Programm aktiviert, dessen Fenster ohnehin oben liegt.
+Stand: 30.12.2026, Version 0.9.1 (Vorabfassung). Neu gegenüber 0.9.0: Videos heißen `snppr-video_JJJJ-MM-TT_HH-MM-SS.mp4`, wie in der Browsererweiterung. Mit gehaltener Wahltaste rastet der Rahmen auf Bildschirmformate ein (`Format.swift`, gleiche Liste und Regeln wie `snppr/picker.js`). Nach einem Abbruch steht die Übersicht wieder da, wenn die Aufnahme dort begann. Fremde Fenster behalten ihre Reihenfolge: `NSApp.hide` holte die zuletzt benutzte normale App nach vorn (nachgestellt mit der Prüfung `vorn`), jetzt wird gezielt das Programm aktiviert, dessen Fenster ohnehin oben liegt.
 
 Eigenständiges Programm für macOS 13 und neuer, Intel und Apple Silicon in einer Datei. Gegenstück zur Windows-App. Testgerät von Hans-Peter: MacBook Pro 16 Zoll, 2019, Intel.
 

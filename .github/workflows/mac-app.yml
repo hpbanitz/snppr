@@ -12,11 +12,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15-intel, macos-26-intel, macos-15]
-        teil: [normal, ton, tonverzug, vorn]
+        teil: [normal, ton, tonverzug, vorn, raster]
     steps:
       - uses: actions/checkout@v5
       - run: SCHALTER="${{ matrix.teil == 'tonverzug' && '-D TONVERZUG' || '' }}" mac/bauen.sh "$PWD/bau"
-      - run: swiftc -swift-version 5 mac/test/Tests.swift -o snppr-tests
+      - run: mkdir testbau && cp mac/test/Tests.swift testbau/main.swift && swiftc -swift-version 5 testbau/main.swift mac/quelle/Format.swift -o snppr-tests
       # Das eingebaute Scheingerät liefert keinen Ton. BlackHole ist Lautsprecher und Mikrofon zugleich.
       - name: Virtuelles Tongerät
         timeout-minutes: 4

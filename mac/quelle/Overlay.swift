@@ -12,9 +12,9 @@ final class Overlay {
     enum Mode { case region, text, video
         var help: String {
             switch self {
-            case .region: return "Bereich aufziehen oder Fenster anklicken  ·  Enter: ganzer Bildschirm  ·  Esc: abbrechen"
+            case .region: return "Bereich aufziehen oder Fenster anklicken  ·  Wahltaste (⌥) halten: Bildschirmformat  ·  Enter: ganzer Bildschirm  ·  Esc: abbrechen"
             case .text: return "Bereich mit Schrift aufziehen oder Fenster anklicken  ·  Esc: abbrechen"
-            case .video: return "Was soll ins Video? Bereich aufziehen, Fenster anklicken oder Enter für den ganzen Bildschirm  ·  Esc: abbrechen"
+            case .video: return "Was soll ins Video? Bereich aufziehen, Fenster anklicken oder Enter für den ganzen Bildschirm  ·  Wahltaste (⌥) halten: Bildschirmformat  ·  Esc: abbrechen"
             }
         }
     }
@@ -58,7 +58,7 @@ final class Overlay {
 
 final class OverlayView: NSView {
     let screen: NSScreen, shot: Shot, windows: [OpenWindow], help: String, finish: (Pick?) -> Void
-    private var from: NSPoint?, sel: NSRect?, over: OpenWindow?, mouse = NSPoint(x: -1, y: -1), helpShown = true
+    private var from: NSPoint?, sel: NSRect?, label: String?, option = false, optionReady = !NSEvent.modifierFlags.contains(.option), over: OpenWindow?, mouse = NSPoint(x: -1, y: -1), helpShown = true
 
     init(frame: NSRect, screen: NSScreen, shot: Shot, windows: [OpenWindow], help: String, finish: @escaping (Pick?) -> Void) {
         self.screen = screen; self.shot = shot; self.windows = windows; self.help = help; self.finish = finish
@@ -90,22 +90,36 @@ final class OverlayView: NSView {
     override func mouseExited(with e: NSEvent) { if from == nil { update(NSPoint(x: -1, y: -1)) } }
     override func mouseDown(with e: NSEvent) { from = at(e); sel = nil; helpShown = false; update(from!) }
     override func mouseDragged(with e: NSEvent) {
-        guard let f = from else { return }; let p = at(e); mouse = p
-        let r = NSRect(x: min(f.x, p.x), y: min(f.y, p.y), width: abs(p.x - f.x), height: abs(p.y - f.y))
-        if sel != nil || max(r.width, r.height) > 4 { sel = r }
+        guard from != nil else { return }; mouse = at(e); aim(e.modifierFlags)
+    }
+    /// Rahmen neu berechnen. Die Wahltaste kann auch zum Kürzel gehören, das die Auswahl geöffnet hat; sie zählt erst nach neuem Drücken.
+    private func aim(_ m: NSEvent.ModifierFlags) {
+        if !m.contains(.option) { optionReady = true }
+        option = optionReady && m.intersection([.option, .shift, .control, .command]) == .option
+        guard var f = from else { return }; let p = mouse, w = abs(p.x - f.x), h = abs(p.y - f.y)
+        guard sel != nil || max(w, h) > 4 else { return }
+        label = nil; sel = NSRect(x: min(f.x, p.x), y: min(f.y, p.y), width: w, height: h)
+        if option {
+            f = NSPoint(x: f.x.rounded(), y: f.y.rounded())
+            let room = CGSize(width: p.x < f.x ? f.x : bounds.width - f.x, height: p.y < f.y ? f.y : bounds.height - f.y)
+            if let t = Format.fit(CGSize(width: abs(p.x - f.x), height: abs(p.y - f.y)), room: room, scale: Double(shot.scale)) {
+                sel = NSRect(x: p.x < f.x ? f.x - t.size.width : f.x, y: p.y < f.y ? f.y - t.size.height : f.y, width: t.size.width, height: t.size.height); label = t.label
+            }
+        }
         needsDisplay = true
     }
+    override func flagsChanged(with e: NSEvent) { aim(e.modifierFlags) }
     override func mouseUp(with e: NSEvent) {
-        guard from != nil else { return }; from = nil
+        guard from != nil else { return }; if sel != nil { mouse = at(e); aim(e.modifierFlags) }; from = nil
         if let s = sel {
-            sel = nil; let r = s.integral.intersection(bounds)
+            let r = (label == nil ? s.integral : s).intersection(bounds); sel = nil; label = nil     // eingerastet: Maße schon genau in Bildpunkten
             if r.width >= 4 && r.height >= 4 { finish(.rect(screen, r, shot)) } else { helpShown = true; needsDisplay = true }
         } else if let w = over { finish(.window(w, screen, shot)) } else { helpShown = true; needsDisplay = true }
     }
     override func rightMouseDown(with e: NSEvent) { finish(nil) }
     override func keyDown(with e: NSEvent) {
         switch Int(e.keyCode) {
-        case kVK_Escape: if from != nil { from = nil; sel = nil; helpShown = true; needsDisplay = true } else { finish(nil) }
+        case kVK_Escape: if from != nil { from = nil; sel = nil; label = nil; helpShown = true; needsDisplay = true } else { finish(nil) }
         case kVK_Return, kVK_ANSI_KeypadEnter: finish(.screen(screen, shot))
         default: break
         }
@@ -116,8 +130,8 @@ final class OverlayView: NSView {
         let dim = NSBezierPath(rect: bounds); if let h = hole { dim.appendRect(h) }; dim.windingRule = .evenOdd
         NSColor(white: 0, alpha: 0.42).setFill(); dim.fill()
         if let h = hole {
-            Theme.amber.setStroke(); let p = NSBezierPath(rect: h.insetBy(dx: -1, dy: -1)); p.lineWidth = 2; p.stroke()
-            let s = "\(Int((h.width * shot.scale).rounded())) × \(Int((h.height * shot.scale).rounded()))"
+            (label == nil ? Theme.amber : Theme.petrol).setStroke(); let p = NSBezierPath(rect: h.insetBy(dx: -1, dy: -1)); p.lineWidth = 2; p.stroke()
+            let s = label ?? "\(Int((h.width * shot.scale).rounded())) × \(Int((h.height * shot.scale).rounded()))"
             tag(s, NSPoint(x: h.minX, y: h.minY > 34 ? h.minY - 30 : h.minY + 8), 12)
         }
         if sel == nil && from == nil && mouse.x >= 0 {
