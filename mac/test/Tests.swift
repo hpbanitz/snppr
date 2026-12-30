@@ -56,6 +56,15 @@ func click(_ p: CGPoint) { mouse(.mouseMoved, p); nap(0.1); mouse(.leftMouseDown
 func drag(_ a: CGPoint, _ b: CGPoint, hold: String? = nil) { mouse(.mouseMoved, a); nap(0.15); mouse(.leftMouseDown, a); for i in 1...(hold == nil ? 10 : 40) { let k = CGFloat(i) / (hold == nil ? 10 : 40); mouse(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k)) }; nap(0.1); if let h = hold { nap(0.5); mouse(.leftMouseDragged, b); shot(h); mouse(.leftMouseDragged, b); nap(0.3) }; mouse(.leftMouseUp, b); nap(0.15) }
 func dragRect(_ r: CGRect) { drag(r.origin, CGPoint(x: r.maxX, y: r.maxY)) }
 /// Bereich aufziehen und den stehenden Rahmen mit Enter übernehmen.
+/// Wartet, bis die Auswahl wirklich auf dem Bildschirm liegt; feste Pausen reichen auf langsamen Testrechnern nicht
+func ready() {
+    let level = Int(CGWindowLevelForKey(.screenSaverWindow))
+    wait(10) {
+        let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+        return l.contains { ($0[kCGWindowOwnerPID as String] as? Int32) == pid && ($0[kCGWindowLayer as String] as? Int) == level }
+    }
+    nap(1.2)
+}
 func pick(_ r: CGRect) { dragRect(r); nap(0.3); key(36) }
 let cs: CGEventFlags = [.maskControl, .maskShift]; let digit = [18, 19, 20, 21, 23]
 
@@ -148,7 +157,7 @@ func run() {
 
     // Bereich
     let r = b.insetBy(dx: 20, dy: 20)
-    let e1 = fresh(hist, "png") { key(digit[0], cs); nap(1.2); mouse(.mouseMoved, CGPoint(x: b.midX, y: b.midY)); nap(0.3); shot("02-auswahl"); pick(r) }; var i = image(e1)
+    let e1 = fresh(hist, "png") { key(digit[0], cs); ready(); mouse(.mouseMoved, CGPoint(x: b.midX, y: b.midY)); nap(0.3); shot("02-auswahl"); pick(r) }; var i = image(e1)
     check(i?.pixelsWide == Int(r.width) * k && i?.pixelsHigh == Int(r.height) * k, "Bereich: Größe \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0), erwartet \(Int(r.width) * k) x \(Int(r.height) * k)")
     if let i = i { let a = px(i, 1, 1), z = px(i, i.pixelsWide - 2, i.pixelsHigh - 2); check(near(a, [204, 51, 26, 255]) && near(z, [204, 51, 26, 255]), "Bereich: Farbe \(a) \(z)") }
     check(wait(5) { windows().contains { $0.1.hasPrefix("snppr – Aufnahme") } }, "Vorschau geht auf"); nap(0.5)
@@ -169,21 +178,21 @@ func run() {
 
     // Fenster, von einem anderen teilweise verdeckt? Hier frei sichtbar; geprüft werden Größe und durchsichtige Ecken.
     let wf = place(win.contentView!.superview!)
-    let e2 = fresh(hist, "png") { key(digit[0], cs); nap(1.2); mouse(.mouseMoved, CGPoint(x: b.maxX + 60, y: b.midY)); nap(0.3); shot("07-fenster"); click(CGPoint(x: b.maxX + 60, y: b.midY)) }; i = image(e2)
+    let e2 = fresh(hist, "png") { key(digit[0], cs); ready(); mouse(.mouseMoved, CGPoint(x: b.maxX + 60, y: b.midY)); nap(0.3); shot("07-fenster"); click(CGPoint(x: b.maxX + 60, y: b.midY)) }; i = image(e2)
     check(i?.pixelsWide == Int(wf.width) * k && i?.pixelsHigh == Int(wf.height) * k, "Fenster: \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0), erwartet \(wf.size)"); if let i = i { check(px(i, 0, 0).last == 0, "Fenster: Ecke durchsichtig \(px(i, 0, 0))"); try? FileManager.default.copyItem(at: e2!, to: out.appendingPathComponent("08-fensterbild.png")) }; nap(0.5); close(pv)
 
     // Ganzer Bildschirm
     let e3 = fresh(hist, "png") { key(digit[1], cs) }; check(image(e3)?.pixelsWide == Int(NSScreen.main!.frame.width) * k, "Ganzer Bildschirm"); nap(0.5); close(pv)
 
     // Text
-    NSPasteboard.general.clearContents(); key(digit[2], cs); nap(1.2); dragRect(t.insetBy(dx: 2, dy: 2)); wait(20) { NSPasteboard.general.string(forType: .string) != nil }; nap(0.3); shot("09-text"); let s = NSPasteboard.general.string(forType: .string) ?? ""
+    NSPasteboard.general.clearContents(); key(digit[2], cs); ready(); dragRect(t.insetBy(dx: 2, dy: 2)); wait(20) { NSPasteboard.general.string(forType: .string) != nil }; nap(0.3); shot("09-text"); let s = NSPasteboard.general.string(forType: .string) ?? ""
     check(["Grüße aus Köln, Straße 12", "29.12.2026", "1.234,56 €"].allSatisfy(s.contains), "Text kopieren: \(s.replacingOccurrences(of: "\n", with: " | "))")
 
     // Abbrechen
     let n0 = list(hist, "png").count; key(digit[0], cs); nap(1); key(53); nap(0.6); check(list(hist, "png").count == n0 && !windows().contains { $0.1.hasPrefix(pv) }, "Esc bricht ab")
 
     // Video mit Ton und Pause
-    tone(); key(digit[3], cs); nap(1.2); pick(pt); nap(1); shot("10-videoleiste")
+    tone(); key(digit[3], cs); ready(); pick(pt); nap(1); shot("10-videoleiste")
     let old = Set(list(vids, "mp4").map { $0.path }), t0 = ms(); key(digit[3], cs); running(); nap(2.5); shot("11-video-laeuft"); nap(1.5); let t1 = ms(); key(digit[3], cs)
     var v: URL?; check(wait(15) { v = list(vids, "mp4").first { !old.contains($0.path) }; return v != nil && windows().contains { $0.1 == "snppr – Video" } }, "Video gespeichert"); check(v?.lastPathComponent.range(of: "^snppr-video_\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d\\.mp4$", options: .regularExpression) != nil, "Videoname: \(v?.lastPathComponent ?? "fehlt")"); nap(0.7); shot("12-video-fertig")
     if let v = v {
@@ -202,7 +211,7 @@ func run() {
     // Fenster als Video, nur Mikrofon, mit Pause
     pref("Mikrofon", true as CFBoolean); pref("Systemton", false as CFBoolean); pref("Countdown", false as CFBoolean); pref("Kürzel.VideoPause", "22,393216" as CFString); p.terminate(); p.waitUntilExit()
     let p2 = Process(); p2.executableURL = p.executableURL; try! p2.run(); pid = p2.processIdentifier; nap(3)
-    let old2 = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); click(CGPoint(x: b.maxX + 60, y: b.midY)); nap(1); key(digit[3], cs); nap(3); key(22, cs); nap(2); shot("13-pause"); key(22, cs); nap(2); key(digit[3], cs)
+    let old2 = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); ready(); click(CGPoint(x: b.maxX + 60, y: b.midY)); nap(1); key(digit[3], cs); nap(3); key(22, cs); nap(2); shot("13-pause"); key(22, cs); nap(2); key(digit[3], cs)
     var v2: URL?; check(wait(15) { v2 = list(vids, "mp4").first { !old2.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }, "Fenstervideo gespeichert"); nap(0.5); shot("14-fenstervideo")
     if let v = v2 { let f = read(v, pattern: false); log("  \(f.frames.count) Bilder, \(String(format: "%.2f", f.seconds)) s, \(f.size)"); check(f.seconds > 3.2 && f.seconds < 5.4, "Pause fehlt im Film (\(String(format: "%.2f", f.seconds)) s)"); check(abs(f.size.width - wf.width * Double(k)) <= 2 && abs(f.size.height - wf.height * Double(k)) <= 2, "Fenstervideo: Größe"); check(near(f.color, [204, 51, 26, 255], 16), "Video: Farbe \(f.color)"); let l = Array(f.left.dropFirst(24000).prefix(48000)); check(power(l, 440) > 0.05 && abs(Double(f.left.count) / 48000 - f.seconds) < 0.15, String(format: "Mikrofon im Fenstervideo, mit Pause (440 Hz %.3f, %.2f s)", power(l, 440), Double(f.left.count) / 48000)) }
     player.terminate(); try? FileManager.default.removeItem(at: out.appendingPathComponent("ton.wav"));
@@ -239,14 +248,14 @@ func raster() {
         if release { option(false) }; m(.leftMouseUp, b, release ? [] : alt); if !release { option(false) }
     }
     func size(_ n: String, _ b: CGPoint, _ from: CGPoint, _ w: Int, _ h: Int, release: Bool = false) {
-        let u = fresh(hist, "png", 15) { key(digit[0], cs); nap(2.5); pull(from, b, n, release: release); nap(0.3); key(36) }, i = image(u); check(i?.pixelsWide == w && i?.pixelsHigh == h, "Wahltaste, \(n): \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0), erwartet \(w) x \(h)"); nap(1); close("snppr – Aufnahme"); nap(0.5)
+        let u = fresh(hist, "png", 15) { key(digit[0], cs); ready(); pull(from, b, n, release: release); nap(0.3); key(36) }, i = image(u); check(i?.pixelsWide == w && i?.pixelsHigh == h, "Wahltaste, \(n): \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0), erwartet \(w) x \(h)"); nap(1); close("snppr – Aufnahme"); nap(0.5)
     }
     size("40-standard", CGPoint(x: a.x + 795, y: a.y + 590), a, 800, 600)
     size("41-links-oben", CGPoint(x: 1500 - 1270, y: 900 - 715), CGPoint(x: 1500, y: 900), 1280, 720)
     size("42-hochkant", CGPoint(x: a.x + 300, y: a.y + 410), a, 300, 400)
     size("43-losgelassen", CGPoint(x: a.x + 795, y: a.y + 590), a, 795, 590, release: true)
     pref("Countdown", false as CFBoolean); p.terminate(); p.waitUntilExit(); let p2 = Process(); p2.executableURL = p.executableURL; try! p2.run(); pid = p2.processIdentifier; nap(4)
-    let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(2.5); pull(a, CGPoint(x: a.x + 1275, y: a.y + 718), "44-video"); nap(0.5); shot("45-video-rahmen"); key(36); nap(1.5); key(digit[3], cs); running(); nap(2); key(digit[3], cs)
+    let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); ready(); pull(a, CGPoint(x: a.x + 1275, y: a.y + 718), "44-video"); nap(0.5); shot("45-video-rahmen"); key(36); nap(1.5); key(digit[3], cs); running(); nap(2); key(digit[3], cs)
     var v: URL?; wait(20) { v = list(vids, "mp4").first { !old.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }; let s = v.map { read($0, pattern: true).size } ?? .zero; check(s == CGSize(width: 1280, height: 720), "Wahltaste, Video: \(s)"); p2.terminate()
 }
 /// Stehender Rahmen mit Anfassern, feste Größen, letzten Bereich wiederholen.
@@ -264,7 +273,7 @@ func rahmen() {
         guard let x = e else { log("  nicht gefunden: \(l)"); return false }; let f = frame(x); click(P(f.midX, f.midY)); nap(0.3); return true
     }
     func go(_ n: String, _ w: Int, _ h: Int, _ at: String?, open: Bool = true, _ f: () -> Void) -> NSBitmapImageRep? {
-        let u = fresh(hist, "png", 12) { if open { key(digit[0], cs); nap(2) }; f() }, i = image(u); if u == nil { shot("9-" + n.filter { $0.isLetter }) }
+        let u = fresh(hist, "png", 12) { if open { key(digit[0], cs); ready() }; f() }, i = image(u); if u == nil { shot("9-" + n.filter { $0.isLetter }) }
         check(i?.pixelsWide == w && i?.pixelsHigh == h, "\(n): \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0), erwartet \(w) x \(h)"); if let a = at { let s = saved(); check(s == a, "\(n): Lage \(s)" + (s == a ? "" : ", erwartet \(a)")) }
         nap(0.7); close("snppr – Aufnahme"); nap(0.3); return i
     }
@@ -287,8 +296,8 @@ func rahmen() {
         drag(P(300, 200), P(700, 500)); func m(_ t: CGEventType, _ p: CGPoint, _ f: CGEventFlags) { let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!; e.flags = f; e.post(tap: .cghidEventTap); nap(0.05) }
         m(.leftMouseDown, P(702, 501), []); m(.leftMouseDragged, P(900, 700), []); m(.leftMouseDragged, P(1080, 790), .maskAlternate); nap(0.4); shot("56-ecke-einrasten"); m(.leftMouseUp, P(1080, 790), .maskAlternate); nap(0.3); key(36)
     }
-    let n = list(hist, "png").count; key(digit[0], cs); nap(2); mouse(.mouseMoved, P(900, 600)); taps("5000x5000"); nap(0.3); shot("57-zu-gross"); key(36); nap(1); check(list(hist, "png").count == n, "Zu großes Maß wird nicht aufgenommen"); key(53); nap(1)
-    key(digit[0], cs); nap(2); drag(P(900, 300), P(1200, 600)); let b = place(block); click(P(b.midX, b.midY)); nap(1); check(list(hist, "png").count == n, "Klick neben den Rahmen verwirft ihn nur"); shot("58-verworfen"); key(53); nap(1); check(list(hist, "png").count == n && p.isRunning, "Esc bricht danach ab")
+    let n = list(hist, "png").count; key(digit[0], cs); ready(); mouse(.mouseMoved, P(900, 600)); taps("5000x5000"); nap(0.3); shot("57-zu-gross"); key(36); nap(1); check(list(hist, "png").count == n, "Zu großes Maß wird nicht aufgenommen"); key(53); nap(1)
+    key(digit[0], cs); ready(); drag(P(900, 300), P(1200, 600)); let b = place(block); click(P(b.midX, b.midY)); nap(1); check(list(hist, "png").count == n, "Klick neben den Rahmen verwirft ihn nur"); shot("58-verworfen"); key(53); nap(1); check(list(hist, "png").count == n && p.isRunning, "Esc bricht danach ab")
     _ = go("Rahmen unter der Leiste", 700, 440, "700.0 20.0 700 440") { drag(P(700, 60), P(1400, 500)); nap(0.3); shot("61-oben"); drag(P(1050, 60), P(1050, 20)); drag(P(1050, 500), P(1050, 460)); nap(0.3); key(36) }
     _ = go("Wiederherstellen", 800, 600, "300.0 200.0 800 600") { drag(P(300, 200), P(700, 500)); taps("800x600"); nap(0.3); key(36) }
     NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: appPath).absoluteURL, configuration: .init()); nap(2); shot("59-uebersicht")
@@ -302,7 +311,7 @@ func werkzeuge() {
     DispatchQueue.main.sync { paper = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 1000, height: 600), styleMask: [.titled], backing: .buffered, defer: false); paper.backgroundColor = .white; paper.isReleasedWhenClosed = false; paper.orderFrontRegardless() }
     let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { windows().contains { $0.1 == "snppr" } }; nap(3); close("snppr"); nap(1)
     DispatchQueue.main.sync { paper.orderFrontRegardless() }; let r = place(DispatchQueue.main.sync { paper.contentView! }), k = Int(NSScreen.main!.backingScaleFactor), pv = "snppr – Aufnahme"
-    guard let e = fresh(hist, "png", 15, { key(digit[0], cs); nap(2.5); pick(r) }) else { check(false, "Aufnahme fehlt"); return }
+    guard let e = fresh(hist, "png", 15, { key(digit[0], cs); ready(); pick(r) }) else { check(false, "Aufnahme fehlt"); return }
     wait(8) { find(pv, "Bild") != nil }; nap(1); shot("80-leer")
     let c = frame(find(pv, "Bild")!), o = CGPoint(x: c.midX - 500, y: c.midY - 300); func P(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: o.x + x, y: o.y + y) }
     let side = e.deletingPathExtension().appendingPathExtension("notizen"); func notes() -> [[String: Any]] { ((try? Data(contentsOf: side)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any])?["notes"] as? [[String: Any]] ?? [] }
@@ -367,7 +376,7 @@ func zeiger() {
     key(53); nap(0.6); want("nach Esc", "Pfeil")
     // Liste liegt über dem Rahmen: oben über der oberen Kante, unten über der unteren
     for (n, a, b, inner, edge) in [("oben", P(600, 200), P(1300, 800), P(950, 600), P(600, 500)), ("unten", P(600, 60), P(1300, 850), P(950, 300), P(1300, 300))] {
-        glide(P(1500, 950)); key(digit[0], cs); nap(2.5); glide(a); pull(b); glide(inner); want(n + ", im Rahmen", "Hand")
+        glide(P(1500, 950)); key(digit[0], cs); ready(); glide(a); pull(b); glide(inner); want(n + ", im Rahmen", "Hand")
         guard let q = at("Größe ▾") else { check(false, "Leiste nicht gefunden"); continue }; glide(q); want(n + ", Leiste", "Pfeil"); press(); shot("72-" + n)
         for s in ["1280 × 720", "640 × 480", "320 × 240", "1280 × 540", "1600 × 1200", "960 × 600"] { if let z = at(s) { glide(z); want(n + ", Liste über dem Rahmen bei " + s, "Pfeil") } else { check(false, "Liste: \(s) fehlt") } }
         glide(edge); want(n + ", von der Liste an die Kante", "links/rechts"); glide(inner); want(n + ", wieder im Rahmen", "Hand")
@@ -389,7 +398,7 @@ func vorn() {
     key(53); nap(1.5); shot("32-nach-esc"); log("  nach Esc: \(order())")
     check(windows().contains { $0.1 == "snppr" }, "Hauptfenster nach Esc wieder da"); check(order().filter { $0 != "snppr" }.first == me, "Reihenfolge nach Esc bleibt")
     DispatchQueue.main.sync { win.makeKeyAndOrderFront(nil); app.activate(ignoringOtherApps: true) }; nap(1.5); let before = order(); log("  per Kürzel, vorher: \(before)")
-    key(digit[0], cs); nap(2.5); key(53); nap(1.5); let l = order(); log("  per Kürzel, nach Esc: \(l)"); shot("33-kuerzel")
+    key(digit[0], cs); ready(); key(53); nap(1.5); let l = order(); log("  per Kürzel, nach Esc: \(l)"); shot("33-kuerzel")
     check(l == before && l.first == me, "Kürzel und Esc: alles liegt wie vorher"); p.terminate()
 }
 hidpi(); let app = NSApplication.shared; app.setActivationPolicy(.regular)
