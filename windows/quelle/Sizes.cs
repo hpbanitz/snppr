@@ -88,7 +88,7 @@ namespace Snppr
     {
         readonly float k; readonly Label field, why; readonly FlatButton pick, again; readonly Panel menu;
         string typed = ""; bool fresh, tall;
-        public Size Target;                     // leer = frei
+        public Size Target { get; private set; }                     // leer = frei
         public event Action Changed, Free, Repeat; public event Action<bool> Preview;
         public event Action Resized;
 

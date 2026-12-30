@@ -11,6 +11,8 @@ namespace Snppr
 {
     static class Program
     {
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int process);
+
         [STAThread]
         static void Main(string[] args)
         {
@@ -22,7 +24,7 @@ namespace Snppr
             using (var one = new Mutex(true, @"Local\snppr.app", out first))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\snppr.zeigen"))
             {
-                if (!first && !(!args.Contains("--leise") && Replace(one, quit))) { show.Set(); return; }
+                if (!first && !(!args.Contains("--leise") && Replace(one, quit))) { AllowSetForegroundWindow(-1); show.Set(); return; }     // das Recht auf den Vordergrund an die laufende Fassung weitergeben
                 quit.Reset();
                 Settings.Load(); if (Settings.Autostart) Settings.Autostart = true;     // nach einem Update auf den neuen Ordner zeigen lassen
                 using (var app = new App(!args.Contains("--leise")))
