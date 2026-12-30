@@ -2,7 +2,7 @@ name: finder-probe
 on: {push: {branches: [finder-probe]}}
 jobs:
   p:
-    strategy: {fail-fast: false, matrix: {os: [macos-26-intel], weg: [doppel, rechts]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-26], weg: [doppel, rechts]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -32,5 +32,5 @@ jobs:
         G; sleep 25; shot 1erstes
         ./c l 960 442; sleep 6; shot 2danach
         open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"
-        sleep 45; shot 3einstellungen
+        sleep 25; shot 3einstellungen
         sleep 20; shot 4einstellungen
