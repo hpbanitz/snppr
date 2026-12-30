@@ -9,7 +9,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     private var undoList: [State] = [], redoList: [State] = []
     private(set) var tool = Tool.none
     private(set) var zoom: CGFloat = 1          // Punkte je Bildpunkt
-    private(set) var fitted = true
+    private(set) var fitted = false
     private var sel: Int?, style: [Tool: Note] = [:]
     private enum Grip { case none, draw, move, a, b, corner }
     private var grip = Grip.none, live: Note?, before: Note?, start = CGPoint.zero, corner = CGPoint.zero, moved = false, hitOnDown: Int?
@@ -23,7 +23,7 @@ final class Canvas: NSView, NSTextViewDelegate {
         original = shot.image; scale = shot.scale
         let all = CGRect(x: 0, y: 0, width: shot.image.width, height: shot.image.height)
         now = State(img: shot.image, crop: all, notes: notes)
-        super.init(frame: .zero)
+        super.init(frame: .zero); zoom = 1 / scale        // Originalgröße: ein Bildpunkt je Punkt des Bildschirms, auch auf Retina
         if let c = crop?.intersection(all), c.width > 3, c.height > 3, c != all, let part = shot.image.cropping(to: c) {
             // Rückgängig führt zum ganzen Bild, die Objekte bleiben an ihrer Stelle.
             undoList = [State(img: shot.image, crop: all, notes: notes.map { $0.moved(c.minX, c.minY) })]; now = State(img: part, crop: c, notes: notes)
@@ -57,7 +57,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     /// Ändert das Aussehen: am ausgewählten Objekt und als Vorgabe für die nächsten dieser Art.
     func restyle(_ f: (inout Note) -> Void) {
         let t = context; if t == .none || t == .crop || t == .redact { return }
-        let next = current.with(f); style[t] = styleOf(t).styled(next); Styles.remember(style[t]!, scale)
+        let next = current.with(f); style[t] = styleOf(t).styled(next).with { $0.count = next.count; $0.symbol = next.symbol }; Styles.remember(style[t]!, scale)
         if boxNote != nil { boxNote = next; dressBox(); fire(false) }
         else if let i = sel { push(); now.notes[i] = next; fire(true) } else { fire(false) }
     }
@@ -77,10 +77,25 @@ final class Canvas: NSView, NSTextViewDelegate {
         if boxNote != nil { dressBox() }
         needsDisplay = true
     }
-    func setZoom(_ z: CGFloat, fit: Bool) { endText(true); fitted = fit; if !fit { zoom = max(0.05, min(8, z)) }; relayout(); fire(false) }
-    override func magnify(with e: NSEvent) { setZoom(zoom * (1 + e.magnification), fit: false) }
+    /// 1 ist die Originalgröße.
+    var factor: CGFloat { zoom * scale }
+    /// Ändert die Größe der Ansicht so, dass die Stelle unter `at` (Fensterkoordinaten, sonst die Mitte) stehen bleibt.
+    func setZoom(_ f: CGFloat, fit: Bool = false, at: NSPoint? = nil) {
+        endText(true); fitted = fit; let clip = enclosingScrollView?.contentView
+        let spot = at.map { convert($0, from: nil) } ?? CGPoint(x: visibleRect.midX, y: visibleRect.midY), o = origin, u = (spot.x - o.x) / zoom, v = (spot.y - o.y) / zoom
+        if !fit { zoom = max(0.125, min(4, f)) / scale }
+        relayout()
+        if let clip = clip {
+            let to = toView(CGPoint(x: u, y: v)), b = NSRect(x: clip.bounds.minX + to.x - spot.x, y: clip.bounds.minY + to.y - spot.y, width: clip.bounds.width, height: clip.bounds.height)
+            clip.setBoundsOrigin(clip.constrainBoundsRect(b).origin); enclosingScrollView?.reflectScrolledClipView(clip)
+        }
+        fire(false)
+    }
+    /// Eine Stufe größer oder kleiner; hält auf dem Weg immer bei 100 %.
+    func step(_ k: CGFloat) { let f = factor, n = f * k; setZoom((f - 1) * (n - 1) < 0 && abs(f - 1) > 0.001 ? 1 : n) }
+    override func magnify(with e: NSEvent) { setZoom(factor * (1 + e.magnification), at: e.locationInWindow) }
     override func scrollWheel(with e: NSEvent) {
-        if e.modifierFlags.contains(.command) { setZoom(zoom * (e.scrollingDeltaY > 0 ? 1.1 : e.scrollingDeltaY < 0 ? 1 / 1.1 : 1), fit: false) } else { super.scrollWheel(with: e) }
+        if e.modifierFlags.contains(.command) { setZoom(factor * (e.scrollingDeltaY > 0 ? 1.1 : e.scrollingDeltaY < 0 ? 1 / 1.1 : 1), at: e.locationInWindow) } else { super.scrollWheel(with: e) }
     }
     private var origin: CGPoint { CGPoint(x: max(pad, (bounds.width - size.width * zoom) / 2).rounded(), y: max(pad, (bounds.height - size.height * zoom) / 2).rounded()) }
     private func toImage(_ p: CGPoint) -> CGPoint { let o = origin; return CGPoint(x: max(0, min(size.width, ((p.x - o.x) / zoom).rounded())), y: max(0, min(size.height, ((p.y - o.y) / zoom).rounded()))) }
@@ -145,39 +160,49 @@ final class Canvas: NSView, NSTextViewDelegate {
         case .none: return
         case .text: beginText(styleOf(.text).with { $0.a = p; $0.b = p; $0.text = "" }, nil)
         case .number:
-            let m = now.notes.filter { $0.kind == .number }.compactMap { Int($0.text) }.max() ?? 0
-            push(); now.notes.append(styleOf(.number).with { $0.a = p; $0.b = p; $0.text = "\(m + 1)" }); fire(true)
+            let s = styleOf(.number); push(); now.notes.append(s.with { $0.a = p; $0.b = p; $0.text = Styles.next(now.notes, s.count ?? "1") }); fire(true)
         default:
-            live = tool == .crop || tool == .redact ? Note(kind: tool, a: p, b: p) : styleOf(tool).with { $0.a = p; $0.b = p }; grip = .draw
+            live = tool == .crop || tool == .redact ? Note(kind: tool, a: p, b: p) : styleOf(tool).with { $0.a = p; $0.b = p; $0.pts = tool == .pen ? [p] : nil }; grip = .draw
         }
     }
     override func mouseDragged(with e: NSEvent) {
         let p = toImage(convert(e.locationInWindow, from: nil))
         if grip == .none { return }
-        if grip == .draw { if let l = live { live!.b = e.modifierFlags.contains(.shift) ? straight(l, p) : p }; needsDisplay = true; return }
+        if grip == .draw { 
+            if let l = live {
+                if let q = l.pts?.last { if hypot(p.x - q.x, p.y - q.y) >= 2 * scale { live!.pts!.append(p); live!.b = p } }
+                else { live!.b = l.kind == .symbol ? square(l.a, p) : e.modifierFlags.contains(.shift) ? straight(l, p) : p }
+            }
+            needsDisplay = true; return
+        }
         guard let i = sel, let b = before else { return }
         if !moved { if (abs(p.x - start.x) + abs(p.y - start.y)) * zoom < 4 { return }; moved = true; push() }
+        let shift = e.modifierFlags.contains(.shift)
         switch grip {
         case .move: now.notes[i] = b.moved(p.x - start.x, p.y - start.y)
-        case .a: now.notes[i] = b.with { $0.a = p }
-        case .b: now.notes[i] = b.with { $0.b = p }
-        case .corner: now.notes[i] = b.with { $0.a = corner; $0.b = p }
+        case .a: now.notes[i] = b.with { $0.a = shift ? straight(b.with { $0.a = b.b }, p) : p }
+        case .b: now.notes[i] = b.with { $0.b = shift ? straight(b, p) : p }
+        case .corner: now.notes[i] = b.with { $0.a = corner; $0.b = b.kind == .symbol ? square(corner, p) : p }
         default: break
         }
         needsDisplay = true
     }
-    /// Umschalt: Pfeile waagerecht, senkrecht oder schräg, Rahmen quadratisch.
+    /// Symbole bleiben quadratisch.
+    private func square(_ a: CGPoint, _ p: CGPoint) -> CGPoint { let s = max(12, abs(p.x - a.x), abs(p.y - a.y)); return CGPoint(x: a.x + (p.x < a.x ? -s : s), y: a.y + (p.y < a.y ? -s : s)) }
+    /// Umschalt: Pfeile und Linien waagerecht, senkrecht oder schräg, Rahmen quadratisch.
     private func straight(_ n: Note, _ p: CGPoint) -> CGPoint {
         var dx = p.x - n.a.x, dy = p.y - n.a.y
-        if n.kind == .arrow { if abs(dx) > 2 * abs(dy) { dy = 0 } else if abs(dy) > 2 * abs(dx) { dx = 0 } }
+        if n.hasEnds { if abs(dx) > 2 * abs(dy) { dy = 0 } else if abs(dy) > 2 * abs(dx) { dx = 0 } }
         if dx != 0 && dy != 0 { let m = min(abs(dx), abs(dy)); dx = dx < 0 ? -m : m; dy = dy < 0 ? -m : m }
         return CGPoint(x: n.a.x + dx, y: n.a.y + dy)
     }
-    override func mouseUp(with e: NSEvent) {
+    override func mouseUp(with event: NSEvent) {
         let g = grip; grip = .none
         if g == .none { return }; if g != .draw { if moved { fire(true) }; return }
-        guard let n = live else { return }; live = nil
-        if (abs(n.a.x - n.b.x) + abs(n.a.y - n.b.y)) * zoom < 6 { if let h = hitOnDown { sel = h }; fire(false); return }
+        guard var n = live else { return }; live = nil; let e = n.extent
+        // Ein Klick, auch ein leicht verwackelter, setzt das Symbol in der gewählten Größe um die Stelle herum.
+        if n.kind == .symbol && e.width < 16 * scale { n = n.sized(n.fontSize, around: n.a) }
+        else if (e.width + e.height) * zoom < 6 { if let h = hitOnDown { sel = h }; fire(false); return }
         if n.kind == .crop {
             let r = n.rect.intersection(CGRect(origin: .zero, size: size)).integral
             guard r.width >= 4, r.height >= 4, let part = now.img.cropping(to: r) else { needsDisplay = true; return }

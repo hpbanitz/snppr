@@ -6,7 +6,7 @@ final class Preview {
     static var all: [Preview] = []
     let entry: URL, canvas: Canvas, window: Window
     private let options = NSStackView(), status = Theme.label("", 12, .regular, Theme.muted), scroll = NSScrollView()
-    private var tools: [Tool: Button] = [:], undo: Button!, redo: Button!, zoom: Button!, shown: Tool?, refresh: [() -> Void] = [], dirty = false, autosave: Timer?, syncing = false, observer: NSObjectProtocol?
+    private var tools: [Tool: Button] = [:], undo: Button!, redo: Button!, percent: Button!, fit: Button!, slider: NSSlider!, shown: Tool?, refresh: [() -> Void] = [], dirty = false, autosave: Timer?, syncing = false, observer: NSObjectProtocol?
 
     static func show(_ s: Shot, _ entry: URL, crop: CGRect? = nil, notes: [Note] = []) { let p = Preview(s, entry, crop, notes); all.append(p); p.window.present(); p.window.makeFirstResponder(p.canvas); p.canvas.relayout(); p.sync() }
     static func open(_ entry: URL) {
@@ -17,8 +17,8 @@ final class Preview {
     private init(_ s: Shot, _ entry: URL, _ crop: CGRect?, _ notes: [Note]) {
         self.entry = entry; canvas = Canvas(s, crop: crop, notes: notes)
         let v = NSScreen.underMouse.visibleFrame, w = CGFloat(s.image.width) / s.scale, h = CGFloat(s.image.height) / s.scale
-        window = Window("snppr – Aufnahme \(s.image.width) × \(s.image.height)", NSSize(width: min(v.width * 0.92, max(1100, w + 70)), height: min(v.height * 0.92 - 28, max(500, h + 190))), resizable: true)
-        window.minSize = NSSize(width: min(1100, v.width * 0.92), height: 420)
+        window = Window("snppr – Aufnahme \(s.image.width) × \(s.image.height)", NSSize(width: min(v.width * 0.92, max(1160, w + 70)), height: min(v.height * 0.92 - 28, max(500, h + 194))), resizable: true)
+        window.minSize = NSSize(width: min(1160, v.width * 0.92), height: 420)
         window.setFrameOrigin(NSPoint(x: v.midX - window.frame.width / 2, y: v.midY - window.frame.height / 2))
         build()
         canvas.changed = { [weak self] in self?.sync() }
@@ -40,7 +40,7 @@ final class Preview {
         scroll.postsFrameChangedNotifications = true
         observer = NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: scroll, queue: nil) { [weak self] _ in self?.canvas.relayout(); self?.sync() }
         var y = root.topAnchor
-        for (v, h) in [(bar, 62), (l1, 1), (opt, 48), (l2, 1), (scroll, 0), (foot, 28)] as [(NSView, CGFloat)] {
+        for (v, h) in [(bar, 62), (l1, 1), (opt, 48), (l2, 1), (scroll, 0), (foot, 32)] as [(NSView, CGFloat)] {
             v.translatesAutoresizingMaskIntoConstraints = false; root.addSubview(v)
             NSLayoutConstraint.activate([v.leadingAnchor.constraint(equalTo: root.leadingAnchor), v.trailingAnchor.constraint(equalTo: root.trailingAnchor), v.topAnchor.constraint(equalTo: y)])
             if h > 0 { v.heightAnchor.constraint(equalToConstant: h).isActive = true }; y = v.bottomAnchor
@@ -49,10 +49,10 @@ final class Preview {
 
         let row = stack(bar, 10, 2)
         for t in Tool.allCases {
-            let b = Button(t.title, t.symbol, .tool, width: t == .redact ? 74 : t == .crop ? 84 : t == .none ? 72 : 62, height: 50, help: t.help) { [weak self] in guard let c = self?.canvas else { return }; c.set(c.tool == t ? .none : t) }
+            let b = Button(t.title, t.symbol, .tool, width: t == .redact ? 62 : t == .crop ? 70 : t == .none ? 60 : 50, height: 50, help: t.help) { [weak self] in guard let c = self?.canvas else { return }; c.set(c.tool == t ? .none : t) }
             tools[t] = b; row.addArrangedSubview(b); if t == .none || t == .crop { row.addArrangedSubview(gap(26)) }
         }
-        row.addArrangedSubview(Button("Text kopieren", "text.viewfinder", .tool, width: 88, height: 50, help: "Schrift im Bild erkennen und als Text in die Zwischenablage legen") { [weak self] in guard let me = self else { return }; me.say("Text wird gelesen …"); Ocr.copy(me.canvas.readable()) { me.say($0) } })
+        row.addArrangedSubview(Button("Text kopieren", "text.viewfinder", .tool, width: 80, height: 50, help: "Schrift im Bild erkennen und als Text in die Zwischenablage legen") { [weak self] in guard let me = self else { return }; me.say("Text wird gelesen …"); Ocr.copy(me.canvas.readable()) { me.say($0) } })
         undo = Button("", "arrow.uturn.backward", .tool, width: 34, height: 36, help: "Rückgängig (Cmd+Z)") { [weak self] in self?.canvas.undo(nil) }
         redo = Button("", "arrow.uturn.forward", .tool, width: 34, height: 36, help: "Wiederholen (Cmd+Umschalt+Z)") { [weak self] in self?.canvas.redo(nil) }
         row.addArrangedSubview(undo); row.addArrangedSubview(redo)
@@ -73,9 +73,15 @@ final class Preview {
 
         options.spacing = 2; options.translatesAutoresizingMaskIntoConstraints = false; opt.addSubview(options)
         NSLayoutConstraint.activate([options.leadingAnchor.constraint(equalTo: opt.leadingAnchor, constant: 12), options.centerYAnchor.constraint(equalTo: opt.centerYAnchor)])
-        zoom = Button("100 %  ·  Einpassen", "", .link, width: 190, height: 24) { [weak self] in guard let c = self?.canvas else { return }; c.setZoom(1 / c.scale, fit: !c.fitted) }
-        status.translatesAutoresizingMaskIntoConstraints = false; status.lineBreakMode = .byTruncatingMiddle; status.setContentCompressionResistancePriority(.defaultLow, for: .horizontal); foot.addSubview(status); foot.addSubview(zoom)
-        NSLayoutConstraint.activate([status.leadingAnchor.constraint(equalTo: foot.leadingAnchor, constant: 14), status.centerYAnchor.constraint(equalTo: foot.centerYAnchor), zoom.trailingAnchor.constraint(equalTo: foot.trailingAnchor, constant: -8), zoom.centerYAnchor.constraint(equalTo: foot.centerYAnchor), status.trailingAnchor.constraint(lessThanOrEqualTo: zoom.leadingAnchor, constant: -8)])
+        status.translatesAutoresizingMaskIntoConstraints = false; status.lineBreakMode = .byTruncatingMiddle; status.setContentCompressionResistancePriority(.defaultLow, for: .horizontal); foot.addSubview(status)
+        // Schieberegler in Zweierpotenzen: Mitte ist 100 %, links bis 12,5 %, rechts bis 400 %.
+        let view = NSStackView(); view.spacing = 2; view.translatesAutoresizingMaskIntoConstraints = false; foot.addSubview(view)
+        slider = NSSlider(value: 0, minValue: -3, maxValue: 2, target: nil, action: nil); slider.controlSize = .small; slider.toolTip = "Größe der Ansicht; ändert die gespeicherte Datei nicht"; slider.setAccessibilityLabel("Größe der Ansicht"); slider.widthAnchor.constraint(equalToConstant: 150).isActive = true
+        action(slider) { [weak self] in guard let me = self else { return }; let v = me.slider.doubleValue; me.canvas.setZoom(abs(v) < 0.08 ? 1 : CGFloat(pow(2, v))) }       // rastet bei 100 % ein
+        percent = Button("100 %", "", .tool, width: 60, height: 24, help: "Originalgröße") { [weak self] in self?.canvas.setZoom(1) }
+        fit = Button("Einpassen", "", .tool, width: 80, height: 24, help: "Auf die Fenstergröße verkleinern") { [weak self] in self?.canvas.setZoom(1, fit: true) }
+        for b in [Button("", "minus", .tool, width: 26, height: 24, help: "Ansicht verkleinern") { [weak self] in self?.canvas.step(1 / 1.25) }, slider, Button("", "plus", .tool, width: 26, height: 24, help: "Ansicht vergrößern") { [weak self] in self?.canvas.step(1.25) }, percent, fit] as [NSView] { view.addArrangedSubview(b) }
+        NSLayoutConstraint.activate([status.leadingAnchor.constraint(equalTo: foot.leadingAnchor, constant: 14), status.centerYAnchor.constraint(equalTo: foot.centerYAnchor), view.trailingAnchor.constraint(equalTo: foot.trailingAnchor, constant: -10), view.centerYAnchor.constraint(equalTo: foot.centerYAnchor), status.trailingAnchor.constraint(lessThanOrEqualTo: view.leadingAnchor, constant: -8)])
     }
     private func stack(_ p: NSView, _ x: CGFloat, _ spacing: CGFloat) -> NSStackView {
         let s = NSStackView(); s.spacing = spacing; s.translatesAutoresizingMaskIntoConstraints = false; p.addSubview(s)
@@ -96,12 +102,19 @@ final class Preview {
         func add(_ w: CGFloat, _ name: String, look: Button.Look = .tool, _ paint: ((NSRect, NSColor) -> Void)?, _ run: @escaping () -> Void) -> Button {
             let b = Button(paint == nil ? name : "", "", look, width: w, height: 36, help: name, run: run); b.paint = paint; options.addArrangedSubview(b); return b
         }
-        for p in Styles.presets(t, c.scale) {
-            let b = add(46, "Variante", { r, _ in Preview.sample(r, p.scaled(1 / c.scale)) }) { c.restyle { $0 = $0.styled(p) } }
-            refresh.append { b.on = c.current.sameStyle(p) }
+        if t == .symbol {
+            for q in Symbols.all {
+                let b = add(32, q.title, { r, _ in Preview.scaled(r, 22) { Symbols.paint($0, q.name, $1, NSColor(hex: c.current.color == Styles.cream ? Styles.deep : c.current.color), Note.bright(c.current.color) && c.current.color != Styles.cream ? NSColor(hex: Styles.deep) : .white) } }) { c.restyle { $0.symbol = q.name } }
+                refresh.append { b.on = c.current.symbol == q.name; b.needsDisplay = true }
+            }
+        } else {
+            for p in Styles.presets(t, c.scale) {
+                let b = add(40, "Variante", { r, _ in Preview.sample(r, p.scaled(1 / c.scale)) }) { c.restyle { $0 = $0.styled(p) } }
+                refresh.append { b.on = c.current.sameStyle(p) }
+            }
         }
         options.addArrangedSubview(gap(26))
-        for col in Styles.palette { let b = add(26, "Farbe", look: .plain, { r, _ in Preview.swatch(r, col, c.current.color == col) }) { c.restyle { $0.color = col } }; refresh.append { b.needsDisplay = true } }
+        for (i, col) in Styles.palette.enumerated() { let b = add(26, "Farbe " + Styles.names[i], look: .plain, { r, _ in Preview.swatch(r, col, c.current.color == col) }) { c.restyle { $0.color = col } }; refresh.append { b.needsDisplay = true } }
         let own = add(30, "Eigene Farbe", look: .plain, { r, _ in
             if !Styles.palette.contains(c.current.color) { Preview.swatch(r, c.current.color, true); return }
             Theme.muted.setStroke(); let p = NSBezierPath(); p.lineWidth = 1.6; p.move(to: NSPoint(x: r.midX - 5, y: r.midY)); p.line(to: NSPoint(x: r.midX + 5, y: r.midY)); p.move(to: NSPoint(x: r.midX, y: r.midY - 5)); p.line(to: NSPoint(x: r.midX, y: r.midY + 5)); p.stroke()
@@ -109,15 +122,29 @@ final class Preview {
         refresh.append { own.needsDisplay = true }
         if t == .marker { return }
         options.addArrangedSubview(gap(26))
-        if t == .arrow || t == .frame {
+        if t == .symbol {
+            for (n, v, d) in [("klein", 32, 9), ("mittel", 52, 14), ("groß", 84, 19)] as [(String, CGFloat, CGFloat)] {
+                let b = add(32, "Größe " + n, { r, f in f.setStroke(); let p = NSBezierPath(roundedRect: NSRect(x: r.midX - d / 2, y: r.midY - d / 2, width: d, height: d), xRadius: 2, yRadius: 2); p.lineWidth = 1.6; p.stroke() }) { c.restyle { let q = $0.rect; $0 = $0.sized(v * c.scale, around: CGPoint(x: q.midX, y: q.midY)) } }
+                refresh.append { b.on = abs((c.selected?.rect.width ?? c.current.fontSize) - v * c.scale) < c.scale }
+            }
+        } else if Note.stroked.contains(t) {
             for w in [2, 4, 7, 11] as [CGFloat] {
-                let b = add(32, "Strichstärke \(Int(w))", { r, f in f.setStroke(); let p = NSBezierPath(); p.lineWidth = w * 0.8; p.lineCapStyle = .round; p.move(to: NSPoint(x: r.midX - 7, y: r.midY)); p.line(to: NSPoint(x: r.midX + 7, y: r.midY)); p.stroke() }) { c.restyle { $0.width = w * c.scale } }
+                let b = add(30, "Strichstärke \(Int(w))", { r, f in f.setStroke(); let p = NSBezierPath(); p.lineWidth = w * 0.8; p.lineCapStyle = .round; p.move(to: NSPoint(x: r.midX - 7, y: r.midY)); p.line(to: NSPoint(x: r.midX + 7, y: r.midY)); p.stroke() }) { c.restyle { $0.width = w * c.scale } }
                 refresh.append { b.on = abs(c.current.width - w * c.scale) < 0.6 * c.scale }
             }
             options.addArrangedSubview(gap(26))
+            for (i, n) in Rough.titles.enumerated() {
+                let b = add(38, n, { r, f in Preview.scaled(r, nil) { g, q in var l = Note(kind: .line); l.color = 0x1D2B2D; l.width = q.width * 0.17; l.rough = i; l.a = CGPoint(x: q.minX + q.width * 0.2, y: q.midY); l.b = CGPoint(x: q.maxX - q.width * 0.2, y: q.midY); l.paint(g) } }) { c.restyle { $0.rough = i } }
+                refresh.append { b.on = (c.current.rough ?? 0) == i }
+            }
+            options.addArrangedSubview(gap(26))
             func flag(_ n: String, _ w: CGFloat, _ k: WritableKeyPath<Note, Bool>) { let b = add(w, n, nil) { c.restyle { $0[keyPath: k].toggle() } }; refresh.append { b.on = c.current[keyPath: k] } }
-            flag("Gestrichelt", 84, \.dash); flag("Kontur", 58, \.halo); if t == .frame { flag("Gefüllt", 58, \.filled) }
+            flag("Gestrichelt", 82, \.dash); flag("Kontur", 58, \.halo); if t == .frame { flag("Gefüllt", 58, \.filled) }
         } else {
+            if t == .number {
+                for (k, n) in [("1", "1 2 3"), ("A", "A B C"), ("a", "a b c")] { let b = add(50, n, nil) { c.restyle { $0.count = k } }; b.toolTip = ["1": "Zahlen", "A": "Große Buchstaben", "a": "Kleine Buchstaben"][k]; refresh.append { b.on = (c.current.count ?? "1") == k } }
+                options.addArrangedSubview(gap(26))
+            }
             let sys = "Systemschrift", font = NSPopUpButton(); font.addItems(withTitles: [sys] + NSFontManager.shared.availableFontFamilies.filter { !$0.hasPrefix(".") }); font.setAccessibilityLabel("Schriftart"); font.widthAnchor.constraint(equalToConstant: 160).isActive = true
             action(font) { c.restyle { $0.font = font.titleOfSelectedItem == sys ? "" : font.titleOfSelectedItem ?? "" } }; options.addArrangedSubview(font)
             refresh.append { font.selectItem(withTitle: c.current.font.isEmpty ? sys : c.current.font) }
@@ -139,8 +166,14 @@ final class Preview {
     }
     private static func swatch(_ r: NSRect, _ c: Int, _ on: Bool) {
         let m = NSRect(x: r.midX - 8, y: r.midY - 8, width: 16, height: 16); NSColor(hex: c).setFill(); NSBezierPath(ovalIn: m).fill()
-        if c == Styles.white { NSColor(hex: 0xB8C0C0).setStroke(); NSBezierPath(ovalIn: m).stroke() }
+        if c == Styles.cream { NSColor(hex: 0xB8C0C0).setStroke(); NSBezierPath(ovalIn: m).stroke() }
         if on { let p = NSBezierPath(ovalIn: m.insetBy(dx: -3, dy: -3)); p.lineWidth = 1.8; Theme.petrol.setStroke(); p.stroke() }
+    }
+    /// Zeichnet in doppelter Größe und verkleinert, damit raue Striche auch auf Retina fein bleiben. Mit `side` in ein Quadrat in der Mitte.
+    private static func scaled(_ r: NSRect, _ side: CGFloat?, _ f: (CGContext, CGRect) -> Void) {
+        guard let c = NSGraphicsContext.current?.cgContext else { return }
+        let q = side.map { NSRect(x: r.midX - $0 / 2, y: r.midY - $0 / 2, width: $0, height: $0) } ?? r
+        c.saveGState(); c.scaleBy(x: 0.5, y: 0.5); f(c, CGRect(x: q.minX * 2, y: q.minY * 2, width: q.width * 2, height: q.height * 2)); c.restoreGState()
     }
     /// Kleine Vorschau einer Variante.
     private static func sample(_ r: NSRect, _ s: Note) {
@@ -148,7 +181,8 @@ final class Preview {
         func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y) }
         var n = s; n.width = min(s.width, 4); n.fontSize = s.kind == .number ? 14 : min(17, s.fontSize * 0.62)
         switch s.kind {
-        case .arrow: n.a = at(0.2, 0.74); n.b = at(0.8, 0.26)
+        case .arrow, .line: n.a = at(0.2, 0.74); n.b = at(0.8, 0.26)
+        case .pen: n.pts = [(0.16, 0.7), (0.28, 0.3), (0.42, 0.32), (0.44, 0.66), (0.58, 0.7), (0.7, 0.36), (0.84, 0.4)].map { at($0.0, $0.1) }; n.a = n.pts![0]; n.b = n.pts!.last!
         case .frame: n.a = at(0.2, 0.24); n.b = at(0.8, 0.76); n.width = min(n.width, 2.6)
         case .marker: n.a = at(0.16, 0.28); n.b = at(0.84, 0.72)
         case .number: n.text = "1"; n.a = at(0.5, 0.5); n.b = n.a
@@ -156,7 +190,9 @@ final class Preview {
         }
         if n.halo { NSColor(hex: 0xB9C9C9).setFill(); NSBezierPath(roundedRect: r.insetBy(dx: 3, dy: 4), xRadius: 4, yRadius: 4).fill() }
         if s.kind == .marker { let a: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: Theme.text], z = ("Abc" as NSString).size(withAttributes: a); ("Abc" as NSString).draw(at: NSPoint(x: r.midX - z.width / 2, y: r.midY - z.height / 2), withAttributes: a) }
-        n.paint(c)
+        if (n.rough ?? 0) > 0 {      // doppelt gerechnet, sonst wäre das Korn auf Retina grob
+            c.saveGState(); c.scaleBy(x: 0.5, y: 0.5); n.scaled(2).with { $0.a.x *= 2; $0.a.y *= 2; $0.b.x *= 2; $0.b.y *= 2; $0.pts = $0.pts?.map { CGPoint(x: $0.x * 2, y: $0.y * 2) } }.paint(c); c.restoreGState()
+        } else { n.paint(c) }
     }
 
     private func sync() {
@@ -165,7 +201,8 @@ final class Preview {
         refresh.forEach { $0() }; for (t, b) in tools { b.on = t == canvas.tool }
         undo.isEnabled = canvas.canUndo; redo.isEnabled = canvas.canRedo
         window.title = "snppr – Aufnahme \(canvas.img.width) × \(canvas.img.height)"; say(nil)
-        zoom.title = "\(Int((canvas.zoom * canvas.scale * 100).rounded())) %  ·  " + (canvas.fitted ? "Originalgröße" : "Einpassen"); zoom.needsDisplay = true
+        let f = canvas.factor; slider.doubleValue = Double(log2(f)); percent.title = "\(Int((f * 100).rounded())) %"; percent.setAccessibilityLabel(percent.title); percent.needsDisplay = true
+        percent.on = abs(f - 1) < 0.001; fit.on = canvas.fitted
     }
     private func say(_ t: String?) { status.stringValue = t ?? "\(canvas.img.width) × \(canvas.img.height) Bildpunkte" }
 
