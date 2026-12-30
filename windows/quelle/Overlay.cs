@@ -260,7 +260,7 @@ namespace Snppr
         Rectangle Local(Rectangle r) { return new Rectangle(r.X - Area.X, r.Y - Area.Y, r.Width, r.Height); }
         void Repaint()
         {
-            var r = Local(sel); r.Inflate((int)(8 * k), (int)(34 * k)); r = Rectangle.Union(r, LabelRect()); if (fit != null) r = Rectangle.Union(r, RollRect());
+            var r = Local(sel); r.Inflate((int)(8 * k), (int)(34 * k)); r = Rectangle.Union(r, LabelRect()); if (fit != null) { var o = RollRect(); o.Inflate(2, 2); r = Rectangle.Union(r, o); }
             Invalidate(r); if (!painted.IsEmpty) Invalidate(painted);
             painted = r;
         }
@@ -282,7 +282,7 @@ namespace Snppr
             g.ReleaseHdc(dc);
             if (!sel.IsEmpty)
             {
-                using (var p = new Pen(standing || fit != null || bar != null && !bar.Target.IsEmpty ? Theme.Petrol : Theme.Amber, Math.Max(2, 2 * k)) { Alignment = PenAlignment.Inset }) g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
+                using (var p = new Pen(standing || fit != null || bar != null && !bar.Target.IsEmpty ? Color.FromArgb(0x24, 0xB4, 0xBB) : Theme.Amber, Math.Max(2, 2 * k)) { Alignment = PenAlignment.Inset }) g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
                 if (standing) DrawGrips(g, Local(sel));
                 if (fit == null)
                 {

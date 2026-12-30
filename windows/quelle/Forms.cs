@@ -45,7 +45,7 @@ namespace Snppr
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); app.HideNote(); }
+            if (e.CloseReason == CloseReason.UserClosing || e.CloseReason == CloseReason.TaskManagerClosing) { e.Cancel = true; Hide(); app.HideNote(); }     // auch, wenn ein anderes Programm das Fenster schließt
             base.OnFormClosing(e);
         }
         protected override bool ProcessCmdKey(ref Message m, Keys k) { if (k == Keys.Escape) { Close(); return true; } return base.ProcessCmdKey(ref m, k); }

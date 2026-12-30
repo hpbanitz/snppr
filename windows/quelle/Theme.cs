@@ -79,7 +79,7 @@ namespace Snppr
                 case Look.Dark: fill = hover ? Color.FromArgb(60, 255, 255, 255) : Toggled ? Color.FromArgb(36, 255, 255, 255) : Color.Transparent; fg = Color.White; break;
                 case Look.Link: fg = hover ? Theme.PetrolDark : Theme.Petrol; break;
             }
-            if (!Enabled) fg = Color.FromArgb(110, fg);
+            if (!Enabled) fg = Style == Look.Dark ? Color.FromArgb(0x62, 0x9A, 0x9E) : Color.FromArgb(110, fg);        // Text kennt keine Durchsicht
             using (var p = Theme.Round(r, (Style == Look.Tile ? 8 : 5) * s))
             {
                 if (fill.A > 0) using (var b = new SolidBrush(fill)) g.FillPath(b, p);

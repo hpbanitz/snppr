@@ -265,7 +265,7 @@ namespace SnpprTests
         static AutomationElement Find(IntPtr w, string name, int nth = 0)
         {
             var all = AutomationElement.FromHandle(w).FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, name)).Cast<AutomationElement>().Where(q => !q.Current.IsOffscreen).ToArray();
-            if (all.Length <= nth) { Check(false, "Bedienelement fehlt: " + name); Screenshot("fehler-bedienung-" + name.Replace(" ", "")).Dispose(); return null; } return all[nth];
+            if (all.Length <= nth) { Check(false, "Bedienelement fehlt: " + name); Screenshot("fehler-bedienung-" + System.Text.RegularExpressions.Regex.Replace(name, @"\W", "")).Dispose(); return null; } return all[nth];
         }
         static Point Mid(AutomationElement e) { var r = e.Current.BoundingRectangle; return new Point((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2)); }
         static void Push(IntPtr w, string name, int nth = 0) { var e = Find(w, name, nth); if (e == null) return; var p = Mid(e); Click(p.X, p.Y); Thread.Sleep(150); }
