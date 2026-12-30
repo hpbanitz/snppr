@@ -3,14 +3,14 @@ import Cocoa
 /// Raue Striche: Rauschen verschiebt den Rand und reißt Löcher hinein. Verfahren und Zahlen wie editRoughen in snppr/edit.js.
 /// Korn und Versatz wachsen mit der Strichstärke, aber nur bis Breite 8: Darüber würden aus Kreide Flecken.
 enum Rough {
-    static let titles = ["Vollstrich", "Strich leicht rau", "Strich wie Wachsstift", "Strich wie Kreide", "Textmarker, durchscheinend"]
+    static let titles = ["Vollstrich", "Strich leicht rau", "Strich wie Wachsstift", "Strich wie Kreide", "Textmarker"]
     private struct Entry { let note: Note, grow: CGFloat, mask: CGImage, rect: CGRect }
     private static var cache: [Entry] = []
 
     /// Zeichnet `shape` rau in der Farbe. `shape` malt den Strich deckend, um den übergebenen Betrag verbreitert.
     static func paint(_ c: CGContext, _ note: Note, _ color: NSColor, _ grow: CGFloat, _ shape: @escaping (Note, CGContext, NSColor, CGFloat) -> Void) {
         // Das Korn hängt am Objekt, nicht am Bild: Beim Verschieben bleibt es gleich und muss nicht neu gerechnet werden.
-        let key = note.moved(-note.a.x, -note.a.y).with { $0.color = 0 }, entry: Entry
+        let key = note.moved(-note.a.x, -note.a.y).with { $0.color = 0; $0.alpha = nil; $0.fill = nil; $0.fillAlpha = nil; $0.grid = nil; $0.bare = nil }, entry: Entry
         if let i = cache.firstIndex(where: { $0.grow == grow && $0.note == key }) { entry = cache.remove(at: i) }
         else { guard let e = make(key, grow, shape) else { shape(note, c, color, grow); return }; entry = e }
         cache.append(entry); if cache.count > 40 { cache.removeFirst() }

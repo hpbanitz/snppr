@@ -103,7 +103,7 @@ final class Button: NSButton {
         }
         if look == .tile { drawTile(); return }
         if menuMark {
-            let m = NSBezierPath(), x = bounds.width - 11, y = side == nil ? 17 : bounds.midY; m.move(to: NSPoint(x: x - 3, y: y - 1.5)); m.line(to: NSPoint(x: x, y: y + 1.5)); m.line(to: NSPoint(x: x + 3, y: y - 1.5)); m.lineWidth = 1.4; fg.setStroke(); m.stroke()
+            let m = NSBezierPath(), x = bounds.width - 11, y = title.isEmpty || side != nil ? bounds.midY : 17; m.move(to: NSPoint(x: x - 3, y: y - 1.5)); m.line(to: NSPoint(x: x, y: y + 1.5)); m.line(to: NSPoint(x: x + 3, y: y - 1.5)); m.lineWidth = 1.4; fg.setStroke(); m.stroke()
         }
         if let s = side { s(NSRect(x: 2, y: 0, width: 40, height: bounds.height)); text(title, .systemFont(ofSize: 13), fg, NSRect(x: 42, y: (bounds.height - 16) / 2, width: bounds.width - 58, height: 16), center: false); return }
         if list { icon(in: NSRect(x: 9, y: (bounds.height - 18) / 2, width: 18, height: 18), 14, fg); text(title, .systemFont(ofSize: 13), fg, NSRect(x: 36, y: (bounds.height - 16) / 2, width: bounds.width - 40, height: 16), center: false); return }

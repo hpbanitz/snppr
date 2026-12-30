@@ -147,7 +147,7 @@ func run() {
     if CommandLine.arguments.contains("raster") { raster(); return }
     if CommandLine.arguments.contains("rahmen") { rahmen(); return }
     if CommandLine.arguments.contains("zeiger") { zeiger(); return }
-    if CommandLine.arguments.contains("werkzeuge") { werkzeuge(); return }
+    if CommandLine.arguments.contains("werkzeuge") { werkzeuge(); return }; if CommandLine.arguments.contains("vieleck") { vieleck(); return }
     if CommandLine.arguments.contains("vorn") { vorn(); return }
     if CommandLine.arguments.contains("ton") { tone(); player.terminate(); tonprobe(); return }
     log("Freigaben: Aufnahme \(CGPreflightScreenCaptureAccess()), Bedienungshilfen \(AXIsProcessTrusted())")
@@ -167,10 +167,10 @@ func run() {
     check(press(pv, "Form") && { nap(0.3); return press(pv, "Pfeil") }(), "Werkzeug Pfeil"); drag(CGPoint(x: m.x - 100, y: m.y + 35), CGPoint(x: m.x - 20, y: m.y - 25)); nap(0.3); shot("03-pfeil")
     check(press(pv, "Text"), "Werkzeug Text"); click(CGPoint(x: m.x + 5, y: m.y - 30)); type("Größe ß"); nap(0.3); shot("04-text"); key(36, .maskCommand); nap(0.3)
     check(press(pv, "Nummer"), "Werkzeug Nummer"); click(CGPoint(x: m.x - 110, y: m.y - 30)); click(CGPoint(x: m.x - 75, y: m.y - 30))
-    check(press(pv, "Schwärzen"), "Werkzeug Schwärzen"); dragRect(CGRect(x: m.x + 60, y: m.y + 10, width: 50, height: 30)); nap(1.5); shot("05-bearbeitet")
+    check(press(pv, "Fläche"), "Werkzeug Fläche"); nap(0.4); dragRect(CGRect(x: m.x + 60, y: m.y + 10, width: 50, height: 30)); nap(1.5); shot("05-bearbeitet")
     i = image(e1); if let i = i { let q = px(i, i.pixelsWide / 2 + 85 * k, i.pixelsHigh / 2 + 25 * k); check(near(q, [0, 0, 0, 255], 1), "Schwärzen steht im gespeicherten Bild \(q)") }
     let side = e1!.deletingPathExtension().appendingPathExtension("notizen"); func notes() -> [[String: Any]] { ((try? Data(contentsOf: side)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any])?["notes"] as? [[String: Any]] ?? [] }
-    check(notes().compactMap { $0["kind"] as? String } == ["arrow", "text", "number", "number", "redact"], "Objekte gesichert \(notes().map { "\($0["kind"] ?? "")" })"); check(notes().dropFirst().first?["text"] as? String == "Größe ß", "Text mit Umlauten")
+    check(notes().compactMap { $0["kind"] as? String } == ["arrow", "text", "number", "number", "frame"], "Objekte gesichert \(notes().map { "\($0["kind"] ?? "")" })"); check(notes().dropFirst().first?["text"] as? String == "Größe ß", "Text mit Umlauten")
     key(6 , .maskCommand); nap(1.5); check(notes().count == 4 || notes().isEmpty == false && notes().count < 5, "Rückgängig (\(notes().count) Objekte)")
     NSPasteboard.general.clearContents(); key(8, .maskCommand); nap(1); check(NSPasteboard.general.data(forType: .png).flatMap { NSBitmapImageRep(data: $0) }?.pixelsWide == i?.pixelsWide, "Kopieren legt PNG in die Zwischenablage")
     if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 { log("  Speichern-Dialog ausgelassen: NSSavePanel hängt auf diesen Testrechnern auch in einem leeren Programm") } else { let pics = home.appendingPathComponent("Pictures/snppr"); let saved = fresh(pics, "png", 8) { key(1, .maskCommand); let z = Date(); var dumped = false; wait(90) { if !dumped && Date().timeIntervalSince(z) > 8 { dumped = true; let q = Process(); q.executableURL = URL(fileURLWithPath: "/usr/bin/sample"); q.arguments = ["\(pid)", "1", "-file", out.appendingPathComponent("haenger.txt").path]; try? q.run(); q.waitUntilExit() }; return windows().filter { $0.1.hasPrefix(pv) }.contains { all($0.0).contains { (attr($0, kAXRoleAttribute) as? String) == "AXSheet" } } }; log(String(format: "  Dialog nach %.1f s", Date().timeIntervalSince(z))); nap(1); shot("06-speichern"); key(36) }; check(image(saved)?.pixelsWide == i?.pixelsWide, "Speichern-Dialog schreibt PNG") }
@@ -317,7 +317,7 @@ func werkzeuge() {
     let side = e.deletingPathExtension().appendingPathExtension("notizen"); func notes() -> [[String: Any]] { ((try? Data(contentsOf: side)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any])?["notes"] as? [[String: Any]] ?? [] }
     func tool(_ n: String) { check(press(pv, n), n); nap(0.15) }
     check(find(pv, "100 %") != nil, "Vorschau startet in Originalgröße")
-    let rough = ["Vollstrich", "Strich leicht rau", "Strich wie Wachsstift", "Strich wie Kreide", "Textmarker, durchscheinend"]
+    let rough = ["Vollstrich", "Strich leicht rau", "Strich wie Wachsstift", "Strich wie Kreide", "Textmarker"]
     func form(_ n: String) { tool("Form"); nap(0.2); if n == "Linie" { shot("81-form") }; tool(n) }
     /// Menü bleibt beim Auswählen offen und schließt beim nächsten Klick daneben; der Klick selbst zeichnet schon.
     func stroke(_ w: String?, _ i: Int) { if find(pv, rough[0]) == nil { tool("Strich"); nap(0.2) }; if let w = w { tool("Größe " + w) }; tool(rough[i]) }
@@ -329,11 +329,11 @@ func werkzeuge() {
     tool("Nummer"); tool("1 2 3"); click(P(620, 290)); click(P(670, 290)); shot("83-nummer-optionen"); tool("A B C"); for x in [720.0, 770, 820] { click(P(x, 290)) }; tool("a b c"); click(P(870, 290)); tool("1 2 3"); click(P(920, 290))
     tool("Symbol"); shot("84-symbol-optionen")
     for (i, n) in ["Häkchen", "Falsch", "Ausrufezeichen", "Fragezeichen", "Info", "Warnung", "Lächeln", "Traurig", "Stern", "Herz", "Blitz", "Fahne", "Idee", "Schloss", "Lupe", "Mauszeiger"].enumerated() { tool(n); click(P(60 + Double(i % 8) * 80, 380 + Double(i / 8) * 80)); key(53) }
-    drag(P(720, 360), P(860, 480)); nap(0.3); tool("Farbe Lagune"); tool("Marker"); dragRect(CGRect(x: o.x + 30, y: o.y + 500, width: 300, height: 40)); nap(1.8); shot("85-alles")
+    drag(P(720, 360), P(860, 480)); nap(0.3); tool("Farbe"); nap(0.2); shot("84-farbe"); tool("Farbe Lagune"); key(53); nap(0.2); tool("Fläche"); nap(0.2); tool("Fläche Bernstein"); dragRect(CGRect(x: o.x + 30, y: o.y + 500, width: 300, height: 40)); nap(1.8); shot("85-alles")
     let l = notes(), kinds = l.compactMap { $0["kind"] as? String }; log("  Objekte: \(kinds.joined(separator: " "))")
-    for (n, w) in [("line", 5), ("pen", 5), ("arrow", 5), ("frame", 5), ("number", 7), ("symbol", 17), ("marker", 1)] { let g = kinds.filter { $0 == n }.count; check(g == w, "Objekte \(n): \(g), erwartet \(w)") }
+    for (n, w) in [("line", 5), ("pen", 5), ("arrow", 5), ("frame", 6), ("number", 7), ("symbol", 17)] { let g = kinds.filter { $0 == n }.count; check(g == w, "Objekte \(n): \(g), erwartet \(w)") }
     check(l.compactMap { $0["kind"] as? String == "number" ? $0["text"] as? String : nil } == ["1", "2", "A", "B", "C", "a", "3"], "Zählweise \(l.compactMap { $0["kind"] as? String == "number" ? $0["text"] as? String : nil })")
-    for n in ["line", "pen", "arrow", "frame"] { check(l.filter { $0["kind"] as? String == n }.map { $0["rough"] as? Int ?? 0 } == [0, 1, 2, 3, 4], "Stricharten \(n)") }
+    for n in ["line", "pen", "arrow", "frame"] { check(l.filter { $0["kind"] as? String == n }.map { $0["rough"] as? Int ?? 0 }.prefix(5) == [0, 1, 2, 3, 4], "Stricharten \(n)") }
     check((l.filter { $0["kind"] as? String == "pen" }.first?["pts"] as? [Any])?.count ?? 0 > 30, "Freihand hat viele Punkte")
     if let i = image(e) {
         try? FileManager.default.copyItem(at: e, to: out.appendingPathComponent("86-gespeichert.png"))
@@ -346,6 +346,71 @@ func werkzeuge() {
     key(53); tool("Ansicht vergrößern"); check(find(pv, "125 %") != nil, "Eine Stufe größer"); shot("87-125"); tool("Ansicht vergrößern"); shot("88-156"); tool("Ansicht verkleinern"); tool("Ansicht verkleinern"); check(find(pv, "100 %") != nil, "Zurück bei 100 %")
     if let s = find(pv, "Größe der Ansicht") { let f = frame(s); let mid = f.minX + 8 + (f.width - 16) * 0.6; drag(CGPoint(x: mid, y: f.midY), CGPoint(x: f.maxX - 6, y: f.midY)); nap(0.3); shot("89-regler"); check(find(pv, "100 %") == nil, "Regler ändert die Größe"); click(CGPoint(x: mid, y: f.midY)); nap(0.3); check(find(pv, "100 %") != nil, "Regler rastet bei 100 % ein") } else { check(false, "Regler nicht gefunden") }
     tool("Einpassen"); nap(0.3); shot("90-einpassen"); check(p.isRunning, "snppr läuft noch"); p.terminate()
+}
+/// Zeilen mit Schrift, damit sich Verwischen und Verpixeln prüfen lassen.
+final class Lines: NSView {
+    override var isFlipped: Bool { true }
+    override func draw(_ r: NSRect) {
+        NSColor.white.setFill(); bounds.fill(); let a: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 16), .foregroundColor: NSColor.black]
+        for i in 0..<24 { ("Kontonummer 4711 0815 2342, Passwort Geheim123, Erika Mustermann. Kontonummer 4711 0815 2342, Passwort Geheim123, Erika" as NSString).draw(at: NSPoint(x: 10, y: 10 + i * 24), withAttributes: a) }
+    }
+}
+/// Vieleck: Ecken, Kontur, Fläche, Verwischen, Verpixeln, Regler, Rückgängig und alte Objekte.
+func vieleck() {
+    var paper: NSWindow!
+    DispatchQueue.main.sync { paper = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 1000, height: 600), styleMask: [.titled], backing: .buffered, defer: false); paper.contentView = Lines(); paper.isReleasedWhenClosed = false; paper.orderFrontRegardless() }
+    let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { windows().contains { $0.1 == "snppr" } }; nap(3); close("snppr"); nap(1)
+    DispatchQueue.main.sync { paper.orderFrontRegardless() }; let r = place(DispatchQueue.main.sync { paper.contentView! }), pv = "snppr – Aufnahme"
+    guard let e = fresh(hist, "png", 15, { key(digit[0], cs); ready(); pick(r) }) else { check(false, "Aufnahme fehlt"); return }
+    wait(8) { find(pv, "Bild") != nil }; nap(1); let c = frame(find(pv, "Bild")!), o = CGPoint(x: c.midX - 500, y: c.midY - 300); func P(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: o.x + x, y: o.y + y) }
+    let side = e.deletingPathExtension().appendingPathExtension("notizen"), plain = image(e)
+    func notes() -> [[String: Any]] { ((try? Data(contentsOf: side)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any])?["notes"] as? [[String: Any]] ?? [] }
+    func tool(_ n: String) { check(press(pv, n), n); nap(0.25) }
+    func last() -> [String: Any] { nap(1.5); return notes().last ?? [:] }
+    func pts(_ n: [String: Any]) -> [[Double]] { n["pts"] as? [[Double]] ?? [] }
+    func num(_ n: [String: Any], _ k: String) -> Double { (n[k] as? NSNumber)?.doubleValue ?? -99 }
+    func same(_ a: [[Double]], _ b: [[Double]]) -> Bool { a.count == b.count && zip(a, b).allSatisfy { abs($0[0] - $1[0]) <= 1 && abs($0[1] - $1[1]) <= 1 } }
+    func double(_ q: CGPoint) { mouse(.mouseMoved, q); for n in [1, 2] as [Int64] { mouse(.leftMouseDown, q, clicks: n); mouse(.leftMouseUp, q, clicks: n) }; nap(0.3) }
+
+    mouse(.mouseMoved, frame(find(pv, "Strich")!).origin.applying(.init(translationX: 12, y: 12))); nap(0.8); shot("70-erklaerung")
+    // Flächen: erste ist Schwarz, dann Verwischen, Verpixeln, Farbe
+    tool("Fläche"); shot("71-flaeche"); drag(P(40, 40), P(240, 120)); var n = last()
+    check(n["kind"] as? String == "frame" && num(n, "fill") == 0 && num(n, "fillAlpha") == 1 && n["bare"] as? Bool == true, "Erste Fläche ist schwarz ohne Kontur"); check(same(pts(n), [[40, 40], [240, 40], [240, 120], [40, 120]]), "Vier Ecken \(pts(n))"); key(53)
+    tool("Fläche"); tool("Verwischen"); drag(P(40, 160), P(240, 260)); n = last(); check(num(n, "fill") == -1, "Verwischen"); key(53)
+    tool("Fläche"); tool("Verpixeln"); drag(P(40, 300), P(240, 400)); n = last(); check(num(n, "fill") == -2 && num(n, "grid") == 20, "Verpixeln, Raster \(num(n, "grid"))"); key(53)
+    tool("Fläche"); tool("Fläche Bernstein"); drag(P(40, 440), P(240, 540)); n = last(); check(num(n, "fillAlpha") == 0.4 && num(n, "fill") == Double(0xFFB52E), "Farbe hebt mit 40 % hervor"); key(53); shot("72-flaechen")
+    if let i = image(e), let q = plain {
+        check((50..<230).allSatisfy { px(i, $0, 80)[0] == 0 }, "Schwarz deckt ganz")
+        func spread(_ b: NSBitmapImageRep, _ y: Int) -> Int { let l = stride(from: 60, to: 220, by: 1).flatMap { x in stride(from: y, to: y + 60, by: 3).map { px(b, x, $0)[1] } }; return l.max()! - l.min()! }
+        log("  Kontrast vorher \(spread(q, 180)), verwischt \(spread(i, 180)), verpixelt \(spread(i, 320))"); check(spread(i, 180) < 110 && spread(i, 320) < 140, "Schrift ist unkenntlich")
+        // Innerhalb eines Kästchens ist alles gleich, das Raster beginnt bei 0.
+        check(stride(from: 60, to: 220, by: 20).allSatisfy { x in let a = px(i, x + 2, 322); return near(a, px(i, x + 17, 337), 2) && near(a, px(i, x + 10, 330), 2) }, "Kästchen sind einfarbig")
+        try? FileManager.default.copyItem(at: e, to: out.appendingPathComponent("73-gespeichert.png"))
+    }
+    // Ecken: ziehen, mit Umschalt, neue Ecke, löschen
+    tool("Form"); tool("Rahmen"); drag(P(400, 100), P(600, 200)); n = last(); check(n["fill"] == nil && n["bare"] as? Bool != true, "Rahmen beginnt ohne Fläche"); shot("74-rahmen")
+    drag(P(600, 200), P(660, 240)); n = last(); check(same(pts(n), [[400, 100], [600, 100], [660, 240], [400, 200]]), "Ecke frei verschoben \(pts(n))")
+    drag(P(500, 100), P(500, 60)); n = last(); check(same(pts(n), [[400, 100], [500, 60], [600, 100], [660, 240], [400, 200]]), "Neue Ecke herausgezogen \(pts(n))"); shot("75-fuenfeck")
+    click(P(400, 150)); n = last(); check(pts(n).count == 6, "Neue Ecke durch Klick (\(pts(n).count))"); key(6, .maskCommand); n = last(); check(pts(n).count == 5, "Rückgängig nimmt sie zurück (\(pts(n).count))")
+    click(P(550, 80)); n = last(); log("  gewählt durch Klick auf die Kontur, Ecken \(pts(n).count)"); double(P(500, 60)); n = last(); check(same(pts(n), [[400, 100], [600, 100], [660, 240], [400, 200]]), "Doppelklick löscht die Ecke \(pts(n))")
+    // Kontur und Fläche am gewählten Objekt
+    tool("Fläche"); tool("Fläche Seegras"); n = last(); check(num(n, "fill") == Double(0x5C9E4A) && num(n, "fillAlpha") == 0.4 && n["bare"] as? Bool != true, "Fläche am Vieleck, Kontur bleibt"); shot("76-gefuellt")
+    if let s = find(pv, "Deckkraft der Fläche") { let f = frame(s), u = notes(); drag(CGPoint(x: f.minX + 8 + (f.width - 16) / 3, y: f.midY), CGPoint(x: f.minX + f.width * 0.8, y: f.midY)); n = last(); let v = num(n, "fillAlpha"); check(v > 0.6 && v < 1, "Regler Deckkraft \(v)"); key(6, .maskCommand); n = last(); check(num(n, "fillAlpha") == 0.4 && notes().count == u.count, "Ein Zug ist ein Schritt \(num(n, "fillAlpha"))") } else { check(false, "Regler der Fläche fehlt") }
+    key(53); key(53); tool("Auswählen"); click(P(520, 160)); tool("Strich"); shot("77-strich"); tool("Ohne Kontur"); n = last(); check(n["bare"] as? Bool == true, "Kontur abgeschaltet"); key(53)
+    tool("Fläche"); tool("Keine Fläche"); n = last(); check(n["fill"] == nil && n["bare"] as? Bool != true, "Ohne Fläche kommt die Kontur zurück"); key(53); key(53)
+    // Ohne Fläche nur an der Kontur greifbar
+    let was = pts(last()); drag(P(500, 160), P(520, 180)); check(same(pts(last()), was), "Innen nicht greifbar"); drag(P(430, 100), P(440, 110)); check(same(pts(last()), was.map { [$0[0] + 10, $0[1] + 10] }), "An der Kontur greifbar"); key(53)
+    // Umschalt: Rechteck bleibt Rechteck
+    tool("Form"); tool("Rahmen"); drag(P(720, 100), P(860, 200)); let from = P(860, 200)
+    func m(_ t: CGEventType, _ q: CGPoint) { let v = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: q, mouseButton: .left)!; v.flags = .maskShift; v.post(tap: .cghidEventTap); nap(0.05) }
+    m(.leftMouseDown, from); m(.leftMouseDragged, P(880, 220)); m(.leftMouseDragged, P(900, 260)); m(.leftMouseUp, P(900, 260)); n = last(); check(same(pts(n), [[720, 100], [900, 100], [900, 260], [720, 260]]), "Mit Umschalt bleibt es ein Rechteck \(pts(n))")
+    shot("78-ende")
+    // Objekte aus alten Fassungen
+    let old = #"{"crop":[[0,0],[1000,600]],"notes":["# + ["redact", "marker", "frame"].enumerated().map { i, k in #"{"kind":"\#(k)","a":[\#(100 + i * 200),450],"b":[\#(200 + i * 200),520],"text":"","color":16758062,"width":4,"fontSize":22,"font":"","bold":true,"dash":false,"halo":false,"filled":\#(k == "frame"),"shape":0}"# }.joined(separator: ",") + "]}"
+    key(53); close(pv); nap(1); try? Data(old.utf8).write(to: side); key(digit[4], cs); nap(2.5)
+    if let t = find("snppr – Letzte", e.lastPathComponent) { let f = frame(t); click(CGPoint(x: f.midX, y: f.midY)); check(wait(5) { windows().contains { $0.1.hasPrefix(pv) } }, "Alte Aufnahme geöffnet"); nap(1); shot("79-alt"); key(8, .maskCommand); nap(1.5)
+        if let d = NSPasteboard.general.data(forType: .png), let i = NSBitmapImageRep(data: d) { check(px(i, 150, 480)[0] == 0, "Alte Schwärzung bleibt schwarz \(px(i, 150, 480))"); let q = px(i, 350, 446), z = px(i, 350, 519); log("  über dem alten Marker \(q), darin \(z)"); check(z[2] < 200, "Alter Marker ist farbig") } else { check(false, "Kopie fehlt") } } else { check(false, "Kachel fehlt") }
+    check(p.isRunning, "snppr läuft noch"); p.terminate()
 }
 /// Welchen Mauszeiger das System gerade wirklich zeigt, auch wenn ihn ein anderes Programm gesetzt hat.
 func cursor() -> String { DispatchQueue.main.sync {

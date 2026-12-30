@@ -21,7 +21,7 @@ enum ImageOut {
     static func srgb(_ i: CGImage) -> CGImage { draw(i.width, i.height) { put(i, CGRect(x: 0, y: 0, width: i.width, height: i.height), $0) } ?? i }
     static func render(_ i: CGImage, _ notes: [Note], opaque: Bool = false) -> CGImage {
         if notes.isEmpty && !opaque { return i }
-        return draw(i.width, i.height, opaque: opaque) { c in put(i, CGRect(x: 0, y: 0, width: i.width, height: i.height), c); notes.forEach { $0.paint(c) } } ?? i
+        return draw(i.width, i.height, opaque: opaque) { c in put(i, CGRect(x: 0, y: 0, width: i.width, height: i.height), c); notes.forEach { $0.paint(c, i) } } ?? i
     }
 
     static func data(_ i: CGImage, _ type: UTType, scale: CGFloat, quality: CGFloat = 0.92) -> Data? {

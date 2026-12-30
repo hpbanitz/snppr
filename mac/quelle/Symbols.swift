@@ -54,7 +54,7 @@ enum Symbols {
     }
 
     static func path(_ d: String) -> CGPath {
-        let p = CGMutablePath(), s = Array(d.utf8); var i = 0, cmd: Character = "M", at = CGPoint.zero, begin = CGPoint.zero
+        let p = CGMutablePath(), s = Array(d.utf8); var i = 0, cmd: Character = "M", at = CGPoint.zero, begin = CGPoint.zero, last: CGPoint?
         func skip() { while i < s.count, s[i] == 32 || s[i] == 44 { i += 1 } }
         func number() -> CGFloat {
             skip(); let a = i; var dot = false; if i < s.count, s[i] == 45 { i += 1 }
@@ -72,7 +72,8 @@ enum Symbols {
             case "L": at = point(); p.addLine(to: at)
             case "H": at.x = o.x + number(); p.addLine(to: at)
             case "V": at.y = o.y + number(); p.addLine(to: at)
-            case "C": let a = point(), b = point(); at = point(); p.addCurve(to: at, control1: a, control2: b)
+            case "C": let a = point(), b = point(); at = point(); p.addCurve(to: at, control1: a, control2: b); last = b; continue
+            case "S": let a = last.map { CGPoint(x: 2 * at.x - $0.x, y: 2 * at.y - $0.y) } ?? at, b = point(); at = point(); p.addCurve(to: at, control1: a, control2: b); last = b; continue
             case "Q": let a = point(); at = point(); p.addQuadCurve(to: at, control: a)
             case "A":       // nur Kreisbögen
                 var r = number(); _ = number(); _ = number(); let large = flag(), sweep = flag(), to = point(), dx = to.x - at.x, dy = to.y - at.y, len = hypot(dx, dy)
@@ -85,6 +86,7 @@ enum Symbols {
             case "Z": p.closeSubpath(); at = begin
             default: return p
             }
+            last = nil
         }
         return p
     }
