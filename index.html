@@ -15,9 +15,9 @@
 <section class="band kopf dunkel"><div class="innen">
 <div class="start"><div>
 <h1>Schnapp dir die ganze Webseite.</h1>
-<p>snppr macht Screenshots von der ganzen Seite, einem Bereich oder genau einem Element. Videos nimmt es auch auf. Im Browser und mit der App auch in anderen Windows-Programmen.</p>
-<div class="knoepfe"><a class="knopf" href="#holen">Für den Browser</a><a class="knopf zwei" href="#windows">Für Windows</a></div>
-<small>Kostenlos und ohne Konto. Für Chrome, Brave und Firefox, dazu Windows 10 und 11.</small>
+<p>snppr macht Screenshots von der ganzen Seite, einem Bereich oder genau einem Element. Videos nimmt es auch auf. Im Browser und mit der App auch in anderen Programmen auf Windows und Mac.</p>
+<div class="knoepfe"><a class="knopf" href="#holen">Für den Browser</a><a class="knopf zwei" href="#windows">Für Windows</a><a class="knopf zwei" href="#mac">Für den Mac (Beta)</a></div>
+<small>Kostenlos und ohne Konto. Für Chrome, Brave und Firefox, dazu Windows 10 und 11, als Beta auch für den Mac.</small>
 </div><svg class="szene" viewBox="0 0 800 640" role="img" aria-label="Der snppr-Fisch beißt ein Stück aus einer Webseite heraus">
 <path fill="#096f76" d="M-1600 440C-1300 400 -1000 520 -700 480S-200 520 0 470C120 430 220 500 360 470S640 420 800 465V660H-1600Z"/>
 <path fill="#075a61" d="M-1600 560C-1300 520 -1000 590 -700 560S-160 584 0 548C140 516 250 580 410 552S660 520 800 548V660H-1600Z"/>
@@ -62,7 +62,7 @@
 <circle cx="50" cy="40" r="7" fill="#ffb52e"/><circle cx="73" cy="40" r="7" fill="#fff3dc"/><circle cx="96" cy="40" r="7" fill="#0e9aa0"/><rect x="124" y="26" width="386" height="28" rx="14" fill="#075a61"/>
 <rect class="fang" id="fang" x="40" y="70" width="480" height="606" rx="10" fill="#ffb52e" fill-opacity=".2" stroke="#ff9d00" stroke-width="7"/>
 </svg></div>
-<div class="wahl"><button type="button" data-r="40,70,480,606" aria-pressed="true"><b>Ganze Seite</b><kbd>Alt + Umschalt + F</kbd><span>Auch der Teil unter dem Fensterrand kommt mit aufs Bild. snppr scrollt selbst durch und setzt alles zusammen.</span></button><button type="button" data-r="52,268,250,196" aria-pressed="false"><b>Bereich</b><kbd>Alt + Umschalt + S</kbd><span>Rechteck aufziehen, an den Kanten nachziehen, aufnehmen. Mit Alt rastet es auf Standardgrößen ein, mit W wiederholst du den letzten Bereich. Am Fensterrand scrollt die Seite mit.</span></button><button type="button" data-r="56,378,448,80" aria-pressed="false"><b>Seitenelement</b><kbd>Alt + Umschalt + E</kbd><span>Anklicken statt genau zielen. Mit den Pfeiltasten springst du zum größeren, kleineren oder benachbarten Element.</span></button><button type="button" data-r="40,70,480,360" aria-pressed="false"><b>Sichtbarer Bereich</b><span>Genau das, was gerade im Fenster steht. Ein Kürzel vergibst du bei Bedarf selbst.</span></button></div>
+<div class="wahl"><button type="button" data-r="40,70,480,606" aria-pressed="true"><b>Ganze Seite</b><kbd>Alt + Umschalt + F</kbd><span>Auch der Teil unter dem Fensterrand kommt mit aufs Bild. snppr scrollt selbst durch und setzt alles zusammen.</span></button><button type="button" data-r="52,268,250,196" aria-pressed="false"><b>Bereich</b><kbd>Alt + Umschalt + S</kbd><span>Rechteck aufziehen, an den Kanten nachziehen, aufnehmen. Mit Alt rastet es auf Standardgrößen ein, und der letzte Bereich lässt sich wiederholen. Am Fensterrand scrollt die Seite mit.</span></button><button type="button" data-r="56,378,448,80" aria-pressed="false"><b>Seitenelement</b><kbd>Alt + Umschalt + E</kbd><span>Anklicken statt genau zielen. Mit den Pfeiltasten springst du zum größeren, kleineren oder benachbarten Element.</span></button><button type="button" data-r="40,70,480,360" aria-pressed="false"><b>Sichtbarer Bereich</b><span>Genau das, was gerade im Fenster steht. Ein Kürzel vergibst du bei Bedarf selbst.</span></button><a class="knopf kniffe" href="kniffe.html">Fünf Kniffe ausprobieren</a></div>
 </div></section>
 <section class="band danach dunkel"><div class="innen">
 <h2>Und was danach geht</h2>
@@ -101,7 +101,7 @@
 <li><code>about:debugging#/<wbr>runtime/<wbr>this-firefox</code> in die Adresszeile eingeben.</li>
 <li>„Temporäres Add-on laden“ anklicken und die ZIP-Datei wählen.</li></ol></div>
 <div class="weg win" id="windows"><div><h3>App für Windows 10 und 11</h3>
-<p>Nimmt auch außerhalb des Browsers auf: Bereiche, Fenster, lange Inhalte und Videos mit Ton. Zusätzlich kannst du Bilder zuschneiden und Schritte nummerieren.</p>
+<p>Nimmt auch außerhalb des Browsers auf: Bereiche, Fenster, lange Inhalte und Videos mit Ton. Der Rahmen lässt sich nachziehen, auf Standardgrößen einrasten und mit W wiederholen. Zusätzlich kannst du Bilder zuschneiden und Schritte nummerieren.</p>
 <p>Das ist eine frühe Fassung. Sie ist nicht signiert, deshalb warnt Windows beim ersten Start. Mit eingeschaltetem „Smart App Control“ in Windows 11 startet sie gar nicht.</p>
 <a class="knopf" href="https://github.com/hpbanitz/snppr/releases?q=windows" target="_blank" rel="noopener">Windows-App auf GitHub</a></div><ol>
 <li>Unter „Assets“ die Datei mit <code>windows</code> im Namen laden. Die neueste Fassung steht oben.</li>
@@ -110,9 +110,15 @@
 <li>Bei der Warnung von Windows auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.</li>
 <li>snppr läuft danach als Fisch neben der Uhr weiter.</li></ol></div>
 <div class="weg win" id="mac"><div><h3>App für den Mac <span class="beta">Beta</span></h3>
-<p>Für macOS 13 und neuer, mit Intel oder Apple Silicon. Nimmt Bereiche, Fenster, den ganzen Bildschirm und Videos auf. Text aus Bildern kopieren, zeichnen, schwärzen und zuschneiden geht auch.</p>
-</div><div><p>Lange Aufnahmen mit Scrollen kann die Mac-App noch nicht. Sie ist nicht signiert, deshalb warnt macOS beim ersten Start jeder neuen Fassung.</p>
-<p><b>Der Download folgt in Kürze.</b> Die Beta wird gerade auf einem echten Mac getestet.</p></div></div>
+<p>Für macOS 13 und neuer, mit Intel oder Apple Silicon. Nimmt Bereiche, Fenster, den ganzen Bildschirm und Videos mit Ton auf. Den Rahmen kannst du nachziehen, auf Standardgrößen einrasten und mit W wiederholen. Text aus Bildern kopieren, zeichnen, schwärzen und zuschneiden geht auch.</p>
+<p>Lange Aufnahmen mit Scrollen kann die Mac-App noch nicht. Unter macOS 26 (Tahoe) fehlte in Tests bei manchen Videos der Ton des Macs.</p>
+<p>Die App ist nicht signiert, deshalb blockiert macOS den ersten Start jeder neuen Fassung. Das lässt sich in Schritt 3 freigeben.</p>
+<a class="knopf" href="https://github.com/hpbanitz/snppr/releases?q=mac-v" target="_blank" rel="noopener">Mac-App auf GitHub</a></div><ol>
+<li>Unter „Assets“ die Datei mit <code>mac</code> im Namen laden und doppelklicken.</li>
+<li>snppr in den Ordner „Programme“ ziehen und dort starten. Aus „Downloads“ heraus vergisst macOS die Freigabe.</li>
+<li>macOS bietet nur an, abzubrechen oder snppr in den Papierkorb zu legen. Brich ab. Unter macOS 26 (Tahoe) hilft dann im Ordner „Programme“ ein Rechtsklick auf snppr und „Öffnen“ oder „Öffnen mit“. Sonst in den Systemeinstellungen unter „Datenschutz &amp; Sicherheit“ ganz unten auf „Dennoch öffnen“ klicken.</li>
+<li>In snppr auf „Erlauben“ klicken, die Bildschirmaufnahme einschalten und snppr neu starten.</li>
+<li>snppr läuft danach als Fisch oben in der Menüleiste weiter.</li></ol></div>
 </div></div></section>
 </main>
 <footer class="band dunkel"><div class="innen"><span class="fussmarke"><svg viewBox="48 56 434 354" aria-hidden="true"><path fill="#fff3dc" fill-rule="evenodd" d="M52 200C52 176 80 165 97 182L138 218C147 198 161 180 179 164C189 140 186 116 172 96C160 78 172 58 194 60C246 65 292 90 318 129C355 134 387 150 412 176C420 185 419 197 411 205L342 270L404 326C413 334 414 346 406 355C376 388 336 406 290 406C222 406 164 376 137 324L97 360C80 377 52 366 52 342ZM288 172a30 30 0 1 0 .1 0Z"/><rect x="404" y="232" width="74" height="74" rx="16" fill="#ffb52e"/></svg><span>snppr © <span id="jahr">2026</span></span></span><a href="https://github.com/hpbanitz/snppr" target="_blank" rel="noopener">GitHub</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>
