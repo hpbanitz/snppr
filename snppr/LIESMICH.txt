@@ -34,6 +34,9 @@ Unterschiede in Firefox
 Bedienung
 - Ganze Seite              Alt+Umschalt+F
 - Bereich auswählen        Alt+Umschalt+S   (aufziehen; am Fensterrand scrollt die Seite mit)
+                           Alt beim Ziehen halten: Rahmen rastet auf das nächste Bildschirmformat ein
+                           (4:3, 3:2, 16:10, 16:9, 21:9, auch hochkant) und auf übliche Größen wie
+                           1920 × 1080. Die Anzeige nennt die Bildpunkte des fertigen Bildes.
 - Seitenelement auswählen  Alt+Umschalt+E   (Pfeil hoch = Elternelement, Pfeil runter = Kindelement bzw. zurück,
                            Pfeil links/rechts = Nachbarelement; dann klicken)
                            Fenster im Fenster: anklicken nimmt es samt komplettem Listeninhalt auf,

@@ -27,7 +27,7 @@
   const sizeEl = root.querySelector('.size');
   const hint = root.querySelector('.hint');
   hint.textContent = mode === 'region'
-    ? 'Bereich aufziehen – am Rand scrollt die Seite mit · Esc bricht ab'
+    ? 'Bereich aufziehen – am Rand scrollt die Seite mit · Alt halten: Bildschirmformat · Esc bricht ab'
     : 'Element anklicken · ↑ Eltern · ↓ Kind · ← → Nachbarn · Umschalt+Klick: nur wie sichtbar · Esc bricht ab';
   if (mode === 'element') veil.style.display = 'none';
   document.documentElement.appendChild(host);
@@ -83,23 +83,86 @@
     let start = null;
     let last = null;
     let timer = null;
+    let alt = false;
+    // Alt gehört auch zum Kürzel, das die Auswahl öffnet. Es zählt erst, wenn es
+    // danach neu gedrückt wurde.
+    let altReady = false;
+
+    // Bildschirmformate mit üblichen Größen in Bildpunkten, jeweils auch hochkant.
+    // Alle drei snppr-Varianten verwenden dieselbe Liste.
+    const FORMATS = [
+      { name: '4:3', ratio: 4 / 3, sizes: [[640, 480], [800, 600], [1024, 768], [1280, 960], [1600, 1200]] },
+      { name: '3:2', ratio: 3 / 2, sizes: [[1500, 1000], [2160, 1440], [2256, 1504], [3000, 2000]] },
+      { name: '16:10', ratio: 16 / 10, sizes: [[1280, 800], [1440, 900], [1680, 1050], [1920, 1200], [2560, 1600]] },
+      { name: '16:9', ratio: 16 / 9, sizes: [[1280, 720], [1366, 768], [1600, 900], [1920, 1080], [2560, 1440], [3840, 2160]] },
+      { name: '21:9', ratio: 21 / 9, sizes: [[2560, 1080], [3440, 1440]] },
+    ];
+    const SNAP = 16; // Fangweite einer üblichen Größe, in Seitenpixeln
+
+    // Größter Rahmen im nächstliegenden Format, der in das aufgezogene Rechteck passt.
+    // Liegt eine übliche Größe nahe, rastet er genau darauf ein.
+    const snap = (w, h, maxW, maxH) => {
+      const tall = h > w;
+      const long = tall ? h : w;
+      const short = tall ? w : h;
+      if (short < 8) return null;
+      const off = (f) => Math.abs(Math.log(long / short / f.ratio));
+      const f = FORMATS.reduce((a, b) => (off(b) < off(a) ? b : a));
+      const name = tall ? f.name.split(':').reverse().join(':') : f.name;
+      const l = Math.min(long, short * f.ratio);
+      const pick = (a, b, exact) => ({ width: tall ? b : a, height: tall ? a : b, name, exact });
+      const k = window.devicePixelRatio;
+      const near = f.sizes.map(([a, b]) => pick(a / k, b / k, true))
+        .filter((c) => Math.abs((tall ? c.height : c.width) - l) <= SNAP && c.width <= maxW && c.height <= maxH)
+        .sort((a, b) => Math.abs((tall ? a.height : a.width) - l) - Math.abs((tall ? b.height : b.width) - l))[0];
+      return near || pick(l, l / f.ratio, false);
+    };
 
     const current = () => {
       const x2 = last.cx + window.scrollX;
       const y2 = last.cy + window.scrollY;
+      let width = Math.abs(x2 - start.x);
+      let height = Math.abs(y2 - start.y);
+      const page = document.documentElement;
+      const fit = alt && altReady ? snap(width, height,
+        x2 < start.x ? start.x : Math.max(page.scrollWidth, page.clientWidth) - start.x,
+        y2 < start.y ? start.y : Math.max(page.scrollHeight, page.clientHeight) - start.y) : null;
+      if (fit) ({ width, height } = fit);
       return {
-        x: Math.min(start.x, x2),
-        y: Math.min(start.y, y2),
-        width: Math.abs(x2 - start.x),
-        height: Math.abs(y2 - start.y),
+        x: x2 < start.x ? start.x - width : start.x,
+        y: y2 < start.y ? start.y - height : start.y,
+        width,
+        height,
+        fit,
       };
+    };
+    const setAlt = (down) => {
+      if (!down) altReady = true;
+      if (alt === down) return;
+      alt = down;
+      update();
     };
     const update = () => {
       if (!start) return;
       const r = current();
       showBox(r.x - window.scrollX, r.y - window.scrollY, r.width, r.height,
-        Math.round(r.width) + ' × ' + Math.round(r.height));
+        // Größe des fertigen Bildes, also in Bildpunkten.
+        Math.round(r.width * window.devicePixelRatio) + ' × ' + Math.round(r.height * window.devicePixelRatio) +
+        (r.fit ? ' · ' + r.fit.name + (r.fit.exact ? ' · Standardgröße' : '') : ''));
+      box.style.borderColor = sizeEl.style.background = r.fit ? '#0b7f86' : '';
     };
+
+    // Alt abfangen, sonst öffnet sich unter Windows beim Loslassen die Menüleiste.
+    for (const type of ['keydown', 'keyup']) {
+      on(window, type, (e) => {
+        if (e.key !== 'Alt') return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (type === 'keydown' && !e.repeat) altReady = true;
+        setAlt(type === 'keydown');
+      }, true);
+    }
+    on(window, 'blur', () => setAlt(false));
 
     on(host, 'pointerdown', (e) => {
       if (e.button !== 0) return;
@@ -124,6 +187,7 @@
       cleanups.push(() => clearInterval(timer));
     });
     on(host, 'pointermove', (e) => {
+      setAlt(e.altKey);
       if (!start) return;
       last = { cx: e.clientX, cy: e.clientY };
       update();
