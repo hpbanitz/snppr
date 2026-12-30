@@ -319,7 +319,7 @@ namespace Snppr
 
         void BuildOptions(Tool t)
         {
-            shown = t; refresh.Clear(); options.SuspendLayout();
+            shown = t; refresh.Clear(); options.SuspendLayout(); options.Invalidate();
             foreach (Control c in new System.Collections.ArrayList(options.Controls)) c.Dispose();
             options.Controls.Clear();
             int x = S(12), y = S(6), h = S(36);
