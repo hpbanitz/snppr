@@ -123,7 +123,7 @@ namespace Snppr
             // Dem stehenden Rahmen ausweichen, sonst sind seine Anfasser verdeckt.
             var f = Local(frame); f.Inflate((int)(12 * k), (int)(12 * k)); f.Height += (int)(40 * k);
             bar.Bounds = standing && f.IntersectsWith(top) && !f.IntersectsWith(low) ? low : top;
-            var old = hintAt; hintAt = Rectangle.Empty; Invalidate(old); Invalidate(HintRect());
+            var old = hintAt; hintAt = Rectangle.Empty; Renew(old); Renew(HintRect());
         }
         void Mood()
         {
@@ -300,6 +300,8 @@ namespace Snppr
                 using (var f = Theme.Ui(k, 14)) TextRenderer.DrawText(g, hint, f, hr, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
             }
         }
+        /// Die geglätteten Kanten ragen einen Punkt über das Rechteck hinaus.
+        void Renew(Rectangle r) { r.Inflate(2, 2); Invalidate(r); }
         Rectangle hintAt;
         Rectangle HintRect()
         {
@@ -330,7 +332,7 @@ namespace Snppr
                     offset = new Size((gx < 0 ? f.X : f.Right - 1) - e.X, (gy < 0 ? f.Y : f.Bottom - 1) - e.Y);
                 }
                 else { moving = true; grabbed = frame; grabAt = e.Location; }
-                dragging = true; go.Visible = bar.Visible = false; if (!moving) standing = false; Invalidate(hintAt); Repaint();
+                dragging = true; go.Visible = bar.Visible = false; if (!moving) standing = false; Renew(hintAt); Repaint();
             }
             else { standing = false; go.Visible = false; bar.Forget(); Mood(); Repaint(); }
         }
@@ -342,13 +344,13 @@ namespace Snppr
             if (bar != null && !bar.Target.IsEmpty && !standing) { if (!still) nudge = Point.Empty; SetSel(Fixed()); return; }
             if (pressed && mode != PickMode.Element)
             {
-                if (!dragging && Math.Abs(e.X - start.X) + Math.Abs(e.Y - start.Y) > 5) { dragging = true; if (bar != null) bar.Visible = false; Invalidate(hintAt); }
+                if (!dragging && Math.Abs(e.X - start.X) + Math.Abs(e.Y - start.Y) > 5) { dragging = true; if (bar != null) bar.Visible = false; Renew(hintAt); }
                 if (dragging) DragTo(e.Location);
                 return;
             }
             if (!pressed)
             {
-                if (hintAt.Contains(mouse)) { var old = hintAt; hintAt = Rectangle.Empty; HintRect(); Invalidate(old); Invalidate(hintAt); }
+                if (hintAt.Contains(mouse)) { var old = hintAt; hintAt = Rectangle.Empty; HintRect(); Renew(old); Renew(hintAt); }
                 if (standing) { int dx, dy; Cursor = !Hit(e.Location, out dx, out dy) ? Cursors.Cross : dx == 0 && dy == 0 ? Cursors.SizeAll : dy == 0 ? Cursors.SizeWE : dx == 0 ? Cursors.SizeNS : dx == dy ? Cursors.SizeNWSE : Cursors.SizeNESW; }
                 Track(e.Location);
             }
