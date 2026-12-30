@@ -1,4 +1,4 @@
-snppr für Mac 0.9.0 (Vorabfassung)
+snppr für Mac 0.9.1 (Vorabfassung)
 ==================================
 
 Bildschirmfotos, Text aus Bildern und Videos in jedem Programm. Für macOS 13 und neuer, Intel und Apple Silicon.
@@ -45,7 +45,7 @@ oder herausfällt.
 Video
 Bereich, Fenster oder Bildschirm wählen, in der Leiste Systemton (von Haus aus an) und Mikrofon (aus) schalten, dann
 "Aufnahme starten". snppr bereitet alles vor und zählt erst danach 3 Sekunden herunter (abschaltbar). Gespeichert
-wird als MP4 im Ordner Filme/snppr. Leiste und Rahmen sind im Film nicht zu sehen. Bei einem Fenster kommt nur
+wird als MP4 im Ordner Filme/snppr, zum Beispiel snppr-video_2026-12-30_14-05-09.mp4. Leiste und Rahmen sind im Film nicht zu sehen. Bei einem Fenster kommt nur
 dieses Fenster in den Film, auch wenn es verschoben oder verdeckt wird. Der Systemton
 ist immer der ganze Ton des Macs.
 Beim ersten Einschalten des Mikrofons fragt macOS um Erlaubnis.

@@ -1,6 +1,6 @@
 # snppr für Mac – Projektstand
 
-Stand: 29.12.2026, Version 0.9.0 (Vorabfassung)
+Stand: 30.12.2026, Version 0.9.1 (Vorabfassung). Neu gegenüber 0.9.0: Videos heißen `snppr-video_JJJJ-MM-TT_HH-MM-SS.mp4`, wie in der Browsererweiterung.
 
 Eigenständiges Programm für macOS 13 und neuer, Intel und Apple Silicon in einer Datei. Gegenstück zur Windows-App. Testgerät von Hans-Peter: MacBook Pro 16 Zoll, 2019, Intel.
 

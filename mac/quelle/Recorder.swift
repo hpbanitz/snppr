@@ -44,7 +44,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudio
 
         let dir = Settings.videoFolder
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let base = "snppr " + History.name(Date()); var f = dir.appendingPathComponent(base + ".mp4"), i = 2
+        let base = "snppr-video_" + History.name(Date()).replacingOccurrences(of: " ", with: "_").replacingOccurrences(of: ".", with: "-"); var f = dir.appendingPathComponent(base + ".mp4"), i = 2
         while FileManager.default.fileExists(atPath: f.path) { f = dir.appendingPathComponent("\(base) (\(i)).mp4"); i += 1 }
         url = f
         writer = try AVAssetWriter(outputURL: f, fileType: .mp4); writer.shouldOptimizeForNetworkUse = true
