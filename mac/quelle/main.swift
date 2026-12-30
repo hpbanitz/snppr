@@ -64,30 +64,40 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if busy || Overlay.active || bar != nil { return }
         if c == .shelf { showShelf(); return }
         if !Capture.allowed { CGRequestScreenCaptureAccess(); main.window.present(); return }
-        busy = true; Toast.hide(); let hidden = [main.window, settings?.window, shelf?.window].compactMap { $0 }.filter { $0.isVisible }; hidden.forEach { $0.orderOut(nil) }
-        // Von snppr aus gestartet: das vorige Programm wieder nach vorn lassen und Menü und Fenster ausblenden.
-        if !hidden.isEmpty && Preview.all.isEmpty { NSApp.hide(nil); NSApp.unhideWithoutActivation() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (fromUI || !hidden.isEmpty ? 0.3 : 0)) { self.take(c) { hidden.filter { $0 !== self.main.window }.forEach { $0.orderFront(nil) }; Window.open.removeAll { !$0.isVisible && !$0.isMiniaturized }; Window.policy(); self.busy = false } }
+        busy = true; Toast.hide(); let active = NSApp.isActive, hidden = [main.window, settings?.window, shelf?.window].compactMap { $0 }.filter { $0.isVisible }; hidden.forEach { $0.orderOut(nil) }
+        if active && !hidden.isEmpty && Preview.all.isEmpty { yield() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (fromUI || !hidden.isEmpty ? 0.3 : 0)) { self.take(c) { got in
+            // Abgebrochen: alles wieder so hinstellen wie vorher. Nach einer Aufnahme bleibt das Hauptfenster weg.
+            hidden.filter { !got || $0 !== self.main.window }.reversed().forEach { $0.orderFront(nil) }
+            if !got && active && !hidden.isEmpty { NSApp.activate(ignoringOtherApps: true); hidden[0].makeKey() }
+            Window.open.removeAll { !$0.isVisible && !$0.isMiniaturized }; Window.policy(); self.busy = false
+        } }
     }
-    private func take(_ c: Command, _ after: @escaping () -> Void) {
+    /// Von snppr aus gestartet: das Programm nach vorn lassen, dessen Fenster ohnehin oben liegt. NSApp.hide taugt dafür nicht:
+    /// macOS holt dann die zuletzt benutzte normale App mit allen Fenstern nach vorn, etwa vor „Über diesen Mac“.
+    private func yield() {
+        let me = NSRunningApplication.current
+        guard let w = Capture.windows().first(where: { $0.layer == 0 && $0.pid != me.processIdentifier }), let a = NSRunningApplication(processIdentifier: w.pid) else { return }
+        if #available(macOS 14.0, *) { NSApp.yieldActivation(to: a); a.activate(from: me, options: []) } else { a.activate(options: [.activateIgnoringOtherApps]) }
+    }
+    private func take(_ c: Command, _ after: @escaping (Bool) -> Void) {
         switch c {
         case .screen:
-            Task { @MainActor in do { taken(try await Capture.screen(NSScreen.underMouse)) } catch { failed(error) }; after() }
+            Task { @MainActor in do { taken(try await Capture.screen(NSScreen.underMouse)); after(true) } catch { failed(error); after(false) } }
         case .region, .text:
             Overlay.pick(c == .text ? .text : .region) { p in
-                guard let p = p else { after(); return }
+                guard let p = p else { after(false); return }
                 Task { @MainActor in
-                    do { let s = try await self.shot(p); if c == .text { Ocr.copy(s.image) } else { self.taken(s) } } catch { self.failed(error) }
-                    after()
+                    do { let s = try await self.shot(p); if c == .text { Ocr.copy(s.image) } else { self.taken(s) }; after(true) } catch { self.failed(error); after(false) }
                 }
             }
         case .video:
             Overlay.pick(.video) { p in
-                guard let p = p else { after(); return }
-                self.bar = RecorderBar(p) { r in self.bar = nil; if let r = r { _ = VideoDone(r); NotificationCenter.default.post(name: History.changed, object: nil) }; after() }
+                guard let p = p else { after(false); return }
+                self.bar = RecorderBar(p) { r in self.bar = nil; if let r = r { _ = VideoDone(r); NotificationCenter.default.post(name: History.changed, object: nil) }; after(r != nil) }
                 self.busy = false
             }
-        default: after()
+        default: after(false)
         }
     }
     private func shot(_ p: Pick) async throws -> Shot {

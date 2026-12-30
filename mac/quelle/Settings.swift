@@ -72,6 +72,7 @@ enum Settings {
     static var systemAudio: Bool { get { bool("Systemton", true) } set { set("Systemton", newValue) } }
     static var microphone: Bool { get { bool("Mikrofon", false) } set { set("Mikrofon", newValue) } }
     static var countdown: Bool { get { bool("Countdown", true) } set { set("Countdown", newValue) } }
+    static var dock: Bool { get { bool("Dock", true) } set { set("Dock", newValue) } }
     static var autoCopy: Bool { get { bool("Autokopie", false) } set { set("Autokopie", newValue) } }
 
     private static func folder(_ key: String, _ dir: FileManager.SearchPathDirectory) -> URL {

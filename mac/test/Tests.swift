@@ -131,6 +131,7 @@ func tonprobe() {
     }
 }
 func run() {
+    if CommandLine.arguments.contains("vorn") { vorn(); return }
     if CommandLine.arguments.contains("ton") { tone(); player.terminate(); tonprobe(); return }
     log("Freigaben: Aufnahme \(CGPreflightScreenCaptureAccess()), Bedienungshilfen \(AXIsProcessTrusted())")
     let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier
@@ -214,6 +215,22 @@ func run() {
     check(p2.isRunning, "App läuft am Ende noch"); p2.terminate(); check(wait(5) { !p2.isRunning }, "App beendet sich")
 }
 
+/// Vorn liegt das Fenster einer App ohne Dock-Symbol (wie „Über diesen Mac“), dahinter der Finder. Daran darf snppr nichts ändern.
+func vorn() {
+    func order() -> [String] { (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).filter { $0[kCGWindowLayer as String] as? Int == 0 && ($0[kCGWindowBounds as String] as? [String: Double])?["Height"] ?? 0 > 100 }.map { $0[kCGWindowOwnerName as String] as? String ?? "?" } }
+    DispatchQueue.main.sync { _ = app.setActivationPolicy(.accessory) }
+    NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications")); nap(4)
+    DispatchQueue.main.sync { win.makeKeyAndOrderFront(nil); app.activate(ignoringOtherApps: true) }; nap(1.5)
+    let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier
+    wait(20) { windows().contains { $0.1 == "snppr" } }; nap(2); log("  vorher: \(order())"); shot("30-vorher")
+    let me = "snppr-tests"; check(order().filter { $0 != "snppr" }.first == me, "Ausgangslage: Testfenster vor dem Finder")
+    check(press("snppr", "Bereich oder Fenster"), "Kachel im Hauptfenster"); nap(4); shot("31-auswahl"); log("  in der Auswahl: \(order())")
+    check(order().first == me, "Reihenfolge der fremden Fenster bleibt")
+    key(53); nap(1.5); shot("32-nach-esc"); log("  nach Esc: \(order())")
+    check(windows().contains { $0.1 == "snppr" }, "Hauptfenster nach Esc wieder da"); check(order().filter { $0 != "snppr" }.first == me, "Reihenfolge nach Esc bleibt")
+    close("snppr"); nap(1.5); check(NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular, "Symbol bleibt im Dock"); shot("33-dock")
+    key(digit[0], cs); nap(2); key(53); nap(1); check(p.isRunning && NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular, "Kürzel und Esc: snppr läuft weiter, Symbol im Dock"); p.terminate()
+}
 hidpi(); let app = NSApplication.shared; app.setActivationPolicy(.regular)
 win.title = "Testfenster"; win.backgroundColor = .windowBackgroundColor; for v in [pattern, block, texts, drop] { win.contentView!.addSubview(v) }; win.makeKeyAndOrderFront(nil); app.activate(ignoringOtherApps: true)
 Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { _ in pattern.needsDisplay = true }

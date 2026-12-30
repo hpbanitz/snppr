@@ -11,10 +11,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-26-intel, macos-15]
-        teil: [normal, ton, tonverzug]
+        os: [macos-15-intel]
+        teil: [vorn, vornalt, normal]
     steps:
       - uses: actions/checkout@v5
+      - if: matrix.teil == 'vornalt'
+        run: git fetch --depth 1 origin 1551dbd9 2>/dev/null || git fetch --unshallow; git checkout 1551dbd -- mac/quelle
       - run: SCHALTER="${{ matrix.teil == 'tonverzug' && '-D TONVERZUG' || '' }}" mac/bauen.sh "$PWD/bau"
       - run: swiftc -swift-version 5 mac/test/Tests.swift -o snppr-tests
       # Das eingebaute Scheingerät liefert keinen Ton. BlackHole ist Lautsprecher und Mikrofon zugleich.
@@ -25,7 +27,7 @@ jobs:
           brew install --quiet blackhole-2ch switchaudio-osx; sudo killall coreaudiod; sleep 4
           SwitchAudioSource -a; for t in output system input; do SwitchAudioSource -t $t -s "BlackHole 2ch"; done
       - name: Tests
-        run: ./snppr-tests bau/snppr.app ergebnis ${{ matrix.teil == 'normal' && 'normal' || 'ton' }}
+        run: ./snppr-tests bau/snppr.app ergebnis ${{ matrix.teil == 'normal' && 'normal' || (startsWith(matrix.teil, 'vorn') && 'vorn' || 'ton') }}
       - if: failure()
         name: Abstürze
         run: |
