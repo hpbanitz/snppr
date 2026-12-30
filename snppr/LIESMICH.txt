@@ -62,14 +62,18 @@ Zwischenablage kopieren. PDF gibt es als eine lange Seite oder auf A4-Seiten ver
 Die Vorschau zeigt die Aufnahme in Originalgröße. Unten rechts lässt sich die Ansicht mit dem Schieberegler
 vergrößern und verkleinern, auch mit Strg und Mausrad oder zwei Fingern auf dem Trackpad. "Einpassen"
 verkleinert auf die Fensterbreite, ein Klick auf die Prozentzahl stellt 100 % her. Die Datei ändert sich nicht.
-Bearbeiten: Pfeil, Linie, Freihand, Rahmen, Text, Nummern, Symbole, Marker und Schwärzen über die Leiste
-oberhalb des Bildes. Form, Strich und Farbe stehen in Menüs.
+Bearbeiten: Pfeil, Linie, Freihand, Rahmen, Flächen, Text, Nummern und Symbole über die Leiste
+oberhalb des Bildes. Form, Strich, Farbe und Fläche stehen in Menüs.
 Die Leiste zeigt nur Bilder, der Name erscheint beim Überfahren mit der Maus.
 Striche gibt es in fünf Breiten, glatt, leicht rau, wie Wachsstift, wie Kreide und durchscheinend wie Textmarker. Nummern zählen von
 selbst weiter, wahlweise als 1 2 3, A B C oder a b c; Doppelklick ändert eine Nummer. Mit Umschalt rasten
 Linien und Pfeile in 45-Grad-Schritten ein. "Auswählen"
 verschiebt und ändert Eingezeichnetes, Doppelklick ändert einen Text, Entf löscht, Strg+Z macht rückgängig.
-Im gespeicherten oder kopierten Bild ist Geschwärztes endgültig weg. Die unbearbeitete Aufnahme bleibt aber
+Rahmen und Flächen sind Vielecke: Ecken lassen sich frei ziehen (mit Umschalt bleibt es ein Rechteck), die
+kleinen blauen Punkte fügen eine Ecke hinzu, Doppelklick auf eine Ecke löscht sie. Kontur und Fläche haben je
+eine eigene Farbe und Deckkraft. Die Fläche hebt farbig hervor, schwärzt oder macht unkenntlich. Für Passwörter
+und Kontonummern Schwarz mit 100 % nehmen, Verwischtes lässt sich manchmal zurückrechnen.
+Im gespeicherten oder kopierten Bild ist deckend Geschwärztes endgültig weg. Die unbearbeitete Aufnahme bleibt aber
 bei den letzten 10 im eigenen Browser erhalten.
 "Text kopieren" erkennt den Text im Bild (Deutsch, einfaches Englisch), kopiert ihn und zeigt ihn zum
 Korrigieren an. Das läuft ohne Internet auf dem eigenen Rechner. Zahlen und Namen bitte prüfen.

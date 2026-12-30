@@ -36,6 +36,7 @@
   #stage[data-tool=select] [data-i] { cursor: move; }
   #stage[data-tool=text] #marks { cursor: text; }
   .handle { fill: #fff; stroke: #1f6feb; cursor: grab; }
+  .handle.mid { fill: #1f6feb; stroke: #fff; cursor: copy; }
   .outline { fill: none; stroke: #1f6feb; pointer-events: none; }
   #stage textarea { position: absolute; box-sizing: content-box; margin: 0; padding: 0; border: 0; outline: 2px dashed #1f6feb;
                     outline-offset: 3px; background: rgba(255,255,255,.35); resize: none; overflow: hidden; white-space: pre; text-align: left; }
@@ -72,6 +73,16 @@
   #tools > button svg, .drop > button svg, #tools .drop > button i { width: 22px; height: 22px; }
   #tools > button svg, #tools .drop > button svg { stroke-width: 2.2; }
   #tools .drop > button i { border: 2px solid #e6e8eb; }
+  #tools .color i.none { background: linear-gradient(135deg, transparent 45%, #ff7b6b 45%, #ff7b6b 55%, transparent 55%); }
+  #tools .color i.blur { background: repeating-conic-gradient(#5b646d 0 25%, #c9d0d6 0 50%) 0 0 / 8px 8px; }
+  #tools [data-fill] i { border-radius: 4px; }
+  .slide { display: flex; align-items: center; gap: 8px; padding: 2px 5px; font-size: 13px; }
+  .slide output { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+  .slide input { flex: 1; min-width: 0; height: 14px; margin: 0; appearance: none; border-radius: 7px; cursor: pointer;
+                 background: linear-gradient(90deg, transparent, var(--c)), repeating-conic-gradient(#777f88 0 25%, #c9d0d6 0 50%) 0 0 / 8px 8px; }
+  .slide input:disabled { opacity: .35; cursor: default; }
+  .slide input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border: 2px solid #1f2327; border-radius: 50%; background: #fff; }
+  .slide input::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid #1f2327; border-radius: 50%; background: #fff; }
   #tip { position: fixed; z-index: 3; max-width: 260px; padding: 6px 9px; border: 1px solid #454c54; border-radius: 6px; background: #0f1214;
          box-shadow: 0 4px 14px rgba(0,0,0,.5); font-size: 13px; line-height: 1.35; pointer-events: none; }
   #tip[hidden] { display: none; }
@@ -97,13 +108,14 @@
         <button data-tool="arrow" aria-label="Pfeil" data-tip="Pfeil ziehen; mit Umschalt waagerecht, senkrecht oder schräg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M10.5 4H20v9.5"/></svg></button>
         <button data-tool="line" aria-label="Linie" data-tip="Gerade Linie ziehen; mit Umschalt waagerecht, senkrecht oder schräg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4"/></svg></button>
         <button data-tool="pen" aria-label="Freihand" data-tip="Freihändig zeichnen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16c3-9 6.5-11 7.5-8.5S7 17 10 17.5s4.5-7 6.5-6.5-1 5 4 4.5"/></svg></button>
-        <button data-tool="frame" aria-label="Rahmen" data-tip="Rahmen aufziehen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/></svg></button>
+        <button data-tool="frame" aria-label="Rahmen" data-tip="Aufziehen, danach Ecken verschieben, hinzufügen oder löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/></svg></button>
       </div>
     </div>
     <div class="drop">
       <button id="stroke" aria-haspopup="true" aria-label="Strich" data-tip="Größe und Strichart wählen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17" style="stroke-width:1.5"/><path d="M4 11h16" style="stroke-width:3"/><path d="M5.2 18.5h13.6" style="stroke-width:5.5"/></svg></button>
       <div class="menu grid" hidden>
         <div role="group" aria-label="Größe">
+        <button data-size="0" class="icon" aria-label="Ohne Kontur" data-tip="Nur die Fläche zeigen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke-dasharray="1.5 4"/><path d="M6 19 18 5"/></svg></button>
         <button data-size="1" class="icon" aria-label="Klein"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:2"/></svg></button>
         <button data-size="2" class="icon" aria-label="Mittel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:4"/></svg></button>
         <button data-size="3" class="icon" aria-label="Groß"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:7"/></svg></button>
@@ -120,8 +132,9 @@
       </div>
     </div>
     <div class="drop">
-      <button id="colour" aria-haspopup="true" aria-label="Farbe" data-tip="Farbe wählen"><i></i></button>
-      <div class="menu" hidden>
+      <button id="colour" aria-haspopup="true" aria-label="Farbe" data-tip="Für Linien, Konturen, Text, Nummern und Symbole"><i></i></button>
+      <div class="menu grid" hidden>
+        <div>
         <button data-color="#e24a33" class="color" aria-label="Koralle"><i style="background:#e24a33"></i></button>
         <button data-color="#ffb52e" class="color" aria-label="Bernstein"><i style="background:#ffb52e"></i></button>
         <button data-color="#5c9e4a" class="color" aria-label="Seegras"><i style="background:#5c9e4a"></i></button>
@@ -129,6 +142,27 @@
         <button data-color="#9fd3d2" class="color" aria-label="Lagune"><i style="background:#9fd3d2"></i></button>
         <button data-color="#04363b" class="color" aria-label="Tiefsee"><i style="background:#04363b"></i></button>
         <button data-color="#fff3dc" class="color" aria-label="Creme"><i style="background:#fff3dc"></i></button>
+        <button data-color="#000000" class="color" aria-label="Schwarz"><i style="background:#000"></i></button>
+        </div>
+        <label class="slide"><input id="alpha" type="range" min="10" max="100" step="5" aria-label="Deckkraft"><output>100 %</output></label>
+      </div>
+    </div>
+    <div class="drop">
+      <button id="fill" aria-haspopup="true" aria-label="Fläche" data-tip="Schwärzen, unkenntlich machen oder farbig hervorheben"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><pattern id="mosaik" width="6" height="6" patternUnits="userSpaceOnUse" y="18"><path d="M0 0h6v6H0z" fill="#5b646d"/><path d="M0 0h3v3H0zM3 3h3v3H3z" fill="#c9d0d6"/></pattern></defs><path d="M9.8 1.6 16.8 8.6 10.8 14.6a1.5 1.5 0 0 1-2.1 0L3.8 9.7a1.5 1.5 0 0 1 0-2.1zM4 8.6h12.5"/><path d="M20 9.5c1.2 1.7 1.8 2.7 1.8 3.6a1.8 1.8 0 0 1-3.6 0c0-.9.6-1.9 1.8-3.6z" fill="currentColor" stroke="none"/><rect id="fillbar" x="2" y="18" width="20" height="5" style="stroke-width:1.2"/></svg></button>
+      <div class="menu grid" hidden>
+        <div>
+        <button data-fill="none" class="color" aria-label="Keine Fläche"><i class="none"></i></button>
+        <button data-fill="#000000" class="color" aria-label="Schwarz" data-tip="Deckt ganz ab, im gespeicherten Bild ist der Inhalt weg"><i style="background:#000"></i></button>
+        <button data-fill="blur" class="color" aria-label="Unkenntlich" data-tip="Für Passwörter und Kontonummern lieber Schwarz: Verwischtes lässt sich manchmal zurückrechnen."><i class="blur"></i></button>
+        <button data-fill="#e24a33" class="color" aria-label="Koralle"><i style="background:#e24a33"></i></button>
+        <button data-fill="#ffb52e" class="color" aria-label="Bernstein"><i style="background:#ffb52e"></i></button>
+        <button data-fill="#5c9e4a" class="color" aria-label="Seegras"><i style="background:#5c9e4a"></i></button>
+        <button data-fill="#0b7f86" class="color" aria-label="Petrol"><i style="background:#0b7f86"></i></button>
+        <button data-fill="#9fd3d2" class="color" aria-label="Lagune"><i style="background:#9fd3d2"></i></button>
+        <button data-fill="#04363b" class="color" aria-label="Tiefsee"><i style="background:#04363b"></i></button>
+        <button data-fill="#fff3dc" class="color" aria-label="Creme"><i style="background:#fff3dc"></i></button>
+        </div>
+        <label class="slide"><input id="fillalpha" type="range" min="10" max="100" step="5" aria-label="Deckkraft"><output>100 %</output></label>
       </div>
     </div>
     <hr>
@@ -145,9 +179,6 @@
       <button data-tool="symbol" aria-haspopup="true" aria-label="Symbol" data-tip="Symbol setzen: anklicken oder aufziehen"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
       <div class="menu" id="symbols" hidden></div>
     </div>
-    <hr>
-    <button data-tool="marker" aria-label="Marker" data-tip="Stelle farbig hervorheben"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="markerbar" d="M3 20h18" style="stroke-width:5;stroke-linecap:butt"/><path d="m9 9 7-6.500 4.500 4.500-6.500 7z"/><path d="m9 9 5 5-1.500 1.500H7L6 14.500z" fill="currentColor"/></svg></button>
-    <button data-tool="redact" aria-label="Schwärzen" data-tip="Stelle deckend schwärzen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2" fill="#e6e8eb" stroke="none"/><path d="M5 7h14M5 17h9" style="stroke:#7b848e;stroke-width:1.6"/><path d="M5 12h14" style="stroke:#000;stroke-width:5;stroke-linecap:butt"/></svg></button>
     <hr>
     <button id="undo" class="icon" aria-label="Rückgängig" data-tip="Strg+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button>
     <button id="redo" class="icon" aria-label="Wiederholen" data-tip="Strg+Y"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg></button>
