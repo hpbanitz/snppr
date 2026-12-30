@@ -7,7 +7,7 @@
 <meta name="description" content="Browsererweiterung für Chrome, Brave und Firefox: Screenshots von ganzen Webseiten, Bereichen und Seitenelementen sowie Videoaufnahmen. Dazu Apps für Windows 10 und 11 und als Beta für den Mac.">
 <meta property="og:title" content="snppr"><meta property="og:description" content="Browsererweiterung für Chrome, Brave und Firefox: Screenshots von ganzen Webseiten, Bereichen und Seitenelementen sowie Videoaufnahmen. Dazu Apps für Windows 10 und 11 und als Beta für den Mac."><meta property="og:type" content="website"><meta property="og:url" content="https://snppr.de/"><meta property="og:image" content="https://snppr.de/bilder/vorschau.png">
 <link rel="icon" href="bilder/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="bilder/icon-192.png">
-<link rel="stylesheet" href="schrift/gabarito.css?v=9755a322"><link rel="stylesheet" href="stil.css?v=de271eb6">
+<link rel="stylesheet" href="schrift/gabarito.css?v=9755a322"><link rel="stylesheet" href="stil.css?v=9615cafa">
 </head>
 <body>
 <header class="leiste dunkel"><nav aria-label="Hauptmenü"><a class="marke" href="index.html" aria-label="snppr, zur Startseite"><svg viewBox="48 56 434 354" aria-hidden="true"><path fill="#fff3dc" fill-rule="evenodd" d="M52 200C52 176 80 165 97 182L138 218C147 198 161 180 179 164C189 140 186 116 172 96C160 78 172 58 194 60C246 65 292 90 318 129C355 134 387 150 412 176C420 185 419 197 411 205L342 270L404 326C413 334 414 346 406 355C376 388 336 406 290 406C222 406 164 376 137 324L97 360C80 377 52 366 52 342ZM288 172a30 30 0 1 0 .1 0Z"/><rect x="404" y="232" width="74" height="74" rx="16" fill="#ffb52e"/></svg><span>snppr</span></a><a href="#arten">Funktionen</a><a href="kniffe.html">Kniffe</a><a href="#klartext">Grenzen</a><a href="#holen">Installieren</a></nav></header>
@@ -84,41 +84,44 @@
 <li>Lange Seiten im Hintergrund aufnehmen: Der Tab muss vorn bleiben, bis die Aufnahme fertig ist.</li></ul></div>
 </div></section>
 <section class="band holen" id="holen"><div class="innen">
-<h2>snppr installieren</h2>
-<p>Die Erweiterung gibt es noch nicht in den Stores der Browser. Du lädst eine ZIP-Datei von GitHub und fügst sie selbst hinzu. Neue Versionen installieren sich deshalb nicht von allein.</p>
-<a class="knopf" href="https://github.com/hpbanitz/snppr/releases/latest" target="_blank" rel="noopener">Zum Download auf GitHub</a>
+<h2>Browser-Plugins</h2>
+<p>Für Screenshots von Webseiten. Noch nicht in den Stores, deshalb lädst du das Plugin von GitHub und fügst es selbst hinzu. Neue Versionen installieren sich nicht von allein.</p>
 <div class="wege">
-<div class="weg"><h3>Chrome und Brave</h3><ol>
+<div class="weg"><h3>Chrome und Brave</h3>
+<p>Einmal einrichten, dann bleibt das Plugin auch nach einem Neustart des Browsers aktiv.</p>
+<a class="knopf" href="https://github.com/hpbanitz/snppr/releases/latest" target="_blank" rel="noopener">Plugin auf GitHub</a>
+<details><summary>So installierst du es</summary><ol>
 <li>Unter „Assets“ die Datei mit <code>chrome-brave</code> im Namen laden.</li>
 <li>In einen Ordner entpacken, der dort bleiben kann.</li>
 <li><code>chrome://extensions</code> in die Adresszeile eingeben, in Brave <code>brave://extensions</code>.</li>
 <li>Oben rechts den Entwicklermodus einschalten.</li>
 <li>„Entpackte Erweiterung laden“ anklicken und den entpackten Ordner wählen, in dem die Datei <code style="white-space:nowrap">manifest<wbr>.json</code> liegt.</li>
-<li>Über das Puzzleteil den Fisch in die Leiste heften.</li></ol></div>
+<li>Über das Puzzleteil den Fisch in die Leiste heften.</li></ol></details></div>
 <div class="weg"><h3>Firefox ab Version 153</h3>
-<p>Derzeit nur zum Ausprobieren: Die Firefox-Fassung ist noch nicht von Mozilla signiert und verschwindet nach jedem Neustart.</p><ol>
+<p>Nur zum Ausprobieren: Ohne Signatur von Mozilla verschwindet das Plugin nach jedem Neustart.</p>
+<a class="knopf" href="https://github.com/hpbanitz/snppr/releases/latest" target="_blank" rel="noopener">Plugin auf GitHub</a>
+<details><summary>So installierst du es</summary><ol>
 <li>Unter „Assets“ die Datei mit <code>firefox</code> im Namen laden. Nicht entpacken.</li>
 <li><code>about:debugging#/<wbr>runtime/<wbr>this-firefox</code> in die Adresszeile eingeben.</li>
-<li>„Temporäres Add-on laden“ anklicken und die ZIP-Datei wählen.</li></ol></div>
-<div class="weg win" id="windows"><div><h3>App für Windows 10 und 11</h3>
-<p>Nimmt auch außerhalb des Browsers auf: Bereiche, Fenster, lange Inhalte und Videos mit Ton. Der Rahmen lässt sich nachziehen, auf Standardgrößen einrasten und mit W wiederholen. Zusätzlich kannst du Bilder zuschneiden und Schritte nummerieren.</p>
-<p>Das ist eine frühe Fassung. Sie ist nicht signiert, deshalb warnt Windows beim ersten Start. Mit eingeschaltetem „Smart App Control“ in Windows 11 startet sie gar nicht.</p>
-<a class="knopf" href="https://github.com/hpbanitz/snppr/releases?q=windows" target="_blank" rel="noopener">Windows-App auf GitHub</a></div><ol>
+<li>„Temporäres Add-on laden“ anklicken und die ZIP-Datei wählen.</li></ol></details></div>
+</div></div></section>
+<section class="band holen desktop" id="apps"><div class="innen">
+<h2>Desktop-Apps</h2>
+<p>Für alles außerhalb des Browsers: Bereiche, Fenster und Videos mit Ton aus jedem Programm. Zuschneiden und Schritte nummerieren geht auch.</p>
+<div class="wege">
+<div class="weg" id="windows"><h3>Windows 10 und 11</h3>
+<p>Nimmt auch lange Inhalte mit Scrollen auf. Die App ist nicht signiert, deshalb warnt Windows beim ersten Start. Mit „Smart App Control“ in Windows 11 startet sie gar nicht.</p>
+<a class="knopf" href="https://github.com/hpbanitz/snppr/releases?q=windows" target="_blank" rel="noopener">Windows-App auf GitHub</a>
+<details><summary>So startest du sie</summary><ol>
 <li>Unter „Assets“ die Datei mit <code>windows</code> im Namen laden. Die neueste Fassung steht oben.</li>
 <li>In einen Ordner entpacken, der dort bleiben kann.</li>
 <li>Das Programm <code>snppr</code> mit dem Fisch doppelklicken. Eine Installation ist nicht nötig.</li>
 <li>Bei der Warnung von Windows auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.</li>
-<li>snppr läuft danach als Fisch neben der Uhr weiter.</li></ol></div>
-<div class="weg win" id="mac"><div><h3>App für den Mac <span class="beta">Beta</span></h3>
-<p>Für macOS 13 und neuer, mit Intel oder Apple Silicon. Nimmt Bereiche, Fenster, den ganzen Bildschirm und Videos mit Ton auf. Den Rahmen kannst du nachziehen, auf Standardgrößen einrasten und mit W wiederholen. Text aus Bildern kopieren, zeichnen, schwärzen und zuschneiden geht auch.</p>
-<p>Lange Aufnahmen mit Scrollen kann die Mac-App noch nicht. Unter macOS 26 (Tahoe) fehlte in Tests bei manchen Videos der Ton des Macs.</p>
-<p>Die App ist nicht signiert, deshalb blockiert macOS den ersten Start jeder neuen Fassung. Das lässt sich in Schritt 3 freigeben.</p>
-<a class="knopf" href="https://github.com/hpbanitz/snppr/releases?q=mac" target="_blank" rel="noopener">Mac-App auf GitHub</a> <a class="mehr" href="mac.html">Alle Schritte in Bildern</a></div><ol>
-<li>Unter „Assets“ die Datei mit <code>mac</code> im Namen laden und doppelklicken.</li>
-<li>snppr in den Ordner „Programme“ ziehen. Aus „Downloads“ gestartet, vergisst macOS die Freigabe.</li>
-<li>Nur beim ersten Start jeder Fassung: Rechtsklick auf snppr, „Öffnen“, in Path Finder „Öffnen mit“ und dort „snppr“. Den Hinweis mit „Fertig“ schließen. Dann in den Systemeinstellungen unter „Datenschutz &amp; Sicherheit“ ganz unten auf „Dennoch öffnen“ klicken.</li>
-<li>In snppr auf „Erlauben“ klicken, die Bildschirmaufnahme einschalten und snppr neu starten.</li>
-<li>snppr läuft danach als Fisch oben in der Menüleiste weiter.</li></ol></div>
+<li>snppr läuft danach als Fisch neben der Uhr weiter.</li></ol></details></div>
+<div class="weg" id="mac"><h3>Mac ab macOS 13 <span class="beta">Beta</span></h3>
+<p>Für Intel und Apple Silicon, noch ohne lange Aufnahmen. Die App ist nicht signiert, deshalb blockiert macOS den ersten Start. Unter macOS 26 (Tahoe) fehlte in Tests bei manchen Videos der Ton des Macs.</p>
+<a class="knopf" href="https://github.com/hpbanitz/snppr/releases?q=mac" target="_blank" rel="noopener">Mac-App auf GitHub</a>
+<a class="mehr" href="mac.html">So startest du sie, in Bildern</a></div>
 </div></div></section>
 </main>
 <footer class="band dunkel"><div class="innen"><span class="fussmarke"><svg viewBox="48 56 434 354" aria-hidden="true"><path fill="#fff3dc" fill-rule="evenodd" d="M52 200C52 176 80 165 97 182L138 218C147 198 161 180 179 164C189 140 186 116 172 96C160 78 172 58 194 60C246 65 292 90 318 129C355 134 387 150 412 176C420 185 419 197 411 205L342 270L404 326C413 334 414 346 406 355C376 388 336 406 290 406C222 406 164 376 137 324L97 360C80 377 52 366 52 342ZM288 172a30 30 0 1 0 .1 0Z"/><rect x="404" y="232" width="74" height="74" rx="16" fill="#ffb52e"/></svg><span>snppr © <span id="jahr">2026</span></span></span><a href="https://github.com/hpbanitz/snppr" target="_blank" rel="noopener">GitHub</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>
