@@ -110,7 +110,7 @@ namespace Snppr
         void Begin()
         {
             if (phase != Phase.Setup) return;
-            string file = Path.Combine(Settings.VideoFolder, "snppr " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".mp4");
+            string file = Path.Combine(Settings.VideoFolder, History.VideoName + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss") + ".mp4");
             double[] q = { 0.1, 0.2, 0.35 };
             rec = new Recorder(source, new RecordOptions { File = file, SystemAudio = Settings.SystemAudio, Microphone = Settings.Microphone, Quality = q[Math.Max(0, Math.Min(2, Settings.GetInt("Videoqualität", 1)))] });
             Cursor = Cursors.WaitCursor;

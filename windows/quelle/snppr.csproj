@@ -5,7 +5,7 @@
     <LangVersion>7.3</LangVersion>
     <AssemblyName>snppr</AssemblyName>
     <RootNamespace>Snppr</RootNamespace>
-    <Version>1.2.1</Version>
+    <Version>1.3.0</Version>
     <Product>snppr</Product>
     <AssemblyTitle>snppr</AssemblyTitle>
     <Company>snppr</Company>
