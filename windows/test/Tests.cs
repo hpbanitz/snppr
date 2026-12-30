@@ -275,8 +275,8 @@ namespace SnpprTests
         /// Zeichenwerkzeuge, Menüs und Ansicht der Vorschau, mit echter Maus und Tastatur.
         static void Drawing()
         {
-            Settings.Load(); foreach (var t in new[] { "Arrow", "Line", "Pen", "Frame", "Text", "Number", "Symbol", "Marker" }) Settings.Set("Stil." + t, ""); Settings.Set("Form", ""); Settings.Set("Zaehlweise", "");
-            clock.Invoke((Action)(() => clock.Hide())); float s = Native.ScaleOf(clock);
+            Action fresh = () => { foreach (var t in new[] { "Arrow", "Line", "Pen", "Frame", "Text", "Number", "Symbol", "Marker" }) Settings.Set("Stil." + t, ""); Settings.Set("Form", ""); Settings.Set("Zaehlweise", ""); };
+            Settings.Load(); fresh(); clock.Invoke((Action)(() => clock.Hide())); float s = Native.ScaleOf(clock);
             var img = new Bitmap(1000, 560); using (var g = Graphics.FromImage(img)) { g.Clear(Color.White); using (var b = new SolidBrush(Styles.Deep)) g.FillRectangle(b, 500, 0, 500, 560); }
             for (int y = 0; y < 40; y++) for (int x = 0; x < 40; x++) img.SetPixel(x, y, (x + y) % 2 == 0 ? Color.Black : Color.White);
             string file = Path.Combine(Path.GetTempPath(), "zeichnen.png"); img.Save(file); PreviewForm f = null; Canvas c = null;
@@ -337,7 +337,7 @@ namespace SnpprTests
             Push(pv, "Originalgröße"); Check(c.Zoom == 1, "Zurück auf 100 %"); Push(pv, "Ansicht vergrößern"); Check(c.Zoom == 1.25f, "Stufe größer: " + c.Zoom); Push(pv, "Ansicht verkleinern"); Push(pv, "Ansicht verkleinern"); Check(Math.Abs(c.Zoom - 0.8f) < 0.01, "Stufe kleiner: " + c.Zoom);
             var sl = Mid(Find(pv, "Größe der Ansicht")); Drag(sl.X, sl.Y, sl.X - (int)(30 * s), sl.Y); Up(); Check(c.Zoom > 0.2 && c.Zoom < 0.5, "Regler links: " + c.Zoom); Drag(sl.X - (int)(30 * s), sl.Y, sl.X + (int)(3 * s), sl.Y); Up(); Check(c.Zoom == 1, "Regler rastet bei 100 % ein: " + c.Zoom);
             Key(Keys.ControlKey, Keys.Add); Check(c.Zoom == 1.25f, "Strg+Plus: " + c.Zoom); Key(Keys.ControlKey, Keys.D0); Check(c.Zoom == 1, "Strg+0: " + c.Zoom);
-            clock.Invoke((Action)f.Close); Thread.Sleep(300);
+            clock.Invoke((Action)f.Close); Thread.Sleep(300); fresh(); clock.Invoke((Action)(() => clock.Show())); Thread.Sleep(300);
         }
         static IntPtr Handle_(this Form f) { return (IntPtr)clock.Invoke((Func<IntPtr>)(() => f.Handle)); }
 
@@ -436,7 +436,7 @@ namespace SnpprTests
                 app = Process.Start(exe); Wait("snppr"); CloseWin("snppr"); last = "Aufnahme";
                 Key(Keys.ControlKey, Keys.PrintScreen); if (Wait("snppr Auswahl", 4000) == IntPtr.Zero) break; Drag(100, 200, 700, 600); Up(); Key(Keys.Enter); var pv = Wait("snppr – Aufnahme", 4000); if (pv == IntPtr.Zero) break;
                 var w = Native.ClientBounds(pv); int cx = w.Left + w.Width / 2, cy = w.Top + w.Height / 2 + 20; Native.SetForegroundWindow(pv);
-                Push(pv, "Rahmen"); Drag(cx - 100, cy - 60, cx - 20, cy - 20); Up(); Push(pv, "Text"); Click(cx + 20, cy + 40); Key(Keys.T); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(150);
+                Menu(pv, "Form", "Rahmen"); Drag(cx - 100, cy - 60, cx - 20, cy - 20); Up(); Push(pv, "Text"); Click(cx + 20, cy + 40); Key(Keys.T); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(150);
                 Click(cx + 26, cy + 50); Click(cx + 26, cy + 50); Thread.Sleep(200); Key(Keys.N); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(150); Push(pv, "Fett"); last = "Ziehen";
                 var from = Find(pv, "Ziehen"); if (from != null) DropOn(Mid(from)); Native.SetForegroundWindow(pv); last = "Zuschneiden";
                 Push(pv, "Zuschneiden"); Drag(cx - 150, cy - 90, cx + 150, cy + 90); Up(); Thread.Sleep(300 + i % 5 * 150); last = "Speichern"; Key(Keys.ControlKey, Keys.S);
