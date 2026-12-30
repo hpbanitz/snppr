@@ -27,10 +27,10 @@ jobs:
         P="608 350"; K(){ osascript -e "tell application \"System Events\" to key code $1"; sleep 1; }
         D(){ osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent"' -e 'set n to name of every button of window 1' -e 'click button "Done" of window 1' -e 'return n' -e 'end tell' || true; sleep 2; }
         G(){ if [ ${{ matrix.weg }} = rechts ]; then ./c r $P; sleep 2; K 125; K 36; else ./c l $P; osascript -e 'tell application "System Events" to keystroke "o" using command down'; fi
-          for i in $(seq 1 40); do sleep 1; n=$(osascript -e 'tell application "System Events" to count windows of process "CoreServicesUIAgent"' 2>/dev/null); [ "${n:-0}" -gt 0 ] && break; done; echo "WARTE $i"; sleep 1; }
+          for i in $(seq 1 12); do sleep 1; n=$(osascript -e 'tell application "System Events" to count windows of process "CoreServicesUIAgent"' 2>/dev/null); [ "${n:-0}" -gt 0 ] && break; done; echo "WARTE $i"; sleep 1; }
         sleep 5
-        G; shot 1erstes; D
-        osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to count windows' || true
+        G; sleep 25; shot 1erstes
+        ./c l 960 442; sleep 6; shot 2danach
         open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"
-        for i in $(seq 1 60); do sleep 1; n=$(osascript -e 'tell application "System Events" to count windows of process "System Settings"' 2>/dev/null); [ "${n:-0}" -gt 0 ] && break; done; echo "WARTE S$i"; sleep 12; shot 2einstellungen
-        sleep 15; shot 3einstellungen
+        sleep 45; shot 3einstellungen
+        sleep 20; shot 4einstellungen
