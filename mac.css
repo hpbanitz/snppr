@@ -31,12 +31,7 @@
 .menu span{display:block;padding:7px 12px;border-radius:8px}
 .menu .an{background:var(--petrol);color:var(--creme);font-weight:700}
 .menu hr{margin:5px 10px;border:0;border-top:1px solid #04363b26}
-.rechts{display:grid;grid-template-columns:auto auto;gap:6px;align-items:start}
-.menu span:has(i){display:flex;justify-content:space-between;gap:16px}
-.menu i{font-style:normal}
-.menu.zwei{margin-top:38px}
-.menu .wahl1{display:flex;align-items:center;gap:8px;font-weight:700}
-.menu .app.klein{padding:5px 4px;width:28px;height:28px;border-radius:7px}
+.rechts{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:22px;align-items:center;width:100%;max-width:560px}
 .zeile{display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:1px solid #04363b1a}
 .zeile>:last-child{margin-left:auto}
 .zeile em{height:12px;border-radius:6px;background:#d9cdb4}
@@ -58,5 +53,5 @@
 .neu p{margin-top:14px}
 .neu .knopf{margin-top:26px}
 @media(max-width:860px){.schritte li,.neu .innen{grid-template-columns:minmax(0,1fr)}.pult{min-height:0}}
-@media(max-width:560px){.rechts{grid-template-columns:minmax(0,1fr);justify-items:center}.menu.zwei{margin:0 0 0 40px}}
+@media(max-width:560px){.rechts{grid-template-columns:minmax(0,1fr);justify-items:center}}
 @media(max-width:420px){.ziehen{gap:8px;padding-inline:12px}.app:not(.klein){width:70px;height:70px}.ordner{width:78px}}
