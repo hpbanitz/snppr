@@ -2,7 +2,7 @@ name: finder-probe
 on: {push: {branches: [finder-probe]}}
 jobs:
   p:
-    strategy: {fail-fast: false, matrix: {os: [macos-26-intel, macos-15-intel]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-26-intel, macos-15-intel], weg: [doppel, rechts]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -25,9 +25,11 @@ jobs:
         osascript -e 'tell application "Finder"' -e 'activate' -e 'open (POSIX file "'$HOME'/probe" as alias)' -e 'delay 2' -e 'set bounds of front window to {200,150,1000,700}' -e 'set current view of front window to icon view' -e 'delay 1' -e 'set position of item "snppr.app" of front window to {250,150}' -e 'end tell' || true
         sleep 3
         P="608 350"; K(){ osascript -e "tell application \"System Events\" to key code $1"; sleep 1; }
-        ./c r $P; sleep 2; shot 1menue; K 53
-        ./c l $P; osascript -e 'tell application "System Events" to keystroke "o" using command down'; sleep 7; shot 2doppelklick
-        K 53; sleep 1
-        ./c r $P; sleep 2; K 125; shot 3menueoeffnen; K 36; sleep 7; shot 4rechtsklick
-        K 53; sleep 1
-        open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; sleep 7; shot 5einstellungen
+        D(){ osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent"' -e 'set n to name of every button of window 1' -e 'click button "Done" of window 1' -e 'return n' -e 'end tell' || true; sleep 2; }
+        G(){ if [ ${{ matrix.weg }} = rechts ]; then ./c r $P; sleep 2; K 125; K 36; else ./c l $P; osascript -e 'tell application "System Events" to keystroke "o" using command down'; fi
+          for i in $(seq 1 40); do sleep 1; n=$(osascript -e 'tell application "System Events" to count windows of process "CoreServicesUIAgent"' 2>/dev/null); [ "${n:-0}" -gt 0 ] && break; done; echo "WARTE $i"; sleep 1; }
+        sleep 5
+        G; shot 1erstes; D
+        G; shot 2zweites; D
+        open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; sleep 8; shot 3einstellungen
+        osascript -e 'tell application "System Events" to key code 119'; sleep 1; ./c l 1500 700; for k in 1 2 3; do K 119; done; shot 4unten
