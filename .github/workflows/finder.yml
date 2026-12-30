@@ -24,9 +24,10 @@ jobs:
         shot(){ screencapture -x $1.png; sips -Z 1300 -s format jpeg -s formatOptions 60 $1.png --out $1.jpg >/dev/null; set +x; echo "B64:$1:$(base64 -i $1.jpg | tr -d '\n')"; set -x; }
         osascript -e 'tell application "Finder"' -e 'activate' -e 'open (POSIX file "'$HOME'/probe" as alias)' -e 'delay 2' -e 'set bounds of front window to {200,150,1000,700}' -e 'set current view of front window to icon view' -e 'delay 1' -e 'set position of item "snppr.app" of front window to {250,150}' -e 'end tell' || true
         sleep 3
-        P=$(osascript -e 'tell application "System Events" to tell process "Finder"' -e 'repeat with u in (entire contents of front window)' -e 'try' -e 'if role of u is "AXImage" then' -e 'set q to position of u' -e 'set s to size of u' -e 'if (item 1 of s) > 40 then return (((item 1 of q)+(item 1 of s) div 2) as text) & " " & (((item 2 of q)+(item 2 of s) div 2) as text)' -e 'end if' -e 'end try' -e 'end repeat' -e 'end tell' || true)
-        echo "POS $P"; [ -n "$P" ] || P="450 330"
-        shot 1fenster
-        ./c r $P; sleep 3; shot 2menue
-        osascript -e 'tell application "System Events" to key code 53'; sleep 1
-        ./c l $P; osascript -e 'tell application "System Events" to keystroke "o" using command down'; sleep 8; shot 3oeffnen
+        P="608 350"; K(){ osascript -e "tell application \"System Events\" to key code $1"; sleep 1; }
+        ./c r $P; sleep 2; shot 1menue; K 53
+        ./c l $P; osascript -e 'tell application "System Events" to keystroke "o" using command down'; sleep 7; shot 2doppelklick
+        K 53; sleep 1
+        ./c r $P; sleep 2; K 125; shot 3menueoeffnen; K 36; sleep 7; shot 4rechtsklick
+        K 53; sleep 1
+        open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; sleep 7; shot 5einstellungen
