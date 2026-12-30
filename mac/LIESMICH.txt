@@ -6,14 +6,14 @@ Bildschirmfotos, Text aus Bildern und Videos in jedem Programm. Für macOS 13 un
 Starten
 1. ZIP doppelklicken und snppr in den Ordner "Programme" ziehen. Das ist wichtig: Aus "Downloads" gestartet, vergisst
    macOS die Freigabe für die Bildschirmaufnahme.
-2. snppr doppelklicken. macOS meldet, dass es snppr nicht überprüfen kann, weil snppr nicht über ein
-   Apple-Entwicklerkonto signiert ist. "Abbrechen" oder "Fertig" klicken, nicht "In den Papierkorb legen".
-3. Mit der rechten Maustaste auf snppr klicken und "Öffnen" wählen, in Path Finder "Öffnen mit" und dann "snppr.app".
-   Danach "Dennoch öffnen" klicken. Erscheint das nicht: Apfel-Menü, Systemeinstellungen, "Datenschutz & Sicherheit",
-   ganz unten neben dem Hinweis zu snppr "Dennoch öffnen". Nur beim ersten Start jeder neuen Fassung nötig.
-4. Im Fenster von snppr "Erlauben" klicken und in den Systemeinstellungen snppr bei "Aufnahme von
-   Bildschirm & Systemaudio" einschalten (vor macOS 26: "Bildschirm- und Systemaudioaufnahme"). Danach
-   "snppr neu starten" klicken.
+2. Mit der rechten Maustaste auf snppr klicken und "Öffnen" wählen, in Path Finder "Öffnen mit" und dann "snppr.app".
+   Beim Doppelklick bietet macOS nur "Abbrechen" und "In den Papierkorb legen" an, weil snppr nicht über ein
+   Apple-Entwicklerkonto signiert ist. Dann "Abbrechen" klicken und den Rechtsklick nehmen.
+3. "Dennoch öffnen" klicken. Erscheint das nicht: Apfel-Menü, Systemeinstellungen, "Datenschutz & Sicherheit", ganz
+   unten neben dem Hinweis zu snppr "Dennoch öffnen". Nur beim ersten Start jeder neuen Fassung nötig.
+4. Im Fenster von snppr "Erlauben" klicken.
+5. In den Systemeinstellungen snppr bei "Aufnahme von Bildschirm & Systemaudio" einschalten (vor macOS 26:
+   "Bildschirm- und Systemaudioaufnahme"). Danach "snppr neu starten" klicken.
 Nach jeder neuen Fassung von snppr: in derselben Liste den alten Eintrag snppr markieren, mit "-" entfernen und die
 Freigabe neu erteilen. Sonst steht der Schalter auf "ein", und snppr darf trotzdem nicht aufnehmen.
 macOS fragt später ab und zu nach, ob snppr den Bildschirm weiter aufnehmen darf. Das ist Absicht von Apple und
