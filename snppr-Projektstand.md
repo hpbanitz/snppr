@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 30.12.2026, Version 1.17.0
+Stand: 30.12.2026, Version 1.17.1
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -159,3 +159,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.15.1 | Taste W wiederholt in der Bereichsauswahl den letzten Bereich (vorher Eingabetaste), wie in den Apps |
 | 1.16.0 | Vorschau in Originalgröße (ein Bildpunkt der Aufnahme = ein Punkt des Bildschirms, auch auf Retina), Ansicht per Schieberegler skalierbar |
 | 1.17.0 | Bearbeiten: gerade Linie, Freihandlinie, vier Stricharten bis zur Kreide, Nummern und Buchstaben, 16 Symbole |
+| 1.17.1 | Farben zum Einzeichnen aus der snppr-Palette: Koralle, Bernstein, Seegras, Petrol, Lagune, Tiefsee, Creme |

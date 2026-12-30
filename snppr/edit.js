@@ -9,8 +9,8 @@ const editor = {
   marks: [],       // Objekte werden nie verändert, sondern ersetzt; das hält Rückgängig einfach
   selected: -1,
   tool: 'select',
-  color: '#e5352b',
-  markerColor: '#ffd83d',  // eigene Farbe, weil Rot als Marker schlecht lesbar ist
+  color: '#e24a33',
+  markerColor: '#ffb52e',  // eigene Farbe, weil Koralle als Marker schlecht lesbar ist
   size: 2,         // 1 fein, 2 mittel, 3 stark
   rough: 0,        // 0 Vollstrich, 1 leicht rau, 2 Wachsstift, 3 Kreide
   count: '1',      // Zählweise neuer Nummern: '1', 'A' oder 'a'
@@ -64,10 +64,10 @@ const EDIT_SYMBOLS = {
   pointer: ['Mauszeiger', '<path d="M5 1.8v18.4l4.6-4.3 2.9 6.6 3.3-1.4-2.9-6.5h6.3z" fill="F" stroke="G" stroke-width="1.2" stroke-linejoin="round"/>'],
 };
 
-// Schwarz oder Weiß, je nachdem, was auf der Farbe besser lesbar ist.
+// Dunkel oder Weiß, je nachdem, was auf der Farbe besser lesbar ist.
 function editContrast(color) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-  return r * 0.299 + g * 0.587 + b * 0.114 > 165 ? '#111111' : '#ffffff';
+  return r * 0.299 + g * 0.587 + b * 0.114 > 165 ? '#04363b' : '#ffffff';
 }
 
 const editSymbolSvg = (name, color) => EDIT_SYMBOLS[name][1].replace(/"F"/g, `"${color}"`).replace(/"G"/g, `"${editContrast(color)}"`);
