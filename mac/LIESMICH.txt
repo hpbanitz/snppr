@@ -10,6 +10,8 @@ Starten
    ein Apple-Entwicklerkonto signiert ist. "Fertig" klicken, nicht "In den Papierkorb legen".
 3. Apfel-Menü, Systemeinstellungen, "Datenschutz & Sicherheit", ganz nach unten: neben dem Hinweis zu snppr
    "Dennoch öffnen" klicken und bestätigen. Das ist nur beim ersten Start jeder neuen Fassung nötig.
+   Bietet macOS 26 (Tahoe) nur "Abbrechen" und "In den Papierkorb legen" an: "Abbrechen" klicken, dann im Ordner
+   "Programme" mit der rechten Maustaste auf snppr klicken und über "Öffnen" oder "Öffnen mit" starten.
 4. Im Fenster von snppr "Erlauben" klicken und in den Systemeinstellungen snppr bei "Bildschirm- und
    Systemaudioaufnahme" einschalten. Danach "snppr neu starten" klicken.
 Nach jeder neuen Fassung von snppr: in derselben Liste den alten Eintrag snppr markieren, mit "-" entfernen und die

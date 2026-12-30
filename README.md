@@ -35,6 +35,6 @@ Eigenständige App für macOS 13 und neuer, Intel und Apple Silicon. Sie sitzt i
 - Nachträglich änderbare Pfeile, Rahmen, Texte, Nummern, Marker und Schwärzungen, Zuschneiden
 - Text aus Bildern kopieren, Videoaufnahme als MP4 mit Systemton und Mikrofon
 
-Die App ist nicht über ein Apple-Entwicklerkonto signiert, macOS blockiert deshalb den ersten Start. Anleitung und Grenzen: [mac/LIESMICH.txt](mac/LIESMICH.txt), Aufbau: [Projektstand Mac](mac/Projektstand-Mac.md).
+Download: [Releases für den Mac](https://github.com/hpbanitz/snppr/releases?q=mac-v). Die App ist nicht über ein Apple-Entwicklerkonto signiert, macOS blockiert deshalb den ersten Start. Dann in den Systemeinstellungen unter „Datenschutz & Sicherheit“ ganz unten „Dennoch öffnen“ klicken oder snppr im Ordner „Programme“ mit Rechtsklick und „Öffnen“ starten. Anleitung und Grenzen: [mac/LIESMICH.txt](mac/LIESMICH.txt), Aufbau: [Projektstand Mac](mac/Projektstand-Mac.md).
 
 Für die Weiterentwicklung: [Projektstand](snppr-Projektstand.md) (Aufbau, Entscheidungen, Teststand) und [Projektanweisungen](snppr-Projektanweisungen.md).
