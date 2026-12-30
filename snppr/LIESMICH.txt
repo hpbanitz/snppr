@@ -34,6 +34,8 @@ Unterschiede in Firefox
 Bedienung
 - Ganze Seite              Alt+Umschalt+F
 - Bereich auswählen        Alt+Umschalt+S   (aufziehen; am Fensterrand scrollt die Seite mit)
+                           Danach steht der Rahmen: an Seiten und Ecken ziehen, innen verschieben, dann
+                           „Aufnehmen“ oder Eingabetaste. Mit Umschalt beim Loslassen sofort aufnehmen.
                            Alt beim Ziehen halten: Rahmen rastet auf die nächstliegende Standardgröße ein,
                            quer oder hochkant. Die Liste daneben zeigt die Größen davor und danach.
                            Feste Größe: „Größe“ öffnet die Liste, oder das Maß einfach tippen (1200x630).

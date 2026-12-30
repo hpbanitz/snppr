@@ -17,6 +17,13 @@
               border: 2px solid #1f6feb; box-shadow: 0 0 0 100000px rgba(0,0,0,.35); }
       .size { position: fixed; display: none; padding: 2px 6px; border-radius: 3px;
               background: #1f6feb; color: #fff; font: 12px/1.4 system-ui, sans-serif; white-space: nowrap; }
+      .grip { position: absolute; display: none; box-sizing: border-box; width: 11px; height: 11px; margin: -6.5px;
+              border: 2px solid #fff; border-radius: 3px; background: #0b7f86; box-shadow: 0 0 2px rgba(0,0,0,.6); }
+      .box.edit .grip { display: block; }
+      .go { all: unset; position: fixed; display: none; box-sizing: border-box; height: 30px; padding: 0 14px; border-radius: 8px;
+            background: #0b7f86; color: #fff; font: 600 13px/30px system-ui, sans-serif; white-space: nowrap; cursor: pointer;
+            box-shadow: 0 1px 5px rgba(0,0,0,.45); user-select: none; -webkit-user-select: none; }
+      .go:hover { background: #0e9aa0; }
       .hint { position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
               padding: 6px 12px; border-radius: 6px; background: rgba(20,20,20,.9); color: #fff;
               font: 13px/1.4 system-ui, sans-serif; white-space: nowrap; }
@@ -45,7 +52,7 @@
       .menu .row { position: relative; flex-wrap: wrap; gap: 0 5px; max-width: 610px; padding: 1px 0 1px 54px; }
       .menu b { position: absolute; left: 9px; top: 5px; font-weight: 600; }
     </style>
-    <div class="veil"></div><div class="box"></div><div class="size"></div><div class="roll"><div class="strip"></div></div><div class="hint"></div>
+    <div class="veil"></div><div class="box"></div><div class="size"></div><div class="roll"><div class="strip"></div></div><button class="go">Aufnehmen</button><div class="hint"></div>
     <div class="bar">
       <div class="row"><button class="pick">Größe ▾</button><span class="field"></span>
         <button class="turn" title="Breite und Höhe tauschen">⇄</button><button class="free">Frei</button>
@@ -196,6 +203,52 @@
     let target = null; // { w, h }
     let tall = false;
     let nudge = { x: 0, y: 0 };
+    // Zwischenschritt nach dem Aufziehen: Der Rahmen steht (Seitenkoordinaten) und
+    // lässt sich an Seiten und Ecken anfassen, verschieben und dann aufnehmen.
+    let edit = null;
+    let grab = null; // { dx, dy, r, x, y }: gezogene Seite, bei dx = dy = 0 der ganze Rahmen
+    let offset = { x: 0, y: 0 }; // Abstand des Zeigers von der angefassten Ecke
+    let moved = false;
+    const go = root.querySelector('.go');
+    for (const [x, y] of [[0, 0], [50, 0], [100, 0], [0, 50], [100, 50], [0, 100], [50, 100], [100, 100]]) {
+      const grip = document.createElement('div');
+      grip.className = 'grip';
+      grip.style.left = x + '%';
+      grip.style.top = y + '%';
+      box.append(grip);
+    }
+    const clamp = (v, max) => Math.max(0, Math.min(v, max));
+    const pageSize = () => {
+      const page = document.documentElement;
+      return { w: page.clientWidth + window.scrollX, h: Math.max(page.scrollHeight, page.clientHeight) };
+    };
+    const hitTest = (e) => {
+      if (!edit) return null;
+      const near = 9;
+      const x = e.clientX - (edit.x - window.scrollX);
+      const y = e.clientY - (edit.y - window.scrollY);
+      if (x < -near || y < -near || x > edit.width + near || y > edit.height + near) return null;
+      // Bei sehr kleinen Rahmen gewinnt die nähere Seite.
+      const side = (v, size) => (Math.min(Math.abs(v), Math.abs(v - size)) > near ? 0 : Math.abs(v) < Math.abs(v - size) ? -1 : 1);
+      return { dx: side(x, edit.width), dy: side(y, edit.height) };
+    };
+    const cursorFor = (h) => (!h ? 'crosshair' : !h.dx && !h.dy ? 'move' : !h.dy ? 'ew-resize' : !h.dx ? 'ns-resize'
+      : h.dx === h.dy ? 'nwse-resize' : 'nesw-resize');
+    const mood = () => {
+      hint.textContent = edit
+        ? 'Seiten und Ecken ziehen · innen verschieben · Eingabetaste oder „Aufnehmen“ · Esc bricht ab'
+        : target
+          ? 'Rahmen platzieren und klicken · Pfeiltasten: 1 Bildpunkt, mit Umschalt 10 · Eingabetaste nimmt auf · Esc bricht ab'
+          : 'Bereich aufziehen – am Rand scrollt die Seite mit · Alt halten: Standardgröße · Esc bricht ab';
+      host.style.cursor = edit ? '' : target ? 'move' : 'crosshair';
+    };
+    const showField = (bad) => {
+      field.textContent = typed ? typed.replace('×', ' × ') : 'z. B. 1200x630 tippen';
+      field.className = 'field' + (typed ? '' : ' empty') + (bad ? ' bad' : '');
+      why.textContent = bad || '';
+      why.style.display = bad ? 'block' : 'none';
+    };
+    const forgetSize = () => { typed = ''; target = null; showField(''); };
     bar.style.display = 'block';
 
     // Braucht eine Größe die volle Fensterbreite, wird die Bildlaufleiste bis nach
@@ -231,7 +284,6 @@
       const width = target.w / k;
       const height = target.h / k;
       const at = last || { cx: page.clientWidth / 2, cy: page.clientHeight / 2 };
-      const clamp = (v, max) => Math.max(0, Math.min(v, max));
       const x = clamp(at.cx - width / 2 + nudge.x / k, page.clientWidth - width) + window.scrollX;
       // Höher als das Fenster: Der Zeiger führt die Oberkante, der Rest reicht nach unten.
       const y = height <= page.clientHeight
@@ -249,24 +301,26 @@
       // Während der Eingabe noch nicht über eine unfertige Höhe meckern.
       const bad = m && (w >= 10 && h < 10 ? '' : problem(w, h));
       target = m && !bad && h >= 10 ? { w, h } : null;
-      hideBars(false);
+      if (!edit || target) hideBars(false);
       if (target && w > document.documentElement.clientWidth * window.devicePixelRatio) hideBars(true);
       if (target && w !== h) tall = h > w;
-      field.textContent = text ? text.replace('×', ' × ') : 'z. B. 1200x630 tippen';
-      field.className = 'field' + (text ? '' : ' empty') + (bad ? ' bad' : '');
-      why.textContent = bad || '';
-      why.style.display = bad ? 'block' : 'none';
-      hint.textContent = target
-        ? 'Rahmen platzieren und klicken · Pfeiltasten: 1 Bildpunkt, mit Umschalt 10 · Eingabetaste nimmt auf · Esc bricht ab'
-        : 'Bereich aufziehen – am Rand scrollt die Seite mit · Alt halten: Standardgröße · Esc bricht ab';
-      host.style.cursor = target ? 'move' : 'crosshair';
+      showField(bad);
+      if (target && edit) {
+        // Stehender Rahmen: gleiche Ecke, neue Größe.
+        const k = window.devicePixelRatio;
+        const max = pageSize();
+        edit = { x: clamp(edit.x, max.w - w / k), y: clamp(edit.y, max.h - h / k), width: w / k, height: h / k };
+      }
+      mood();
       if (menu.classList.contains('open')) fillMenu();
-      if (target) { veil.style.display = 'none'; update(); } else hideBox();
+      if (target || edit) { veil.style.display = 'none'; update(); } else hideBox();
     };
     const hideBox = () => {
       box.style.display = 'none';
       sizeEl.style.display = 'none';
       showRoll(null);
+      go.style.display = 'none';
+      box.classList.remove('edit');
       veil.style.display = 'block';
     };
     const button = (text, fn) => {
@@ -304,7 +358,7 @@
       if (open) fillMenu();
     };
     root.querySelector('.pick').addEventListener('click', () => toggleMenu(!menu.classList.contains('open')));
-    root.querySelector('.free').addEventListener('click', () => { toggleMenu(false); setSize(''); });
+    root.querySelector('.free').addEventListener('click', () => { toggleMenu(false); edit = null; setSize(''); });
     root.querySelector('.turn').addEventListener('click', () => {
       const m = /^(\d+)×(\d+)$/.exec(typed);
       tall = !tall;
@@ -321,7 +375,6 @@
       const width = saved.w / k;
       const height = saved.h / k;
       if (saved.w > page.clientWidth * k) hideBars(true);
-      const clamp = (v, max) => Math.max(0, Math.min(v, max));
       return {
         x: clamp(saved.x - window.scrollX, page.clientWidth - width) + window.scrollX,
         y: clamp(saved.y, Math.max(page.scrollHeight, page.clientHeight) - height),
@@ -343,16 +396,19 @@
         veil.style.display = 'none';
         draw(savedRect());
       });
-      again.addEventListener('mouseleave', () => { if (target) update(); else { hideBox(); hideBars(false); } });
+      again.addEventListener('mouseleave', () => { if (target || edit) update(); else { hideBox(); hideBars(false); } });
     }
 
-    // Klicks auf die Leiste beginnen keine Auswahl. mousedown: Fokus der Seite nicht verändern.
+    go.addEventListener('click', () => { if (edit) take(edit); });
+    // Klicks auf Leiste und Knopf beginnen keine Auswahl. mousedown: Fokus der Seite nicht verändern.
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click']) {
-      bar.addEventListener(type, (e) => { e.stopPropagation(); if (type === 'mousedown') e.preventDefault(); });
+      for (const el of [bar, go]) {
+        el.addEventListener(type, (e) => { e.stopPropagation(); if (type === 'mousedown') e.preventDefault(); });
+      }
     }
 
     on(window, 'keydown', (e) => {
-      if (start || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Escape') return;
+      if (start || grab || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Escape') return;
       const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       const base = fresh ? '' : typed;
       if (/^\d$/.test(e.key)) {
@@ -360,9 +416,15 @@
       } else if (/^[x×*,; ]$/i.test(e.key)) {
         if (/^\d+$/.test(base)) setSize(base + '×');
       } else if (e.key === 'Backspace') setSize(fresh ? '' : typed.slice(0, -1));
+      else if (e.key === 'Enter' && edit) take(edit);
       else if (e.key === 'Enter' && target) take(fixed());
       else if (e.key === 'Enter' && saved && !typed) repeat();
-      else if (arrow && target) {
+      else if (arrow && edit) {
+        const step = (e.shiftKey ? 10 : 1) / window.devicePixelRatio;
+        const max = pageSize();
+        edit = { ...edit, x: clamp(edit.x + arrow[0] * step, max.w - edit.width), y: clamp(edit.y + arrow[1] * step, max.h - edit.height) };
+        update();
+      } else if (arrow && target) {
         const step = e.shiftKey ? 10 : 1;
         nudge = { x: nudge.x + arrow[0] * step, y: nudge.y + arrow[1] * step };
         update();
@@ -372,9 +434,26 @@
     }, true);
 
     const current = () => {
+      const max = pageSize();
+      if (grab) {
+        // Eine Seite oder der ganze Rahmen folgt dem Zeiger.
+        const { dx, dy, r } = grab;
+        const mx = last.cx + window.scrollX - grab.x;
+        const my = last.cy + window.scrollY - grab.y;
+        if (!dx && !dy) return { ...r, x: clamp(r.x + mx, max.w - r.width), y: clamp(r.y + my, max.h - r.height) };
+        const span = (from, size, d, by, end) => {
+          const fixedSide = d < 0 ? from + size : from;
+          const side = clamp((d < 0 ? from : from + size) + by, end);
+          return [Math.min(fixedSide, side), Math.max(4, Math.abs(side - fixedSide))];
+        };
+        const [x, width] = dx ? span(r.x, r.width, dx, mx, max.w) : [r.x, r.width];
+        const [y, height] = dy ? span(r.y, r.height, dy, my, max.h) : [r.y, r.height];
+        return { x, y, width, height };
+      }
+      if (edit) return edit;
       if (target) return fixed();
-      const x2 = last.cx + window.scrollX;
-      const y2 = last.cy + window.scrollY;
+      const x2 = Math.max(window.scrollX, clamp(last.cx + offset.x + window.scrollX, max.w));
+      const y2 = clamp(last.cy + offset.y + window.scrollY, max.h);
       let width = Math.abs(x2 - start.x);
       let height = Math.abs(y2 - start.y);
       const page = document.documentElement;
@@ -397,7 +476,7 @@
       update();
     };
     const update = () => {
-      if (!start && !target) return;
+      if (!start && !target && !edit) return;
       draw(current());
     };
     const draw = (r) => {
@@ -407,7 +486,20 @@
         (r.fit ? ' · ' + r.fit.name : ''));
       showRoll(r.fit && r.fit.list ? r.fit : null);
       if (r.fit && r.fit.list) sizeEl.style.display = 'none';
-      box.style.borderColor = sizeEl.style.background = r.fit ? '#0b7f86' : '';
+      box.style.borderColor = sizeEl.style.background = r.fit || edit ? '#0b7f86' : '';
+      box.classList.toggle('edit', !!edit);
+      const ready = edit && !grab;
+      go.style.display = ready ? 'block' : 'none';
+      if (!ready) return;
+      // Knopf an der rechten unteren Ecke, neben der Größenangabe und immer im Fenster.
+      const page = document.documentElement;
+      const label = sizeEl.getBoundingClientRect();
+      const btn = go.getBoundingClientRect();
+      const right = r.x - window.scrollX + r.width;
+      const bottom = r.y - window.scrollY + r.height;
+      const inside = bottom + 8 + btn.height > page.clientHeight;
+      go.style.left = clamp(Math.max(right - btn.width - (inside ? 10 : 0), label.right + 8), page.clientWidth - btn.width - 4) + 'px';
+      go.style.top = Math.max(4, inside ? Math.min(bottom, page.clientHeight) - btn.height - 10 : bottom + 8) + 'px';
     };
 
     // Alt abfangen, sonst öffnet sich unter Windows beim Loslassen die Menüleiste.
@@ -426,6 +518,27 @@
       if (e.button !== 0) return;
       e.preventDefault();
       toggleMenu(false);
+      moved = false;
+      offset = { x: 0, y: 0 };
+      const hit = hitTest(e);
+      if (hit) {
+        forgetSize();
+        last = { cx: e.clientX, cy: e.clientY };
+        const r = edit;
+        const at = { x: e.clientX + window.scrollX, y: e.clientY + window.scrollY };
+        if (hit.dx && hit.dy) {
+          // Ecke: wie beim Aufziehen von der gegenüberliegenden Ecke aus, also auch mit Alt.
+          start = { x: hit.dx < 0 ? r.x + r.width : r.x, y: hit.dy < 0 ? r.y + r.height : r.y };
+          offset = { x: (hit.dx < 0 ? r.x : r.x + r.width) - at.x, y: (hit.dy < 0 ? r.y : r.y + r.height) - at.y };
+          edit = null;
+        } else grab = { ...hit, r, x: at.x, y: at.y };
+        bar.style.display = 'none';
+        host.setPointerCapture(e.pointerId);
+        update();
+        autoScroll();
+        return;
+      }
+      if (edit) { edit = null; forgetSize(); mood(); }
       if (target) {
         last = { cx: e.clientX, cy: e.clientY };
         update();
@@ -437,12 +550,16 @@
       last = { cx: e.clientX, cy: e.clientY };
       veil.style.display = 'none';
       update();
+      autoScroll();
+    });
+    const autoScroll = () => {
       // Mitscrollen, wenn der Zeiger beim Ziehen am Fensterrand steht.
       timer = setInterval(() => {
         const edge = 30;
         const step = 25;
         let dx = 0;
         let dy = 0;
+        if (!moved) return;
         if (last.cy > window.innerHeight - edge) dy = step;
         else if (last.cy < edge) dy = -step;
         if (last.cx > window.innerWidth - edge) dx = step;
@@ -450,10 +567,13 @@
         if (dx || dy) window.scrollBy({ left: dx, top: dy, behavior: 'instant' });
       }, 16);
       cleanups.push(() => clearInterval(timer));
-    });
+    };
     on(host, 'pointermove', (e) => {
       setAlt(e.altKey);
-      if (!start && !target) return;
+      if (edit && !grab) host.style.cursor = cursorFor(hitTest(e));
+      if (!start && !target && !grab) return;
+      if (last && Math.hypot(last.cx - e.clientX, last.cy - e.clientY) > 0) moved = true;
+      if (edit && !grab) { last = { cx: e.clientX, cy: e.clientY }; return; }
       if (target && last && (last.cx !== e.clientX || last.cy !== e.clientY)) nudge = { x: 0, y: 0 };
       last = { cx: e.clientX, cy: e.clientY };
       update();
@@ -466,7 +586,7 @@
         x: r.x, y: r.y, w: Math.round(r.width * window.devicePixelRatio), h: Math.round(r.height * window.devicePixelRatio),
       };
       const out = { w: region.w, h: region.h };
-      if (inViewport(c, target ? 1 : 0.01)) {
+      if (inViewport(c, target || edit ? 1 : 0.01)) {
         const msg = clientMsg(c);
         msg.client.out = out;
         return Object.assign(msg, { region });
@@ -475,19 +595,29 @@
       return { region, opts: { mode: 'doc', kind: 'range', y0: r.y, y1: r.y + r.height, cx: c.left, w: r.width, out } };
     });
     on(host, 'pointerup', (e) => {
-      if (target && e.button === 0) { take(fixed()); return; }
-      if (!start) return;
+      if (e.button !== 0) return;
+      if (target && !edit) { take(fixed()); return; }
+      if (!start && !grab) return;
       clearInterval(timer);
-      const r = current();
+      const { x, y, width, height } = current();
+      const r = { x, y, width, height };
       if (r.width < 4 || r.height < 4) {
         // versehentlicher Klick: Auswahl bleibt aktiv
         start = null;
         last = null;
         hideBox();
         bar.style.display = 'block';
+        mood();
         return;
       }
-      take(r);
+      start = null;
+      grab = null;
+      edit = r;
+      // Mit Umschalt beim Loslassen ohne Zwischenschritt aufnehmen.
+      if (e.shiftKey) { take(r); return; }
+      bar.style.display = 'block';
+      mood();
+      update();
     });
     setSize('');
     // Aus dem Menü oder per Kürzel: ohne Umweg wiederholen.
