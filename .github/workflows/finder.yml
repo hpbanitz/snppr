@@ -2,7 +2,7 @@ name: finder-probe
 on: {push: {branches: [finder-probe]}}
 jobs:
   p:
-    strategy: {fail-fast: false, matrix: {os: [macos-26-intel, macos-15-intel], weg: [doppel, rechts]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-26-intel], weg: [doppel, rechts]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -30,6 +30,7 @@ jobs:
           for i in $(seq 1 40); do sleep 1; n=$(osascript -e 'tell application "System Events" to count windows of process "CoreServicesUIAgent"' 2>/dev/null); [ "${n:-0}" -gt 0 ] && break; done; echo "WARTE $i"; sleep 1; }
         sleep 5
         G; shot 1erstes; D
-        G; shot 2zweites; D
-        open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; sleep 8; shot 3einstellungen
-        osascript -e 'tell application "System Events" to key code 119'; sleep 1; ./c l 1500 700; for k in 1 2 3; do K 119; done; shot 4unten
+        osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to count windows' || true
+        open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"
+        for i in $(seq 1 60); do sleep 1; n=$(osascript -e 'tell application "System Events" to count windows of process "System Settings"' 2>/dev/null); [ "${n:-0}" -gt 0 ] && break; done; echo "WARTE S$i"; sleep 12; shot 2einstellungen
+        sleep 15; shot 3einstellungen
