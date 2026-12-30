@@ -1,0 +1,40 @@
+name: Mac-App
+on:
+  push:
+    branches: [mac-app]
+    paths: ['mac/**', '.github/workflows/mac-app.yml']
+concurrency: { group: "mac-app-${{ github.sha }}", cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel, macos-15]
+        teil: [normal, ton, tonverzug, vorn, raster, rahmen]
+    steps:
+      - uses: actions/checkout@v5
+      - run: SCHALTER="${{ matrix.teil == 'tonverzug' && '-D TONVERZUG' || '' }}" mac/bauen.sh "$PWD/bau"
+      - run: mkdir testbau && cp mac/test/Tests.swift testbau/main.swift && swiftc -swift-version 5 testbau/main.swift mac/quelle/Format.swift -o snppr-tests
+      # Das eingebaute Scheingerät liefert keinen Ton. BlackHole ist Lautsprecher und Mikrofon zugleich.
+      - name: Virtuelles Tongerät
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          brew install --quiet blackhole-2ch switchaudio-osx; sudo killall coreaudiod; sleep 4
+          SwitchAudioSource -a; for t in output system input; do SwitchAudioSource -t $t -s "BlackHole 2ch"; done
+      - name: Tests
+        run: ./snppr-tests bau/snppr.app ergebnis ${{ matrix.teil == 'tonverzug' && 'ton' || matrix.teil }}
+      - if: failure()
+        name: Abstürze
+        run: |
+          log show --last 6m --predicate 'process == "snppr" AND messageType >= 16' --style compact | tail -40
+          for f in "$HOME"/Library/Logs/DiagnosticReports/snppr*; do [ -f "$f" ] && head -c 6000 "$f"; done; true
+      # Artefakte sind für die Auswertung nicht erreichbar, deshalb Bilder und App als Text im Protokoll.
+      - if: always()
+        name: Ergebnisse ins Protokoll
+        run: |
+          [ -d ergebnis ] && ditto -c -k ergebnis ergebnis.zip && base64 -i ergebnis.zip | fold -w 4000 | sed 's/^/B64:/'
+          [ "${{ matrix.os }}-${{ matrix.teil }}" = macos-15-intel-normal ] && [ -d bau/snppr.app ] && ditto -c -k --keepParent bau/snppr.app app.zip && base64 -i app.zip | fold -w 4000 | sed 's/^/APP:/'
+          true

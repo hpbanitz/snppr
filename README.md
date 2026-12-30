@@ -26,4 +26,15 @@ Eigenständige App für Windows 10 und 11, eine einzige EXE ohne Installation.
 
 Download: [Releases für Windows](https://github.com/hpbanitz/snppr/releases?q=windows). Die App ist nicht signiert, Windows warnt deshalb beim ersten Start. Anleitung und Grenzen: [windows/LIESMICH.txt](windows/LIESMICH.txt), Aufbau: [Projektstand Windows](windows/Projektstand-Windows.md).
 
+## snppr für den Mac (Beta)
+
+Eigenständige App für macOS 13 und neuer, Intel und Apple Silicon. Sie sitzt in der Menüleiste.
+
+- Bildschirmfotos von Bereich, Fenster oder ganzem Bildschirm
+- Rahmen nach dem Aufziehen anpassen, mit der Wahltaste auf Standardgrößen einrasten, feste Größe wählen oder eintippen, letzten Bereich mit W wiederholen
+- Nachträglich änderbare Pfeile, Rahmen, Texte, Nummern, Marker und Schwärzungen, Zuschneiden
+- Text aus Bildern kopieren, Videoaufnahme als MP4 mit Systemton und Mikrofon
+
+Die App ist nicht über ein Apple-Entwicklerkonto signiert, macOS blockiert deshalb den ersten Start. Anleitung und Grenzen: [mac/LIESMICH.txt](mac/LIESMICH.txt), Aufbau: [Projektstand Mac](mac/Projektstand-Mac.md).
+
 Für die Weiterentwicklung: [Projektstand](snppr-Projektstand.md) (Aufbau, Entscheidungen, Teststand) und [Projektanweisungen](snppr-Projektanweisungen.md).
