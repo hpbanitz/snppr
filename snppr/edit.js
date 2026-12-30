@@ -1,4 +1,4 @@
-// Bearbeiten der Aufnahme: Pfeil, Linie, Freihand, Rahmen, Text, Nummern, Symbole, Marker, Schwärzen.
+// Bearbeiten der Aufnahme: Pfeil, Linie, Freihand, Vieleck, Text, Nummern, Symbole.
 // Die Objekte liegen als SVG über dem Bild und werden erst beim Ausgeben fest eingerechnet.
 // Koordinaten sind immer Bildpunkte der Aufnahme.
 
@@ -11,9 +11,14 @@ const editor = {
   tool: 'select',
   shape: 'arrow',  // zuletzt gewählte Form im Menü
   color: '#e24a33',
-  markerColor: '#ffb52e',  // eigene Farbe, weil Koralle als Marker schlecht lesbar ist
+  alpha: 1,        // Deckkraft von Strich, Text, Nummer, Symbol
+  fill: null,      // Fläche neuer Vielecke: null, Farbe, 'blur' (verwischt) oder 'pixel'
+  lastFill: '#000000',
+  fillAlpha: 1,
+  blur: 20,        // Rasterweite beim Unkenntlichmachen in CSS-Pixeln
+  bare: false,     // Fläche ohne Kontur
   size: 2,         // 1 fein bis 5 sehr breit
-  rough: 0,        // 0 Vollstrich, 1 leicht rau, 2 Wachsstift, 3 Kreide, 4 Textmarker (durchscheinend)
+  rough: 0,        // 0 Vollstrich, 1 leicht rau, 2 Wachsstift, 3 Kreide, 4 Textmarker (gerade Enden, setzt die Deckkraft auf 40 %)
   count: '1',      // Zählweise neuer Nummern: '1', 'A' oder 'a'
   symbol: 'check',
   onChange: () => {},
@@ -27,7 +32,7 @@ let editImg = null;
 let editUndo = [];
 let editRedo = [];
 let editInput = null;  // offenes Textfeld
-let editLastClick = { index: -1, time: 0 };
+let editLastClick = { index: '', time: 0 };
 
 // Strichstärke und Schriftgröße richten sich nach der Auflösung der Aufnahme.
 const EDIT_WIDTHS = [3, 5, 8, 16, 28];
@@ -37,7 +42,6 @@ const editNumberSize = (size) => [15, 21, 32, 48, 72][size - 1] * devicePixelRat
 const editSymbolSize = (size) => [32, 52, 84, 130, 200][size - 1] * devicePixelRatio;
 const EDIT_ROUGH = ['arrow', 'line', 'pen', 'frame'];  // Objekte mit wählbarem Strich
 const editEscape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const editColor = (kind) => (kind === 'marker' ? editor.markerColor : editor.color);
 const editRect = (m) => ({
   x: Math.min(m.x1, m.x2), y: Math.min(m.y1, m.y2), w: Math.abs(m.x2 - m.x1), h: Math.abs(m.y2 - m.y1),
 });
@@ -96,8 +100,7 @@ function editBounds(m) {
 // Macht einen Strich rau: Rauschen verschiebt den Rand und reißt Löcher hinein.
 // Alle Maße hängen an der Auflösung und bis Stufe 3 an der Strichstärke, damit es bei jeder Auflösung gleich aussieht.
 function editRoughen(m, svg) {
-  if (!m.rough) return svg;
-  if (m.rough === 4) return `<g opacity=".4">${svg}</g>`;
+  if (!m.rough || m.rough === 4) return svg;
   // Bei breiten Strichen wächst das Korn nicht mit, sonst entstehen Flecken statt Kreide.
   const unit = m.width * Math.min(1, 8 / EDIT_WIDTHS[m.size - 1]);
   const b = editBounds(m);
@@ -114,7 +117,99 @@ function editRoughen(m, svg) {
     `</filter><g filter="url(#${id})">${svg}</g>`;
 }
 
-const markSvg = (m) => editRoughen(m, markShape(m));
+const editAlpha = (m) => m.alpha ?? (m.rough === 4 ? 0.4 : 1);
+
+function markSvg(m) {
+  const line = m.bare ? '' : editRoughen(m, markShape(m));
+  const alpha = editAlpha(m);
+  return (m.fill ? editFillSvg(m) : '') + (alpha < 1 && line ? `<g opacity="${alpha}">${line}</g>` : line);
+}
+
+const editPolyPath = (pts) => `M${pts.join('L')}Z`;
+
+function editFillSvg(m) {
+  const d = editPolyPath(m.pts);
+  if (!editHidden(m.fill)) return `<path d="${d}" fill="${m.fill}" fill-opacity="${m.fillAlpha}"/>`;
+  const b = editBlur(m);
+  const id = `weich-${d.replace(/[^\d]+/g, '-')}`;
+  // Die graue Fläche darunter verdeckt das Original auch dann, wenn das Bild einmal nicht gezeichnet würde.
+  return `<path d="${d}" fill="#8a8f94"/><clipPath id="${id}"><path d="${d}"/></clipPath>` +
+    `<image href="${b.url}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="none"${m.fill === 'pixel' ? ' image-rendering="pixelated"' : ''} clip-path="url(#${id})"/>`;
+}
+
+const editHidden = (fill) => fill === 'blur' || fill === 'pixel';
+
+// Unkenntlich: Mittelwerte eines groben Rasters, danach weich oder als Kästchen vergrößert. Ins Bild kommen nur diese Mittelwerte.
+const editBlurs = new Map();
+function editBlur(m) {
+  const n = m.blur;
+  const range = (v, max) => [Math.max(0, Math.floor(Math.min(...v) / n) - 1) * n, Math.min(max, (Math.ceil(Math.max(...v) / n) + 1) * n)];
+  const [x, x2] = range(m.pts.map((p) => p[0]), editImg.naturalWidth);
+  const [y, y2] = range(m.pts.map((p) => p[1]), editImg.naturalHeight);
+  const key = [m.fill, n, x, y, x2, y2].join();
+  if (editBlurs.has(key)) return editBlurs.get(key);
+  const w = x2 - x;
+  const h = y2 - y;
+  const cols = Math.ceil(w / n);
+  const rows = Math.ceil(h / n);
+  const scaled = (from, box, cw, ch) => {
+    const k = document.createElement('canvas');
+    k.width = cw;
+    k.height = ch;
+    const ctx = k.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(from, ...box, 0, 0, cw, ch);
+    return k;
+  };
+  // In Schritten verkleinern, damit wirklich gemittelt und nicht nur einzelne Bildpunkte übernommen werden.
+  let steps = 1;
+  while (steps * 2 < n) steps *= 2;
+  let k = editImg;
+  let box = [x, y, w, h];
+  for (; steps >= 1; steps /= 2) {
+    k = scaled(k, box, cols * steps, rows * steps);
+    box = [0, 0, k.width, k.height];
+  }
+  const out = { url: (m.fill === 'pixel' ? k : scaled(k, box, cols * 4, rows * 4)).toDataURL(), x, y, w, h };
+  if (editBlurs.size > 30) editBlurs.delete(editBlurs.keys().next().value);
+  editBlurs.set(key, out);
+  return out;
+}
+
+const editBox = (x1, y1, x2, y2) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+const editIsBox = (p) => p.length === 4 && [0, 1].some((a) =>
+  p[0][a] === p[1][a] && p[1][1 - a] === p[2][1 - a] && p[2][a] === p[3][a] && p[3][1 - a] === p[0][1 - a]);
+
+// Verschiebt die Ecke i. Mit Umschalt bleibt ein Rechteck ein Rechteck, sonst rastet sie auf Höhe oder Seite der Nachbarn ein.
+function editCorner(pts, i, p, shift) {
+  const n = pts.length;
+  const next = pts.slice();
+  const a = (i + n - 1) % n;
+  const b = (i + 1) % n;
+  if (shift && editIsBox(pts)) {
+    const side = pts[a][0] === pts[i][0] ? 0 : 1;  // Achse, die Ecke i mit Ecke a teilt
+    next[a] = pts[a].map((v, k) => (k === side ? [p.x, p.y][k] : v));
+    next[b] = pts[b].map((v, k) => (k !== side ? [p.x, p.y][k] : v));
+  } else if (shift) {
+    const near = (v, k) => [pts[a][k], pts[b][k]].sort((q, r) => Math.abs(q - v) - Math.abs(r - v))[0];
+    const x = near(p.x, 0);
+    const y = near(p.y, 1);
+    p = Math.abs(x - p.x) < Math.abs(y - p.y) ? { x, y: p.y } : { x: p.x, y };
+  }
+  next[i] = [p.x, p.y];
+  return next;
+}
+
+// Rahmen, Marker und Schwärzung aus Fassungen vor 1.19 werden zum Vieleck.
+function editUpgrade(m) {
+  if (m.pts || !['frame', 'marker', 'redact'].includes(m.kind)) return m;
+  const next = { ...m, kind: 'frame', pts: editBox(m.x1, m.y1, m.x2, m.y2) };
+  if (m.kind === 'marker') Object.assign(next, { fill: m.color, fillAlpha: 0.4, bare: true });
+  if (m.kind === 'redact') Object.assign(next, { fill: '#000000', fillAlpha: 1, bare: true });
+  return next;
+}
 
 function markShape(m) {
   if (m.kind === 'line' || m.kind === 'pen') {
@@ -147,11 +242,7 @@ function markShape(m) {
       `<tspan x="${m.x1}" y="${(m.y1 + m.font * (0.95 + i * 1.25)).toFixed(1)}">${editEscape(t) || ' '}</tspan>`);
     return `<text xml:space="preserve" font-family="${EDIT_FONT}" font-size="${m.font}" font-weight="700" fill="${m.color}">${lines.join('')}</text>`;
   }
-  const r = editRect(m);
-  const box = `x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"`;
-  if (m.kind === 'frame') return `<rect ${box} rx="${m.width}" fill="none" stroke="${m.color}" stroke-width="${m.width}"/>`;
-  if (m.kind === 'marker') return `<rect ${box} fill="${m.color}" fill-opacity=".4"/>`;
-  return `<rect ${box} fill="#000" shape-rendering="crispEdges"/>`;
+  return `<path d="${editPolyPath(m.pts)}" fill="none" stroke="${m.color}" stroke-width="${m.width}" stroke-linejoin="round"/>`;
 }
 
 const editNumberWidth = (m) => Math.max(m.font * 1.75, m.font * (0.75 + 0.62 * m.text.length));
@@ -176,11 +267,22 @@ function editRender(svg) {
 function editDraw() {
   const scale = editImg.naturalWidth / (editSvg.clientWidth || editImg.naturalWidth);
   // Dünne Striche bekommen eine unsichtbare breite Spur, damit man sie mit der Maus trifft.
-  const grip = (m) => (m.kind === 'line' || m.kind === 'arrow' || m.kind === 'pen'
-    ? `<path d="${m.pts ? editPenPath(m.pts) : `M${m.x1},${m.y1}L${m.x2},${m.y2}`}" fill="none" stroke="transparent" stroke-width="${Math.max(m.width, 14 * scale)}"/>` : '');
+  const grip = (m) => (EDIT_ROUGH.includes(m.kind)
+    ? `<path d="${m.kind === 'frame' ? editPolyPath(m.pts) : m.pts ? editPenPath(m.pts) : `M${m.x1},${m.y1}L${m.x2},${m.y2}`}" fill="none" stroke="transparent" stroke-width="${Math.max(m.width, 14 * scale)}"/>` : '');
   let out = editor.marks.map((m, i) => `<g data-i="${i}">${markSvg(m)}${grip(m)}</g>`).join('');
   const m = editor.marks[editor.selected];
-  if (m) {
+  const poly = m && m.kind === 'frame';
+  if (poly) {
+    const knob = (x, y, h, r, extra) => `<circle class="handle ${extra} data-h="${h}" cx="${x}" cy="${y}" r="${r * scale}" stroke-width="${2 * scale}"/>`;
+    m.pts.forEach((p, i) => {
+      const q = m.pts[(i + 1) % m.pts.length];
+      if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 36 * scale) return;
+      out += knob((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, `m ${i}`, 4.5, 'mid" aria-label="Neue Ecke" data-tip="Anklicken oder herausziehen"');
+    });
+    m.pts.forEach((p, i) => {
+      out += knob(p[0], p[1], `p ${i}`, 6, `" aria-label="Ecke" data-tip="${editIsBox(m.pts) ? 'Ziehen verschiebt, mit Umschalt bleibt es ein Rechteck' : 'Ziehen verschiebt'}${m.pts.length > 3 ? ', Doppelklick löscht' : ''}"`);
+    });
+  } else if (m) {
     const dot = (x, y, h) => `<circle class="handle" data-h="${h}" cx="${x}" cy="${y}" r="${6 * scale}" stroke-width="${2 * scale}"/>`;
     if (m.kind === 'text' || m.kind === 'number' || m.kind === 'pen') {
       let t;
@@ -204,20 +306,44 @@ function editDraw() {
   }
   editRender(out);
   editStage.dataset.tool = editor.tool;
-  for (const b of editBar.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', b.dataset.tool === editor.tool);
-  for (const b of editBar.querySelectorAll('[data-color]')) b.setAttribute('aria-pressed', b.dataset.color === (m ? m.color : editColor(editor.tool)));
-  for (const b of editBar.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', +b.dataset.size === (m && m.size || editor.size));
+  const press = (attr, on) => { for (const b of editBar.querySelectorAll(`[data-${attr}]`)) b.setAttribute('aria-pressed', on(b.dataset[attr])); };
+  const area = editor.tool === 'frame' && editor.fill;
+  const now = { ...editor, ...(poly ? { fill: null } : {}), ...m };  // Werte des gewählten Objekts, sonst die für neue
+  const framed = poly || (!m && editor.tool === 'frame');
+  const alpha = m ? editAlpha(m) : editor.alpha;
+  if (!framed) now.fill = null;
+  press('tool', (v) => v === editor.tool && !(v === 'frame' && area));
+  press('color', (v) => v === now.color);
+  press('size', (v) => (+v ? +v === now.size && !(framed && now.bare) : framed && !!now.bare));
   const rough = m && EDIT_ROUGH.includes(m.kind) ? m.rough || 0 : editor.rough;
-  for (const b of editBar.querySelectorAll('[data-rough]')) b.setAttribute('aria-pressed', +b.dataset.rough === rough);
+  press('rough', (v) => +v === rough);
+  press('fill', (v) => framed && v === (now.fill || 'none'));
   for (const b of editBar.querySelectorAll('[data-count]')) b.setAttribute('aria-pressed', b.dataset.count === editor.count);
   for (const b of editBar.querySelectorAll('[data-symbol]')) b.setAttribute('aria-pressed', b.dataset.symbol === (m && m.symbol || editor.symbol));
-  document.getElementById('shape').setAttribute('aria-pressed', EDIT_ROUGH.includes(editor.tool));
-  document.querySelector('#colour i').style.background = m ? m.color : editColor(editor.tool);
-  const size = m && m.size || editor.size;
-  document.querySelector('#stroke svg').innerHTML = editStroke(size, rough);
+  document.getElementById('shape').setAttribute('aria-pressed', EDIT_ROUGH.includes(editor.tool) && !area);
+  document.getElementById('fill').setAttribute('aria-pressed', !!area);
+  editBar.querySelector('[data-size="0"]').disabled = !framed;
+  document.querySelector('#colour i').style.background = now.color;
+  const fill = now.fill || editor.lastFill;
+  document.getElementById('fillbar').setAttribute('fill', editHidden(fill) ? `url(#${fill === 'blur' ? 'weich' : 'mosaik'})` : fill);
+  editSlider('alpha', alpha * 100, now.color, 'Deckkraft');
+  const blur = editHidden(now.fill);
+  const strength = poly ? m.blur / devicePixelRatio : editor.blur;
+  editSlider('fillalpha', blur ? (strength - 12) / 0.32 : now.fillAlpha * 100, blur ? '#e6e8eb' : fill, blur ? 'Stärke' : 'Deckkraft', !now.fill);
   document.getElementById('undo').disabled = !editUndo.length;
   document.getElementById('redo').disabled = !editRedo.length;
   document.getElementById('delete').disabled = !m;
+}
+
+// Regler mit dem Verlauf der Farbe, die er einstellt.
+function editSlider(id, value, color, label, disabled = false) {
+  const input = document.getElementById(id);
+  input.min = label === 'Stärke' ? 0 : 10;
+  input.value = value;
+  input.disabled = disabled;
+  input.setAttribute('aria-label', label);
+  input.style.setProperty('--c', editHidden(color) ? '#e6e8eb' : color);
+  input.nextElementSibling.textContent = `${Math.round(value || 0)} %`;
 }
 
 function editCommit(marks, before = editor.marks) {
@@ -244,16 +370,37 @@ function editDelete() {
   editCommit(editor.marks.filter((_, n) => n !== i));
 }
 
-function editStyle(change) {
+// Ändert das gewählte Objekt und die Vorgabe für neue. `live` gilt beim Ziehen eines Reglers: noch kein Schritt für Rückgängig.
+function editStyle(change, live) {
   const m = editor.marks[editor.selected];
-  if (change.color && (m ? m.kind : editor.tool) === 'marker') editor.markerColor = change.color;
-  else Object.assign(editor, change);
-  if (!m || m.kind === 'redact') return editDraw();
+  const poly = m && m.kind === 'frame';
+  const old = poly ? m : editor;
+  if ('rough' in change) {
+    if (change.rough === 4) change.alpha = 0.4;
+    else if ((m ? m.rough : editor.rough) === 4) change.alpha = 1;
+  }
+  if ('fill' in change) {
+    if (!change.fill) change.bare = false;  // sonst wäre nichts mehr zu sehen
+    else editor.lastFill = change.fill;
+    // Schwarz verdeckt immer ganz, eine frisch gewählte Farbe hebt nur hervor.
+    if (change.fill === '#000000') change.fillAlpha = 1;
+    else if (!old.fill || old.fill === '#000000' || editHidden(old.fill)) change.fillAlpha = 0.4;
+    if (!editHidden(old.fill)) change.blur = editor.blur;
+  }
+  if (change.size) change.bare = false;
+  if (change.color && old.bare) change.bare = false;
+  if (change.bare && !old.fill) Object.assign(change, { fill: old.color, fillAlpha: 0.4 });
+  Object.assign(editor, change);
+  if (!m) return editDraw();
   if ('rough' in change && !EDIT_ROUGH.includes(m.kind)) return editDraw();
   if ('symbol' in change && m.kind !== 'symbol') return editDraw();
   const next = { ...m, ...change };
   if (change.size) Object.assign(next, editSized(m, change.size));
-  editCommit(editor.marks.map((x, i) => (i === editor.selected ? next : x)));
+  if (change.blur) next.blur = change.blur * devicePixelRatio;
+  const marks = editor.marks.map((x, i) => (i === editor.selected ? next : x));
+  if (!live) return editCommit(marks);
+  editor.marks = marks;
+  editDraw();
 }
 
 // Maße eines Objekts bei anderer Größenstufe; Symbole wachsen um ihre Mitte.
@@ -266,9 +413,18 @@ function editSized(m, size) {
   return { x1: x - half, y1: y - half, x2: x + half, y2: y + half };
 }
 
-function editTool(tool) {
+// `fill` macht aus dem Rahmen eine Fläche ohne Kontur.
+function editTool(tool, fill = null) {
   editor.tool = tool;
-  if (EDIT_ROUGH.includes(tool)) editor.shape = tool;
+  if (EDIT_ROUGH.includes(tool) && !fill) editor.shape = tool;
+  if (tool === 'frame') {
+    Object.assign(editor, { fill, bare: !!fill });
+    if (fill) {
+      if (fill === '#000000') editor.fillAlpha = 1;
+      else if (editor.lastFill === '#000000' || editHidden(editor.lastFill)) editor.fillAlpha = 0.4;
+      editor.lastFill = fill;
+    }
+  }
   editIcons();
   editor.selected = -1;
   editDraw();
@@ -364,7 +520,14 @@ editSvg.addEventListener('pointerdown', (e) => {
   if (handle) {
     const [hx, hy] = handle.split(' ');
     const m = before[index];
-    if (m.kind === 'symbol') {  // bleibt quadratisch, die gegenüberliegende Ecke steht fest
+    if (hx === 'm') {  // Mitte einer Seite: neue Ecke
+      const at = +hy + 1;
+      const added = (p) => ({ ...m, pts: [...m.pts.slice(0, at), [p.x, p.y], ...m.pts.slice(at)] });
+      change = added;
+      placed = added({ x: Math.round((m.pts[at - 1][0] + m.pts[at % m.pts.length][0]) / 2), y: Math.round((m.pts[at - 1][1] + m.pts[at % m.pts.length][1]) / 2) });
+    } else if (hx === 'p') {
+      change = (p, shift) => ({ ...m, pts: editCorner(m.pts, +hy, p, shift) });
+    } else if (m.kind === 'symbol') {  // bleibt quadratisch, die gegenüberliegende Ecke steht fest
       const fx = m[hx === 'x1' ? 'x2' : 'x1'];
       const fy = m[hy === 'y1' ? 'y2' : 'y1'];
       change = (p) => {
@@ -390,9 +553,14 @@ editSvg.addEventListener('pointerdown', (e) => {
   } else {
     const mark = {
       kind: editor.tool, x1: start.x, y1: start.y, x2: start.x, y2: start.y,
-      color: editColor(editor.tool), size: editor.size, width: editWidth(editor.size), font: editFontSize(editor.size), text: '',
+      color: editor.color, size: editor.size, width: editWidth(editor.size), font: editFontSize(editor.size), text: '',
     };
+    // Die Deckkraft des Textmarkers gilt nur für Striche.
+    mark.alpha = EDIT_ROUGH.includes(mark.kind) || editor.rough !== 4 ? editor.alpha : 1;
     if (EDIT_ROUGH.includes(mark.kind)) mark.rough = editor.rough;
+    if (mark.kind === 'frame') {
+      Object.assign(mark, { fill: editor.fill, fillAlpha: editor.fillAlpha, blur: editor.blur * devicePixelRatio, bare: editor.bare });
+    }
     if (editor.tool === 'text') return editText(mark, -1);
     index = before.length;
     if (mark.kind === 'number') Object.assign(mark, { font: editNumberSize(editor.size), text: editNext() });
@@ -413,10 +581,12 @@ editSvg.addEventListener('pointerdown', (e) => {
         if (side < 16 * devicePixelRatio) return placed;  // leicht verwackelter Klick
         return { ...mark, x2: start.x + (p.x < start.x ? -side : side), y2: start.y + (p.y < start.y ? -side : side) };
       }
+      if (mark.kind === 'frame') return { ...mark, pts: editBox(start.x, start.y, p.x, p.y) };
       return editStraight({ ...mark, x2: p.x, y2: p.y }, shift, false);
     };
   }
   editor.selected = index;
+  editTip();
   editDraw();
   let moved = false;
   editSvg.setPointerCapture(e.pointerId);
@@ -433,13 +603,19 @@ editSvg.addEventListener('pointerdown', (e) => {
     editSvg.removeEventListener('pointerup', up);
     editSvg.removeEventListener('pointercancel', up);
     if (moved) return editCommit(editor.marks, before);
-    if (placed) return editCommit([...before, placed], before);
+    const again = editLastClick.index === `${index} ${handle || ''}` && e.timeStamp - editLastClick.time < 500;
+    editLastClick = { index: `${index} ${handle || ''}`, time: e.timeStamp };
+    if (placed) return editCommit(index < before.length ? before.map((x, i) => (i === index ? placed : x)) : [...before, placed], before);
     if (index >= before.length) editor.selected = -1;
     editDraw();
-    // Doppelklick auf einen Text. Das Ereignis dblclick fehlt, weil editDraw() das angeklickte Element ersetzt.
+    // Doppelklick auf einen Text oder eine Ecke. Das Ereignis dblclick fehlt, weil editDraw() das angeklickte Element ersetzt.
     const m = before[index];
-    if (m && (m.kind === 'text' || m.kind === 'number') && editLastClick.index === index && e.timeStamp - editLastClick.time < 500) editText(m, index);
-    editLastClick = { index, time: e.timeStamp };
+    if (!m || !again) return;
+    if (m.kind === 'text' || m.kind === 'number') editText(m, index);
+    if (handle && handle[0] === 'p' && m.pts.length > 3) {
+      editLastClick = { index: '', time: 0 };
+      editCommit(before.map((x, i) => (i === index ? { ...m, pts: m.pts.filter((_, n) => n !== +handle.slice(2)) } : x)));
+    }
   };
   editSvg.addEventListener('pointermove', move);
   editSvg.addEventListener('pointerup', up);
@@ -454,9 +630,13 @@ editBar.addEventListener('click', (e) => {
   if (!b) return;
   const menu = b.parentElement.querySelector(':scope > .menu');
   const open = menu && menu.hidden;
-  // Größe und Strichart wählt man oft zusammen, dieses Menü bleibt dabei offen.
-  if (!b.dataset.size && !b.dataset.rough) editMenus();
-  if (b.id === 'shape') editTool(editor.shape);
+  const picked = editor.marks[editor.selected];
+  const poly = picked && picked.kind === 'frame';
+  // Diese Menüs bleiben offen, weil man darin oft mehreres nacheinander einstellt.
+  if (!['size', 'rough', 'color', 'fill'].some((k) => k in b.dataset)) editMenus();
+  if (b.id === 'shape' && open) editTool(editor.shape);
+  if (b.id === 'fill' && open && !poly) editTool('frame', editor.lastFill);
+  editTip();
   if (open) {
     menu.hidden = false;
     b.setAttribute('aria-expanded', 'true');
@@ -470,13 +650,34 @@ editBar.addEventListener('click', (e) => {
   } else if (b.dataset.symbol) {
     editStyle({ symbol: b.dataset.symbol });
     editIcons();
+  } else if (b.dataset.fill) {
+    const fill = b.dataset.fill === 'none' ? null : b.dataset.fill;
+    if (poly || !fill) editStyle({ fill });
+    else editTool('frame', fill);
   } else if (b.dataset.rough) editStyle({ rough: +b.dataset.rough });
   else if (b.dataset.color) editStyle({ color: b.dataset.color });
-  else if (b.dataset.size) editStyle({ size: +b.dataset.size });
+  else if (b.dataset.size) editStyle(+b.dataset.size ? { size: +b.dataset.size } : { bare: true });
   else if (b.id === 'undo') editStep(editUndo, editRedo);
   else if (b.id === 'redo') editStep(editRedo, editUndo);
   else if (b.id === 'delete') editDelete();
 });
+
+// Regler für Deckkraft und Stärke; ein Zug ergibt einen Schritt für Rückgängig.
+let editLive = null;
+for (const id of ['alpha', 'fillalpha']) {
+  const input = document.getElementById(id);
+  input.addEventListener('input', () => {
+    if (!editLive) editLive = editor.marks;
+    const v = +input.value;
+    const blur = input.getAttribute('aria-label') === 'Stärke';
+    editStyle(id === 'alpha' ? { alpha: v / 100 } : blur ? { blur: Math.round(12 + v * 0.32) } : { fillAlpha: v / 100 }, true);
+  });
+  input.addEventListener('change', () => {
+    const before = editLive;
+    editLive = null;
+    if (before && before !== editor.marks) editCommit(editor.marks, before);
+  });
+}
 
 // Schließt offene Menüs und sagt, ob eines offen war.
 function editMenus() {
@@ -491,18 +692,46 @@ document.addEventListener('pointerdown', (e) => { if (!editBar.contains(e.target
 
 const editStroke = (size, rough) => markSvg({ kind: 'line', x1: 5, y1: 9, x2: 29, y2: 9, width: [3, 5, 8, 12, 16][size - 1], color: '#e6e8eb', size, rough });
 
-// Knöpfe für Form, Strich, Zählweise und Symbole zeigen, was sie zeichnen.
+// Knöpfe für Form und Zählweise zeigen, was sie zeichnen.
 function editIcons() {
   document.getElementById('shape').innerHTML = editBar.querySelector(`[data-tool=${editor.shape}]`).innerHTML;
   editBar.querySelector('[data-tool=number] b').textContent = editor.count;
-  editBar.querySelector('[data-tool=symbol] svg').innerHTML = editSymbolSvg(editor.symbol, '#e6e8eb');
 }
 for (const b of editBar.querySelectorAll('[data-rough]')) {
   b.innerHTML = `<svg viewBox="0 0 34 18" aria-hidden="true">${editStroke(+b.dataset.rough === 4 ? 4 : 2, +b.dataset.rough)}</svg>`;
 }
 document.getElementById('symbols').innerHTML = Object.entries(EDIT_SYMBOLS).map(([name, [label]]) =>
-  `<button data-symbol="${name}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${editSymbolSvg(name, '#e6e8eb')}</svg></button>`).join('');
+  `<button data-symbol="${name}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${editSymbolSvg(name, '#e6e8eb')}</svg></button>`).join('');
+// Vier kleine Symbole statt eines einzelnen: Ein Haken allein sähe nach „Fertig“ aus.
+editBar.querySelector('[data-tool=symbol] svg').innerHTML = ['check', 'star', 'heart', 'cross']
+  .map((name, i) => `<g transform="translate(${i % 2 * 12.5} ${(i >> 1) * 12.5}) scale(.48)">${editSymbolSvg(name, '#e6e8eb')}</g>`).join('');
 editIcons();
+
+// Name und Erklärung eines Knopfs; der eigene Hinweis des Browsers käme erst nach rund einer Sekunde.
+const editTipBox = document.getElementById('tip');
+let editTipTimer;
+function editTip(b) {
+  clearTimeout(editTipTimer);
+  editTipBox.hidden = true;
+  if (!b || b.getAttribute('aria-expanded') === 'true') return;
+  editTipTimer = setTimeout(() => {
+    if (!b.isConnected) return;
+    editTipBox.firstChild.textContent = b.getAttribute('aria-label');
+    editTipBox.lastChild.textContent = (b.dataset.tip || '').replace('Strg', navigator.platform.startsWith('Mac') ? 'Cmd' : 'Strg');
+    editTipBox.hidden = false;
+    const r = b.getBoundingClientRect();
+    editTipBox.style.top = r.bottom + 8 + 'px';
+    editTipBox.style.left = '0';
+    const w = editTipBox.offsetWidth;
+    editTipBox.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+  }, 150);
+}
+editBar.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') editTip(e.target.closest('button')); });
+editBar.addEventListener('pointerleave', () => editTip());
+editSvg.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch' && !e.buttons) editTip(e.target.closest('.handle[aria-label]')); });
+editSvg.addEventListener('pointerleave', () => editTip());
+editBar.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) editTip(e.target); });
+editBar.addEventListener('focusout', () => editTip());
 
 document.addEventListener('keydown', (e) => {
   if (!editImg || e.target.tagName === 'TEXTAREA') return;
@@ -517,7 +746,7 @@ document.addEventListener('keydown', (e) => {
 
 function editInit(img, marks) {
   editImg = img;
-  editor.marks = marks || [];
+  editor.marks = (marks || []).map(editUpgrade);
   editSvg.setAttribute('viewBox', `0 0 ${img.naturalWidth} ${img.naturalHeight}`);
   editBar.hidden = false;
   new ResizeObserver(editDraw).observe(editSvg);
