@@ -3,7 +3,7 @@ on:
   push:
     branches: [mac-app]
     paths: ['mac/**', '.github/workflows/mac-app.yml']
-concurrency: { group: mac-app, cancel-in-progress: true }
+concurrency: { group: "mac-app-${{ github.sha }}", cancel-in-progress: true }
 jobs:
   test:
     runs-on: ${{ matrix.os }}

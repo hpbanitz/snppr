@@ -126,7 +126,7 @@ func tonprobe() {
         let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { !windows().isEmpty }; nap(4); let ear = Ear()
         func play() -> Process { let q = Process(); q.executableURL = URL(fileURLWithPath: "/usr/bin/afplay"); q.arguments = [out.appendingPathComponent("ton.wav").path]; try! q.run(); return q }
         var q: Process?; if v == "vorher" { q = play(); nap(1) }
-        let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); pick(pt); nap(1); key(digit[3], cs); running(); nap(1.5); if q == nil { q = play() }; nap(3); key(digit[3], cs)
+        let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(3); pick(pt); nap(1); key(digit[3], cs); running(); nap(1.5); if q == nil { q = play() }; nap(3); key(digit[3], cs)
         var n: URL?; wait(15) { n = list(vids, "mp4").first { !old.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }; nap(0.5)
         if let n = n { let f = read(n, pattern: true); let w = stride(from: 0, to: f.left.count - 12000, by: 12000).map { power(Array(f.left[$0..<$0 + 12000]), 440) }, e = w.dropLast(2).suffix(4); check(e.allSatisfy { $0 > 0.2 }, "Ton \(v) gestartet, je Viertelsekunde: " + w.map { String(format: "%.1f", $0) }.joined(separator: " ")) } else { check(false, "Ton \(v) gestartet: kein Video"); shot("98-kein-video") }
         q?.terminate(); log("  Am Tongerät, je Viertelsekunde: " + ear.text()); p.terminate(); p.waitUntilExit(); nap(0.5)
