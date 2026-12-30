@@ -120,16 +120,16 @@ final class OverlayView: NSView {
         RunLoop.main.add(t, forMode: .common); rollTimer = t
     }
     private var rollRect: NSRect {
-        let w = 168.0, h = 5 * 22.0, x = mouse.x + 20 + w < bounds.width ? mouse.x + 20 : mouse.x - 20 - w
+        let w: CGFloat = 168, h: CGFloat = 110, right = mouse.x + 20; let x: CGFloat = right + w < bounds.width ? right : mouse.x - 20 - w
         return NSRect(x: max(4, x), y: max(4, min(mouse.y - h / 2, bounds.height - h - 4)), width: w, height: h)
     }
     /// Gewählte Größe in der Mitte, zwei kleinere darüber, zwei größere darunter; was nicht passt, ist blass.
     private func drawRoll(_ f: Format.Fit) {
-        let r = rollRect, row = 22.0, shape = NSBezierPath(roundedRect: r, xRadius: 8, yRadius: 8)
+        let r = rollRect, row: CGFloat = 22, shape = NSBezierPath(roundedRect: r, xRadius: 8, yRadius: 8)
         NSGraphicsContext.saveGraphicsState(); shape.addClip(); NSColor(hex: 0x1D2B2D, alpha: 0.94).setFill(); r.fill(); Theme.petrol.setFill(); NSRect(x: r.minX, y: r.minY + 2 * row, width: r.width, height: row).fill()
         for (i, e) in f.list.enumerated() {
-            let y = r.minY + (Double(i) - rollAt + 2) * row; if y <= r.minY - row || y >= r.maxY { continue }
-            let c = Theme.cream.withAlphaComponent(e.fits ? (i == f.index ? 1 : 0.8) : 0.35), a: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: i == f.index ? .semibold : .regular), .foregroundColor: c]
+            let y: CGFloat = r.minY + CGFloat(Double(i) - rollAt + 2) * row; if y <= r.minY - row || y >= r.maxY { continue }
+            let c = Theme.cream.withAlphaComponent(e.fits ? (i == f.index ? 1 : 0.8) : 0.35); let a: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: i == f.index ? .semibold : .regular), .foregroundColor: c]
             (e.format.text as NSString).draw(at: NSPoint(x: r.minX + 12, y: y + 3), withAttributes: a)
             let z = (e.format.ratio as NSString).size(withAttributes: a); (e.format.ratio as NSString).draw(at: NSPoint(x: r.maxX - 12 - z.width, y: y + 3), withAttributes: a)
         }
