@@ -20,8 +20,29 @@
       .hint { position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
               padding: 6px 12px; border-radius: 6px; background: rgba(20,20,20,.9); color: #fff;
               font: 13px/1.4 system-ui, sans-serif; white-space: nowrap; }
+      .bar { position: fixed; top: 48px; left: 50%; transform: translateX(-50%); display: none; cursor: default;
+             padding: 5px; border-radius: 10px; background: rgba(20,20,20,.94); color: #fff;
+             font: 13px/1.4 system-ui, sans-serif; white-space: nowrap; user-select: none; -webkit-user-select: none; }
+      .row { display: flex; align-items: center; gap: 5px; }
+      .bar button { all: unset; box-sizing: border-box; padding: 4px 9px; border-radius: 6px; cursor: pointer; }
+      .bar button:hover { background: rgba(255,255,255,.16); }
+      .bar button.on { background: #0b7f86; }
+      .bar button.off { opacity: .4; cursor: default; background: none; }
+      .field { min-width: 118px; padding: 3px 9px; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; }
+      .field.empty { color: #bbb; }
+      .field.bad { border-color: #ff8a80; }
+      .why { display: none; padding: 5px 9px 2px; color: #ffb4ab; }
+      .menu { display: none; padding: 5px 0 0; }
+      .menu.open { display: block; }
+      .note { padding: 4px 9px 2px; color: #bbb; font-size: 12px; }
+      .menu b { width: 44px; padding-left: 9px; font-weight: 600; }
     </style>
-    <div class="veil"></div><div class="box"></div><div class="size"></div><div class="hint"></div>`;
+    <div class="veil"></div><div class="box"></div><div class="size"></div><div class="hint"></div>
+    <div class="bar">
+      <div class="row"><button class="pick">Größe ▾</button><span class="field"></span>
+        <button class="turn" title="Breite und Höhe tauschen">⇄</button><button class="free">Frei</button></div>
+      <div class="why"></div><div class="menu"></div>
+    </div>`;
   const veil = root.querySelector('.veil');
   const box = root.querySelector('.box');
   const sizeEl = root.querySelector('.size');
@@ -46,7 +67,10 @@
     host.remove();
     window.__snpprActive = false;
     window.__snpprClose = null;
-    if (!makeMsg) return;
+    if (!makeMsg) {
+      if (window.__snpprBars) window.__snpprBars();
+      return;
+    }
     // Zwei Frames warten, damit das Overlay sicher nicht mehr im Bild ist.
     requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
       chrome.runtime.sendMessage(Object.assign({ type: 'picked' }, makeMsg()));
@@ -56,9 +80,10 @@
   // Startet eine andere Aufnahme, während die Auswahl offen ist, räumt sie zuerst auf.
   window.__snpprClose = () => finish(null);
 
-  const inViewport = (r) => r.left >= 0 && r.top >= 0 &&
-    r.left + r.width <= document.documentElement.clientWidth &&
-    r.top + r.height <= document.documentElement.clientHeight;
+  // Kleine Toleranz, weil Maße in Bildpunkten bei Zoom keine ganzen Seitenpixel ergeben.
+  const inViewport = (r, tol = 0.01) => r.left >= -tol && r.top >= -tol &&
+    r.left + r.width <= document.documentElement.clientWidth + tol &&
+    r.top + r.height <= document.documentElement.clientHeight + tol;
   const clientMsg = (r) => ({ client: { x: r.left, y: r.top, width: r.width, height: r.height, vw: window.innerWidth } });
 
   function showBox(left, top, width, height, label) {
@@ -74,6 +99,8 @@
     sizeEl.style.left = Math.max(4, Math.min(left, window.innerWidth - 160)) + 'px';
   }
 
+  // Sonst gehen die Tasten an ein eingebettetes Dokument, das gerade den Fokus hat.
+  window.focus();
   on(window, 'keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish(null); }
   }, true);
@@ -118,7 +145,157 @@
       return near || pick(l, l / f.ratio, false);
     };
 
+    // Feste Größe in Bildpunkten: aus dem Menü oder über die Tastatur eingegeben.
+    // Die Eingabe läuft ohne Textfeld, weil manche Seiten den Fokus zurückholen.
+    const bar = root.querySelector('.bar');
+    const menu = root.querySelector('.menu');
+    const field = root.querySelector('.field');
+    const why = root.querySelector('.why');
+    let typed = '';
+    let fresh = false; // nächste Ziffer beginnt eine neue Eingabe
+    let target = null; // { w, h }
+    let tall = false;
+    let nudge = { x: 0, y: 0 };
+    bar.style.display = 'block';
+
+    // Braucht eine Größe die volle Fensterbreite, wird die Bildlaufleiste bis nach
+    // der Aufnahme ausgeblendet. Sonst passt 1920 × 1080 nie auf einen Full-HD-Schirm.
+    const hideBars = (hide) => {
+      const css = document.documentElement.style;
+      if (hide && !window.__snpprBars) {
+        const old = [css.getPropertyValue('scrollbar-width'), css.getPropertyPriority('scrollbar-width')];
+        css.setProperty('scrollbar-width', 'none', 'important');
+        window.__snpprBars = () => {
+          window.__snpprBars = null;
+          if (old[0]) css.setProperty('scrollbar-width', old[0], old[1]);
+          else css.removeProperty('scrollbar-width');
+        };
+      } else if (!hide && window.__snpprBars) window.__snpprBars();
+    };
+
+    const limits = () => {
+      const page = document.documentElement;
+      const k = window.devicePixelRatio;
+      // Der Browser rundet die Fensterbreite auf ganze Seitenpixel, daher aufrunden.
+      return { w: k % 1 ? Math.ceil((window.innerWidth + 0.5) * k) : window.innerWidth * k, h: Math.floor(Math.max(page.scrollHeight, page.clientHeight) * k + 0.01) };
+    };
+    const problem = (w, h) => {
+      const max = limits();
+      if (w > max.w) return 'Passt nicht: Die Seite ist hier nur ' + max.w + ' Bildpunkte breit.';
+      if (h > max.h) return 'Passt nicht: Die Seite ist hier nur ' + max.h + ' Bildpunkte hoch.';
+      return w < 10 || h < 10 ? 'Mindestens 10 × 10 Bildpunkte.' : '';
+    };
+    const fixed = () => {
+      const k = window.devicePixelRatio;
+      const page = document.documentElement;
+      const width = target.w / k;
+      const height = target.h / k;
+      const at = last || { cx: page.clientWidth / 2, cy: page.clientHeight / 2 };
+      const clamp = (v, max) => Math.max(0, Math.min(v, max));
+      const x = clamp(at.cx - width / 2 + nudge.x / k, page.clientWidth - width) + window.scrollX;
+      // Höher als das Fenster: Der Zeiger führt die Oberkante, der Rest reicht nach unten.
+      const y = height <= page.clientHeight
+        ? clamp(at.cy - height / 2 + nudge.y / k, page.clientHeight - height) + window.scrollY
+        : clamp(at.cy + window.scrollY + nudge.y / k, Math.max(page.scrollHeight, page.clientHeight) - height);
+      return { x, y, width, height, fit: { name: 'Klick nimmt auf' } };
+    };
+    const setSize = (text, keep) => {
+      typed = text;
+      fresh = !!keep;
+      nudge = { x: 0, y: 0 };
+      const m = /^(\d+)×(\d+)$/.exec(text);
+      const w = m ? +m[1] : 0;
+      const h = m ? +m[2] : 0;
+      // Während der Eingabe noch nicht über eine unfertige Höhe meckern.
+      const bad = m && (w >= 10 && h < 10 ? '' : problem(w, h));
+      target = m && !bad && h >= 10 ? { w, h } : null;
+      hideBars(false);
+      if (target && w > document.documentElement.clientWidth * window.devicePixelRatio) hideBars(true);
+      if (target && w !== h) tall = h > w;
+      field.textContent = text ? text.replace('×', ' × ') : 'z. B. 1200x630 tippen';
+      field.className = 'field' + (text ? '' : ' empty') + (bad ? ' bad' : '');
+      why.textContent = bad || '';
+      why.style.display = bad ? 'block' : 'none';
+      hint.textContent = target
+        ? 'Rahmen platzieren und klicken · Pfeiltasten: 1 Bildpunkt, mit Umschalt 10 · Eingabetaste nimmt auf · Esc bricht ab'
+        : 'Bereich aufziehen – am Rand scrollt die Seite mit · Alt halten: Bildschirmformat · Esc bricht ab';
+      host.style.cursor = target ? 'move' : 'crosshair';
+      if (menu.classList.contains('open')) fillMenu();
+      if (target) { veil.style.display = 'none'; update(); } else hideBox();
+    };
+    const hideBox = () => {
+      box.style.display = 'none';
+      sizeEl.style.display = 'none';
+      veil.style.display = 'block';
+    };
+    const button = (text, fn) => {
+      const b = document.createElement('button');
+      b.textContent = text;
+      if (fn) b.addEventListener('click', fn);
+      return b;
+    };
+    const fillMenu = () => {
+      menu.textContent = '';
+      for (const f of FORMATS) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        const name = document.createElement('b');
+        name.textContent = tall ? f.name.split(':').reverse().join(':') : f.name;
+        row.append(name);
+        for (const s of f.sizes) {
+          const [w, h] = tall ? [s[1], s[0]] : s;
+          const no = problem(w, h);
+          const b = button(w + ' × ' + h, no ? null : () => { toggleMenu(false); setSize(w + '×' + h, true); });
+          if (no) { b.className = 'off'; b.title = no; }
+          else if (target && target.w === w && target.h === h) b.className = 'on';
+          row.append(b);
+        }
+        menu.append(row);
+      }
+      const note = document.createElement('div');
+      note.className = 'note';
+      note.textContent = 'Grau: größer als diese Seite im Browserfenster';
+      menu.append(note);
+    };
+    const toggleMenu = (open) => {
+      menu.classList.toggle('open', open);
+      root.querySelector('.pick').textContent = open ? 'Größe ▴' : 'Größe ▾';
+      if (open) fillMenu();
+    };
+    root.querySelector('.pick').addEventListener('click', () => toggleMenu(!menu.classList.contains('open')));
+    root.querySelector('.free').addEventListener('click', () => { toggleMenu(false); setSize(''); });
+    root.querySelector('.turn').addEventListener('click', () => {
+      const m = /^(\d+)×(\d+)$/.exec(typed);
+      tall = !tall;
+      if (m) setSize(m[2] + '×' + m[1], true);
+      else if (menu.classList.contains('open')) fillMenu();
+    });
+    // Klicks auf die Leiste beginnen keine Auswahl. mousedown: Fokus der Seite nicht verändern.
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click']) {
+      bar.addEventListener(type, (e) => { e.stopPropagation(); if (type === 'mousedown') e.preventDefault(); });
+    }
+
+    on(window, 'keydown', (e) => {
+      if (start || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Escape') return;
+      const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      const base = fresh ? '' : typed;
+      if (/^\d$/.test(e.key)) {
+        if (base.split('×').pop().length < 5) setSize(base + e.key);
+      } else if (/^[x×*,; ]$/i.test(e.key)) {
+        if (/^\d+$/.test(base)) setSize(base + '×');
+      } else if (e.key === 'Backspace') setSize(fresh ? '' : typed.slice(0, -1));
+      else if (e.key === 'Enter' && target) take(fixed());
+      else if (arrow && target) {
+        const step = e.shiftKey ? 10 : 1;
+        nudge = { x: nudge.x + arrow[0] * step, y: nudge.y + arrow[1] * step };
+        update();
+      } else return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+
     const current = () => {
+      if (target) return fixed();
       const x2 = last.cx + window.scrollX;
       const y2 = last.cy + window.scrollY;
       let width = Math.abs(x2 - start.x);
@@ -143,7 +320,7 @@
       update();
     };
     const update = () => {
-      if (!start) return;
+      if (!start && !target) return;
       const r = current();
       showBox(r.x - window.scrollX, r.y - window.scrollY, r.width, r.height,
         // Größe des fertigen Bildes, also in Bildpunkten.
@@ -167,6 +344,13 @@
     on(host, 'pointerdown', (e) => {
       if (e.button !== 0) return;
       e.preventDefault();
+      toggleMenu(false);
+      if (target) {
+        last = { cx: e.clientX, cy: e.clientY };
+        update();
+        return;
+      }
+      bar.style.display = 'none';
       host.setPointerCapture(e.pointerId);
       start = { x: e.clientX + window.scrollX, y: e.clientY + window.scrollY };
       last = { cx: e.clientX, cy: e.clientY };
@@ -188,30 +372,40 @@
     });
     on(host, 'pointermove', (e) => {
       setAlt(e.altKey);
-      if (!start) return;
+      if (!start && !target) return;
+      if (target && last && (last.cx !== e.clientX || last.cy !== e.clientY)) nudge = { x: 0, y: 0 };
       last = { cx: e.clientX, cy: e.clientY };
       update();
     });
     on(window, 'scroll', update, true);
-    on(host, 'pointerup', () => {
+    // Nach dem Verschieben mit den Pfeiltasten soll ein Klick ohne Mausbewegung genau dort aufnehmen.
+    const take = (r) => finish(() => {
+      const c = { left: r.x - window.scrollX, top: r.y - window.scrollY, width: r.width, height: r.height };
+      const out = { w: Math.round(r.width * window.devicePixelRatio), h: Math.round(r.height * window.devicePixelRatio) };
+      if (inViewport(c, target ? 1 : 0.01)) {
+        const msg = clientMsg(c);
+        msg.client.out = out;
+        return msg;
+      }
+      E.target = null;
+      return { opts: { mode: 'doc', kind: 'range', y0: r.y, y1: r.y + r.height, cx: c.left, w: r.width, out } };
+    });
+    on(host, 'pointerup', (e) => {
+      if (target && e.button === 0) { take(fixed()); return; }
       if (!start) return;
       clearInterval(timer);
       const r = current();
       if (r.width < 4 || r.height < 4) {
         // versehentlicher Klick: Auswahl bleibt aktiv
         start = null;
-        box.style.display = 'none';
-        sizeEl.style.display = 'none';
-        veil.style.display = 'block';
+        last = null;
+        hideBox();
+        bar.style.display = 'block';
         return;
       }
-      finish(() => {
-        const c = { left: r.x - window.scrollX, top: r.y - window.scrollY, width: r.width, height: r.height };
-        if (inViewport(c)) return clientMsg(c);
-        E.target = null;
-        return { opts: { mode: 'doc', kind: 'range', y0: r.y, y1: r.y + r.height, cx: c.left, w: r.width } };
-      });
+      take(r);
     });
+    setSize('');
     return;
   }
 

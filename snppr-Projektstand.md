@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 30.12.2026, Version 1.12.0
+Stand: 30.12.2026, Version 1.13.0
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -11,7 +11,7 @@ Der Name „snppr“ (klein geschrieben) hat Hans-Peter am 28.12.2026 festgelegt
 | Funktion | Kürzel | Verhalten |
 |---|---|---|
 | Ganze Seite | Alt+Umschalt+F | Scrollt die Seite ab und setzt die Abschnitte zusammen. Liegt ein Overlay mit eigenem Scrollbereich darüber, wird dieses komplett aufgenommen. |
-| Bereich auswählen | Alt+Umschalt+S | Rechteck aufziehen; am Fensterrand scrollt die Seite mit. Alt halten: Rahmen rastet auf ein Bildschirmformat ein. |
+| Bereich auswählen | Alt+Umschalt+S | Rechteck aufziehen; am Fensterrand scrollt die Seite mit. Alt halten: Rahmen rastet auf ein Bildschirmformat ein. Feste Größe aus dem Menü oder als getipptes Maß. |
 | Seitenelement auswählen | Alt+Umschalt+E | Element anklicken. Pfeil hoch wählt das Elternelement, Pfeil runter das zuvor gewählte oder sonst das erste sichtbare Kindelement, Pfeil links/rechts das Nachbarelement. Ein Fenster mit Scrollbereich wird samt komplettem Inhalt aufgenommen; Umschalt+Klick nimmt es nur so auf, wie es zu sehen ist. |
 | Sichtbarer Bereich | nicht vorbelegt | Nur der aktuelle Ausschnitt. |
 | Video starten/beenden | Alt+Umschalt+V | Öffnet den Aufnahme-Tab (dort Enter zum Starten) bzw. beendet die laufende Aufnahme. |
@@ -56,6 +56,7 @@ Sonderfälle:
 - **Ausschnitt liegt ganz im Fenster:** eine Aufnahme, zuschneiden; die Seite wird nicht angefasst.
 - **Overlay mit eigenem Scrollen** (Erkennung in `findMain`): Scrollbereich in der Fenstermitte, der mindestens 40 % des Fensters bedeckt und in einem fixierten Element liegt, oder die Seite selbst scrollt nicht. Der Seitenkopf darüber kommt mit aufs Bild.
 - **Einrasten mit Alt** (`snap` in `picker.js`): Maßgeblich sind die Bildpunkte des fertigen Bildes. Gewählt wird das Seitenverhältnis mit dem kleinsten Abstand im Logarithmus; der Rahmen bleibt im aufgezogenen Rechteck. Liegt eine übliche Größe höchstens 16 Seitenpixel daneben und passt sie auf die Seite, gilt genau sie. Alt aus dem Startkürzel zählt nicht mit. Formatliste in allen snppr-Varianten gleich halten. Ohne DIN: 1,414 läge zwischen 4:3 und 3:2 und würde das Treffen erschweren.
+- **Feste Größe** (`setSize`, `fixed` in `picker.js`): Maße in Bildpunkten des fertigen Bildes. Die Tasten werden ohne Textfeld ausgewertet, weil manche Seiten den Fokus zurückholen. Braucht eine Größe die volle Fensterbreite, wird die Bildlaufleiste bis nach der Aufnahme ausgeblendet (`__snpprBars`). `out` übergibt die angezeigte Größe, damit das Bild sie auch bei Zoom genau trifft (`exactSize` in `background.js`).
 - **Fenster im Fenster:** Enthält das gewählte Element einen Scrollbereich (`innerScroller`, der größte mit mindestens halber Elementbreite), wird der Rahmen oberhalb und unterhalb des Scrollbereichs mit aufgenommen und der Inhalt dazwischen ausgerollt.
 - **Shadow-DOM:** Elementsuche und Elternkette gehen durch offene Shadow-Roots.
 
@@ -82,6 +83,7 @@ Sonderfälle:
 
 Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright an nachgebauten Seiten mit Overlays, inneren Scrollbereichen und Shadow-DOM.
 
+- **Im Testbrowser geprüft (Version 1.13.0):** Chrome 159 bei 100, 110, 125, 150 und 200 %: getippte Maße, volle Fensterbreite, höher als das Fenster, freies Aufziehen; Bildgröße jeweils genau wie eingegeben. Bei 100 % dazu Menü, Tauschen, Pfeiltasten, zu breite Eingabe, Abbruch, Alt-Einrasten (auch 125 %). Firefox 162: getippte Maße, Alt, Bereich. Aufnahmetests in Chrome erneut bestanden. Nicht geprüft: Brave, Windows, macOS.
 - **Im Testbrowser geprüft (Version 1.12.0):** Einrasten mit Alt in Chrome 159 bei 100, 150 und 200 %: Querformat, rückwärts gezogen, Alt vor dem Loslassen freigegeben, noch gehaltenes Alt aus dem Startkürzel, mit Mitscrollen; Hochformat und übliche Größe 800 × 600 (diese bei 100 und 150 %). Firefox 162: Einrasten, Menüleiste bleibt dabei zu. Aufnahmetests in Chrome, Bereich und Element in Firefox erneut bestanden. Nicht geprüft: Brave, Windows, macOS.
 - **Im Testbrowser geprüft (Version 1.11.0):** Chrome 159 mit echter Quellenauswahl: Tab, ganzer Bildschirm, ohne schwebende Steuerung, Auswahl abbrechen, Steuerung schließen und neu öffnen; Speichern-Dialog abbrechen und bestätigen, Dateigröße verglichen. Mit 1.11.1 zusätzlich neben einer fremden Erweiterung, die bei Downloads mithört. Firefox 162: Video aufnehmen, Speichern abbrechen und bestätigen. Aufnahmetests in Chrome erneut bestanden. Nicht geprüft: Brave, Windows, „Im Ordner zeigen“, einzelnes Fenster als Quelle.
 - **Im Testbrowser geprüft (Version 1.10.0):** alle fünf Werkzeuge in Chrome 159 (auch bei doppelter Auflösung und 20.000 px Höhe), Verschieben, Griffe, Farbe, Text ändern, Löschen, Rückgängig, Neuladen; geschwärzte Fläche in Zwischenablage, JPG und PDF Bildpunkt für Bildpunkt geprüft. In Firefox 162 dasselbe ohne Marker, Griffe, Farbe und Löschen, geprüft am PNG. Frühere Aufnahme- und Exporttests erneut bestanden. Mit 1.10.1 wiederholt: Aufnahmetests in beiden Browsern, dazu Start einer Aufnahme bei offener Auswahl; Bearbeiten und Export sind unverändert. Nicht geprüft: Brave, Windows, Bedienung per Finger oder Stift.
@@ -142,3 +144,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.11.0 | Video: Speichern-Dialog mit Rückmeldung und „Im Ordner zeigen“, Dateiname `snppr-video_…`; Fehler behoben: „Schwebende Steuerung“ brach die Quellenauswahl ab; neue Berechtigung `downloads` |
 | 1.11.1 | Fehler behoben: Mit bestimmten anderen Erweiterungen im Browser ging der Dateiname des Videos verloren |
 | 1.12.0 | Bereich auswählen: Alt halten rastet auf Bildschirmformate und übliche Größen ein; Größenanzeige in Bildpunkten des fertigen Bildes |
+| 1.13.0 | Bereich auswählen: feste Größe aus dem Menü oder per Tastatur; Fehler behoben: bei Zoomstufen wie 125 % konnte in langen Aufnahmen je Abschnitt eine durchsichtige Zeile entstehen |

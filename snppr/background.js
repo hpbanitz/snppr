@@ -60,8 +60,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg.type === 'picked' && sender.tab) {
     const tab = sender.tab;
-    if (msg.client) run(tab, () => captureClient(tab, msg.client));
-    else run(tab, () => captureScroll(tab, msg.opts));
+    run(tab, async () => {
+      try {
+        return await (msg.client ? captureClient(tab, msg.client) : captureScroll(tab, msg.opts));
+      } finally {
+        // Für breite Größen ausgeblendete Bildlaufleiste wieder zeigen.
+        await exec(tab.id, () => { if (window.__snpprBars) window.__snpprBars(); }).catch(() => {});
+      }
+    });
   }
 });
 
@@ -165,15 +171,22 @@ async function captureVisible(tab) {
   return { blob: await grabBlob(tab) };
 }
 
+// Das Bild soll genau die Größe haben, die beim Auswählen angezeigt wurde. Bei
+// Zoomstufen wie 110 % weicht die Umrechnung sonst um einen Bildpunkt ab.
+function exactSize(out, w, h) {
+  return out && Math.abs(out.w - w) <= 2 && Math.abs(out.h - h) <= 2 ? [out.w, out.h] : [w, h];
+}
+
 // Ausschnitt, der komplett im Fenster liegt: eine Aufnahme, zuschneiden, fertig.
 // Die Seite wird dafür nicht angefasst.
 async function captureClient(tab, c) {
   const bmp = await createImageBitmap(await grabBlob(tab));
   const k = bmp.width / c.vw;
-  const w = Math.max(1, Math.round(c.width * k));
-  const h = Math.max(1, Math.round(c.height * k));
+  const [w, h] = exactSize(c.out, Math.max(1, Math.round(c.width * k)), Math.max(1, Math.round(c.height * k)));
+  const x = Math.max(0, Math.min(Math.round(c.x * k), bmp.width - w));
+  const y = Math.max(0, Math.min(Math.round(c.y * k), bmp.height - h));
   const canvas = new OffscreenCanvas(w, h);
-  canvas.getContext('2d').drawImage(bmp, Math.round(c.x * k), Math.round(c.y * k), w, h, 0, 0, w, h);
+  canvas.getContext('2d').drawImage(bmp, x, y, w, h, 0, 0, w, h);
   bmp.close();
   return { blob: await canvas.convertToBlob({ type: 'image/png' }) };
 }
@@ -186,11 +199,12 @@ async function captureScroll(tab, opts) {
   if (info.error) throw new Error(info.error);
 
   try {
-    const { view, start, end, vw, frame } = info;
+    const { view, start, vw, frame } = info;
+    let end = info.end;
     // Mit Rahmen (Fenster um den Scrollbereich oder Seitenkopf darüber) kommen
     // der Teil oberhalb und der Teil unterhalb des Scrollbereichs mit aufs Bild.
     const cropX = frame ? frame.left : info.cropX;
-    const cropW = frame ? frame.w : info.cropW;
+    let cropW = frame ? frame.w : info.cropW;
     const headH = frame ? Math.max(0, view.top - frame.top) : 0;
     const footH = frame ? Math.max(0, frame.bottom - (view.top + view.h)) : 0;
     const steps = Math.max(1, Math.ceil((end - start) / view.h));
@@ -199,6 +213,12 @@ async function captureScroll(tab, opts) {
     let ctx = null;
     let k = 1;
     let s = 1;
+    // Bei Zoomstufen wie 125 % ist die Fensteraufnahme einen Bruchteil kleiner als
+    // gerechnet. Ohne die Begrenzung bliebe je Abschnitt eine durchsichtige Zeile.
+    const draw = (bmp, sy, sh, dy, dh) => {
+      const sx = cropX * k;
+      ctx.drawImage(bmp, sx, sy, Math.min(cropW * k, bmp.width - sx), Math.min(sh, bmp.height - sy), 0, dy, cropW * k * s, dh);
+    };
     for (let i = 0; i < steps; i++) {
       const pos = start + i * view.h;
       chrome.action.setBadgeText({ text: (i + 1) + '/' + steps, tabId: tab.id }).catch(() => {});
@@ -206,13 +226,18 @@ async function captureScroll(tab, opts) {
       const bmp = await createImageBitmap(await grabBlob(tab));
       if (!canvas) {
         k = bmp.width / vw;
+        if (opts.out) {
+          const [w, h] = exactSize(opts.out, Math.round(cropW * k), Math.round((end - start) * k));
+          cropW = w / k;
+          end = start + h / k;
+        }
         const outW = Math.max(1, Math.round(cropW * k));
         const outH = Math.max(1, Math.round((headH + end - start + footH) * k));
         s = fitScale(outW, outH);
         canvas = new OffscreenCanvas(Math.max(1, Math.round(outW * s)), Math.max(1, Math.round(outH * s)));
         ctx = canvas.getContext('2d');
         if (headH) {
-          ctx.drawImage(bmp, cropX * k, frame.top * k, cropW * k, headH * k, 0, 0, cropW * k * s, Math.ceil(headH * k * s));
+          draw(bmp, frame.top * k, headH * k, 0, Math.ceil(headH * k * s));
         }
       }
       // Am Ende lässt sich nicht mehr weit genug scrollen: nur den neuen Teil übernehmen.
@@ -221,11 +246,11 @@ async function captureScroll(tab, opts) {
       if (hCss > 0) {
         const dy = Math.round((headH + pos - start) * k * s);
         const dh = Math.ceil(hCss * k * s);
-        ctx.drawImage(bmp, cropX * k, (view.top + skip) * k, cropW * k, hCss * k, 0, dy, cropW * k * s, dh);
+        draw(bmp, (view.top + skip) * k, hCss * k, dy, dh);
       }
       if (footH && i === steps - 1) {
         const dy = Math.round((headH + end - start) * k * s);
-        ctx.drawImage(bmp, cropX * k, (view.top + view.h) * k, cropW * k, footH * k, 0, dy, cropW * k * s, Math.ceil(footH * k * s));
+        draw(bmp, (view.top + view.h) * k, footH * k, dy, Math.ceil(footH * k * s));
       }
       bmp.close();
     }

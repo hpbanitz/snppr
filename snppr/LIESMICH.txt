@@ -37,6 +37,10 @@ Bedienung
                            Alt beim Ziehen halten: Rahmen rastet auf das nächste Bildschirmformat ein
                            (4:3, 3:2, 16:10, 16:9, 21:9, auch hochkant) und auf übliche Größen wie
                            1920 × 1080. Die Anzeige nennt die Bildpunkte des fertigen Bildes.
+                           Feste Größe: „Größe“ öffnet die Liste, oder das Maß einfach tippen (1200x630).
+                           ⇄ tauscht Breite und Höhe, „Frei“ schaltet zurück. Der Rahmen folgt der Maus,
+                           Klick oder Eingabetaste nimmt auf, Pfeiltasten verschieben um 1 Bildpunkt
+                           (mit Umschalt 10). Breiter als das Browserfenster geht nicht.
 - Seitenelement auswählen  Alt+Umschalt+E   (Pfeil hoch = Elternelement, Pfeil runter = Kindelement bzw. zurück,
                            Pfeil links/rechts = Nachbarelement; dann klicken)
                            Fenster im Fenster: anklicken nimmt es samt komplettem Listeninhalt auf,
