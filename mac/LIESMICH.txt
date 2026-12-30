@@ -23,8 +23,9 @@ Beenden: Symbol anklicken, "snppr beenden".
 
 Tastenkürzel (alle änderbar unter "Einstellungen")
 - Bereich oder Fenster     Ctrl+Umschalt+1     aufziehen oder anklicken; Enter nimmt den ganzen Bildschirm
-                                               Wahltaste (Alt) beim Aufziehen halten: rastet auf Bildschirmformate
-                                               wie 1280 x 720 oder 1920 x 1080 ein (Bildpunkte der fertigen Datei)
+                                               Wahltaste (Alt) beim Aufziehen halten: rastet auf Standardgrößen wie
+                                               1280 x 720 ein (Bildpunkte der fertigen Datei), eine Liste zeigt
+                                               die Größen davor und danach
 - Ganzer Bildschirm        Ctrl+Umschalt+2     der Bildschirm, auf dem der Mauszeiger steht
 - Text kopieren            Ctrl+Umschalt+3     Bereich aufziehen; die Schrift landet als Text in der Zwischenablage
 - Video                    Ctrl+Umschalt+4     auswählen, starten und beenden

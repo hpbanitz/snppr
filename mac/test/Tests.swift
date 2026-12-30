@@ -220,8 +220,9 @@ func run() {
 func raster() {
     // Rechnung, auch für Retina (2 Bildpunkte je Punkt)
     func f(_ w: Double, _ h: Double, _ k: Double, _ rw: Double = 5000, _ rh: Double = 5000) -> String { let t = Format.fit(CGSize(width: w, height: h), room: CGSize(width: rw, height: rh), scale: k); return t.map { "\($0.size.width)x\($0.size.height) \($0.label)" } ?? "nichts" }
-    for (got, want) in [(f(795, 590, 1), "800.0x600.0 800 × 600 · 4:3 · Standardgröße"), (f(590, 795, 1), "600.0x800.0 600 × 800 · 3:4 · Standardgröße"), (f(950, 540, 2), "960.0x540.0 1920 × 1080 · 16:9 · Standardgröße"),
-                        (f(690, 380, 2), "683.0x384.0 1366 × 768 · 16:9 · Standardgröße"), (f(400, 310, 1), "400.0x300.0 400 × 300 · 4:3"), (f(795, 590, 1, 797, 900), "787.0x590.0 787 × 590 · 4:3"), (f(100, 5, 1), "nichts")] { check(got == want, "Format: \(got)" + (got == want ? "" : ", erwartet \(want)")) }
+    for (got, want) in [(f(795, 590, 1), "800.0x600.0 800 × 600 · 4:3"), (f(590, 795, 1), "600.0x800.0 600 × 800 · 3:4"), (f(950, 545, 2), "960.0x540.0 1920 × 1080 · 16:9"), (f(690, 380, 2), "683.0x384.0 1366 × 768 · 16:9"),
+                        (f(734, 1305, 1), "720.0x1280.0 720 × 1280 · 9:16"), (f(795, 590, 1, 797, 900), "720.0x480.0 720 × 480 · 3:2"), (f(300, 310, 1, 5000, 310), "320.0x240.0 320 × 240 · 4:3"), (f(100, 5, 1, 100, 100), "nichts")] { check(got == want, "Format: \(got)" + (got == want ? "" : ", erwartet \(want)")) }
+    check(Format.all.count == 37 && zip(Format.all, Format.all.dropFirst()).allSatisfy { $0.w * $0.h <= $1.w * $1.h }, "Format: 37 Größen nach Fläche sortiert (\(Format.all.count))")
     let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { windows().contains { $0.1 == "snppr" } }; nap(3); close("snppr")
     let alt = CGEventFlags.maskAlternate, a = CGPoint(x: 300, y: 200)
     func option(_ on: Bool) { let e = CGEvent(keyboardEventSource: src, virtualKey: 58, keyDown: on)!; e.type = .flagsChanged; e.flags = on ? alt : []; e.post(tap: .cghidEventTap); nap(0.2) }
@@ -235,7 +236,7 @@ func raster() {
     }
     size("40-standard", CGPoint(x: a.x + 795, y: a.y + 590), a, 800, 600)
     size("41-links-oben", CGPoint(x: 1500 - 1270, y: 900 - 715), CGPoint(x: 1500, y: 900), 1280, 720)
-    size("42-frei-im-format", CGPoint(x: a.x + 400, y: a.y + 310), a, 400, 300)
+    size("42-hochkant", CGPoint(x: a.x + 300, y: a.y + 410), a, 300, 400)
     size("43-losgelassen", CGPoint(x: a.x + 795, y: a.y + 590), a, 795, 590, release: true)
     pref("Countdown", false as CFBoolean); p.terminate(); p.waitUntilExit(); let p2 = Process(); p2.executableURL = p.executableURL; try! p2.run(); pid = p2.processIdentifier; nap(4)
     let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(2.5); pull(a, CGPoint(x: a.x + 1275, y: a.y + 718), "44-video"); nap(1.5); key(digit[3], cs); running(); nap(2); key(digit[3], cs)
