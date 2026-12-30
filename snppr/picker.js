@@ -31,16 +31,25 @@
       .field { min-width: 118px; padding: 3px 9px; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; }
       .field.empty { color: #bbb; }
       .field.bad { border-color: #ff8a80; }
+      .roll { position: fixed; display: none; width: 150px; height: 110px; overflow: hidden; border-radius: 8px;
+              background: rgba(20,20,20,.92); color: #fff; font: 13px/22px system-ui, sans-serif; white-space: nowrap; }
+      .strip { transition: transform .14s ease-out; }
+      .strip div { box-sizing: border-box; height: 22px; padding: 0 9px; display: flex; justify-content: space-between; color: #bbb; }
+      .strip div.on { background: #0b7f86; color: #fff; font-weight: 600; }
+      .strip div.off { opacity: .4; }
+      @media (prefers-reduced-motion: reduce) { .strip { transition: none; } }
       .why { display: none; padding: 5px 9px 2px; color: #ffb4ab; }
       .menu { display: none; padding: 5px 0 0; }
       .menu.open { display: block; }
       .note { padding: 4px 9px 2px; color: #bbb; font-size: 12px; }
-      .menu b { width: 44px; padding-left: 9px; font-weight: 600; }
+      .menu .row { position: relative; flex-wrap: wrap; gap: 0 5px; max-width: 610px; padding: 1px 0 1px 54px; }
+      .menu b { position: absolute; left: 9px; top: 5px; font-weight: 600; }
     </style>
-    <div class="veil"></div><div class="box"></div><div class="size"></div><div class="hint"></div>
+    <div class="veil"></div><div class="box"></div><div class="size"></div><div class="roll"><div class="strip"></div></div><div class="hint"></div>
     <div class="bar">
       <div class="row"><button class="pick">Größe ▾</button><span class="field"></span>
-        <button class="turn" title="Breite und Höhe tauschen">⇄</button><button class="free">Frei</button></div>
+        <button class="turn" title="Breite und Höhe tauschen">⇄</button><button class="free">Frei</button>
+        <button class="again" title="Letzten Bereich wiederholen (Eingabetaste)"></button></div>
       <div class="why"></div><div class="menu"></div>
     </div>`;
   const veil = root.querySelector('.veil');
@@ -48,7 +57,7 @@
   const sizeEl = root.querySelector('.size');
   const hint = root.querySelector('.hint');
   hint.textContent = mode === 'region'
-    ? 'Bereich aufziehen – am Rand scrollt die Seite mit · Alt halten: Bildschirmformat · Esc bricht ab'
+    ? 'Bereich aufziehen – am Rand scrollt die Seite mit · Alt halten: Standardgröße · Esc bricht ab'
     : 'Element anklicken · ↑ Eltern · ↓ Kind · ← → Nachbarn · Umschalt+Klick: nur wie sichtbar · Esc bricht ab';
   if (mode === 'element') veil.style.display = 'none';
   document.documentElement.appendChild(host);
@@ -115,34 +124,65 @@
     // danach neu gedrückt wurde.
     let altReady = false;
 
-    // Bildschirmformate mit üblichen Größen in Bildpunkten, jeweils auch hochkant.
+    // Übliche Bildschirmgrößen in Bildpunkten, jeweils auch hochkant.
     // Alle drei snppr-Varianten verwenden dieselbe Liste.
     const FORMATS = [
-      { name: '4:3', ratio: 4 / 3, sizes: [[640, 480], [800, 600], [1024, 768], [1280, 960], [1600, 1200]] },
-      { name: '3:2', ratio: 3 / 2, sizes: [[1500, 1000], [2160, 1440], [2256, 1504], [3000, 2000]] },
-      { name: '16:10', ratio: 16 / 10, sizes: [[1280, 800], [1440, 900], [1680, 1050], [1920, 1200], [2560, 1600]] },
-      { name: '16:9', ratio: 16 / 9, sizes: [[1280, 720], [1366, 768], [1600, 900], [1920, 1080], [2560, 1440], [3840, 2160]] },
-      { name: '21:9', ratio: 21 / 9, sizes: [[2560, 1080], [3440, 1440]] },
+      { name: '4:3', sizes: [[320, 240], [400, 300], [640, 480], [800, 600], [1024, 768], [1280, 960], [1600, 1200]] },
+      { name: '3:2', sizes: [[480, 320], [720, 480], [960, 640], [1200, 800], [1500, 1000], [2160, 1440], [2256, 1504], [3000, 2000]] },
+      { name: '16:10', sizes: [[640, 400], [960, 600], [1280, 800], [1440, 900], [1680, 1050], [1920, 1200], [2560, 1600]] },
+      { name: '16:9', sizes: [[320, 180], [480, 270], [640, 360], [854, 480], [960, 540], [1280, 720], [1366, 768], [1600, 900], [1920, 1080], [2560, 1440], [3840, 2160]] },
+      { name: '21:9', sizes: [[1280, 540], [1720, 720], [2560, 1080], [3440, 1440]] },
     ];
-    const SNAP = 16; // Fangweite einer üblichen Größe, in Seitenpixeln
+    const flip = (name) => name.split(':').reverse().join(':');
+    const SIZES = FORMATS.flatMap((f) => f.sizes.map(([w, h]) => ({ w, h, name: f.name })))
+      .sort((a, b) => a.w * a.h - b.w * b.h);
 
-    // Größter Rahmen im nächstliegenden Format, der in das aufgezogene Rechteck passt.
-    // Liegt eine übliche Größe nahe, rastet er genau darauf ein.
-    const snap = (w, h, maxW, maxH) => {
-      const tall = h > w;
-      const long = tall ? h : w;
-      const short = tall ? w : h;
-      if (short < 8) return null;
-      const off = (f) => Math.abs(Math.log(long / short / f.ratio));
-      const f = FORMATS.reduce((a, b) => (off(b) < off(a) ? b : a));
-      const name = tall ? f.name.split(':').reverse().join(':') : f.name;
-      const l = Math.min(long, short * f.ratio);
-      const pick = (a, b, exact) => ({ width: tall ? b : a, height: tall ? a : b, name, exact });
+    // Die Größe, deren Ecke dem Mauszeiger am nächsten liegt. Größen, die von der
+    // Startecke aus nicht auf die Seite passen, scheiden aus.
+    const snap = (w, h, maxW, maxH, up = h > w) => {
       const k = window.devicePixelRatio;
-      const near = f.sizes.map(([a, b]) => pick(a / k, b / k, true))
-        .filter((c) => Math.abs((tall ? c.height : c.width) - l) <= SNAP && c.width <= maxW && c.height <= maxH)
-        .sort((a, b) => Math.abs((tall ? a.height : a.width) - l) - Math.abs((tall ? b.height : b.width) - l))[0];
-      return near || pick(l, l / f.ratio, false);
+      const list = SIZES.map((s) => {
+        const [a, b] = up ? [s.h, s.w] : [s.w, s.h];
+        return { w: a, h: b, name: up ? flip(s.name) : s.name, width: a / k, height: b / k,
+          fits: a / k <= maxW + 0.01 && b / k <= maxH + 0.01, off: Math.hypot(a / k - w, b / k - h) };
+      });
+      let index = -1;
+      list.forEach((s, n) => { if (s.fits && (index < 0 || s.off < list[index].off)) index = n; });
+      if (index >= 0) return { ...list[index], list, index };
+      // Am Rand passt manchmal nur noch das andere Format, quer statt hoch.
+      return up === h > w ? snap(w, h, maxW, maxH, !up) : null;
+    };
+
+    // Rollende Anzeige neben dem Zeiger: gewählte Größe in der Mitte, zwei davor, zwei danach.
+    const roll = root.querySelector('.roll');
+    const strip = root.querySelector('.strip');
+    const ROW = 22;
+    let shown = '';
+    const showRoll = (fit) => {
+      roll.style.display = fit ? 'block' : 'none';
+      if (!fit) { shown = ''; return; }
+      const key = fit.list.map((s) => s.w + (s.fits ? '+' : '-')).join();
+      if (key !== shown) {
+        strip.textContent = '';
+        for (const s of fit.list) {
+          const row = document.createElement('div');
+          row.textContent = s.w + ' × ' + s.h;
+          const ratio = document.createElement('span');
+          ratio.textContent = s.name;
+          row.append(ratio);
+          if (!s.fits) row.className = 'off';
+          strip.append(row);
+        }
+        // Beim ersten Zeigen gleich an der richtigen Stelle, danach rollt es.
+        strip.style.transition = shown ? '' : 'none';
+        shown = key;
+      }
+      [...strip.children].forEach((row, n) => row.classList.toggle('on', n === fit.index));
+      strip.style.transform = 'translateY(' + (2 - fit.index) * ROW + 'px)';
+      if (strip.style.transition) { strip.getBoundingClientRect(); strip.style.transition = ''; }
+      const right = last.cx + 20 + 150 < window.innerWidth;
+      roll.style.left = (right ? last.cx + 20 : last.cx - 170) + 'px';
+      roll.style.top = Math.max(4, Math.min(last.cy - ROW * 2.5, window.innerHeight - ROW * 5 - 4)) + 'px';
     };
 
     // Feste Größe in Bildpunkten: aus dem Menü oder über die Tastatur eingegeben.
@@ -218,7 +258,7 @@
       why.style.display = bad ? 'block' : 'none';
       hint.textContent = target
         ? 'Rahmen platzieren und klicken · Pfeiltasten: 1 Bildpunkt, mit Umschalt 10 · Eingabetaste nimmt auf · Esc bricht ab'
-        : 'Bereich aufziehen – am Rand scrollt die Seite mit · Alt halten: Bildschirmformat · Esc bricht ab';
+        : 'Bereich aufziehen – am Rand scrollt die Seite mit · Alt halten: Standardgröße · Esc bricht ab';
       host.style.cursor = target ? 'move' : 'crosshair';
       if (menu.classList.contains('open')) fillMenu();
       if (target) { veil.style.display = 'none'; update(); } else hideBox();
@@ -226,6 +266,7 @@
     const hideBox = () => {
       box.style.display = 'none';
       sizeEl.style.display = 'none';
+      showRoll(null);
       veil.style.display = 'block';
     };
     const button = (text, fn) => {
@@ -240,7 +281,7 @@
         const row = document.createElement('div');
         row.className = 'row';
         const name = document.createElement('b');
-        name.textContent = tall ? f.name.split(':').reverse().join(':') : f.name;
+        name.textContent = tall ? flip(f.name) : f.name;
         row.append(name);
         for (const s of f.sizes) {
           const [w, h] = tall ? [s[1], s[0]] : s;
@@ -270,6 +311,41 @@
       if (m) setSize(m[2] + '×' + m[1], true);
       else if (menu.classList.contains('open')) fillMenu();
     });
+    // Letzter Bereich: gleiche Stelle auf der Seite, gleiche Größe in Bildpunkten.
+    const saved = window.__snpprLast || null;
+    const again = root.querySelector('.again');
+    again.style.display = saved ? '' : 'none';
+    const savedRect = () => {
+      const page = document.documentElement;
+      const k = window.devicePixelRatio;
+      const width = saved.w / k;
+      const height = saved.h / k;
+      if (saved.w > page.clientWidth * k) hideBars(true);
+      const clamp = (v, max) => Math.max(0, Math.min(v, max));
+      return {
+        x: clamp(saved.x - window.scrollX, page.clientWidth - width) + window.scrollX,
+        y: clamp(saved.y, Math.max(page.scrollHeight, page.clientHeight) - height),
+        width, height, fit: { name: 'letzter Bereich' },
+      };
+    };
+    const repeat = () => {
+      const bad = problem(saved.w, saved.h);
+      if (!bad) { take(savedRect()); return; }
+      why.textContent = bad;
+      why.style.display = 'block';
+    };
+    if (saved) {
+      again.textContent = '↻ ' + saved.w + ' × ' + saved.h;
+      again.addEventListener('click', repeat);
+      // Beim Darüberfahren zeigen, welcher Bereich aufgenommen würde.
+      again.addEventListener('mouseenter', () => {
+        if (problem(saved.w, saved.h)) return;
+        veil.style.display = 'none';
+        draw(savedRect());
+      });
+      again.addEventListener('mouseleave', () => { if (target) update(); else { hideBox(); hideBars(false); } });
+    }
+
     // Klicks auf die Leiste beginnen keine Auswahl. mousedown: Fokus der Seite nicht verändern.
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click']) {
       bar.addEventListener(type, (e) => { e.stopPropagation(); if (type === 'mousedown') e.preventDefault(); });
@@ -285,6 +361,7 @@
         if (/^\d+$/.test(base)) setSize(base + '×');
       } else if (e.key === 'Backspace') setSize(fresh ? '' : typed.slice(0, -1));
       else if (e.key === 'Enter' && target) take(fixed());
+      else if (e.key === 'Enter' && saved && !typed) repeat();
       else if (arrow && target) {
         const step = e.shiftKey ? 10 : 1;
         nudge = { x: nudge.x + arrow[0] * step, y: nudge.y + arrow[1] * step };
@@ -302,7 +379,7 @@
       let height = Math.abs(y2 - start.y);
       const page = document.documentElement;
       const fit = alt && altReady ? snap(width, height,
-        x2 < start.x ? start.x : Math.max(page.scrollWidth, page.clientWidth) - start.x,
+        x2 < start.x ? start.x - window.scrollX : page.clientWidth + window.scrollX - start.x,
         y2 < start.y ? start.y : Math.max(page.scrollHeight, page.clientHeight) - start.y) : null;
       if (fit) ({ width, height } = fit);
       return {
@@ -321,11 +398,15 @@
     };
     const update = () => {
       if (!start && !target) return;
-      const r = current();
+      draw(current());
+    };
+    const draw = (r) => {
       showBox(r.x - window.scrollX, r.y - window.scrollY, r.width, r.height,
         // Größe des fertigen Bildes, also in Bildpunkten.
         Math.round(r.width * window.devicePixelRatio) + ' × ' + Math.round(r.height * window.devicePixelRatio) +
-        (r.fit ? ' · ' + r.fit.name + (r.fit.exact ? ' · Standardgröße' : '') : ''));
+        (r.fit ? ' · ' + r.fit.name : ''));
+      showRoll(r.fit && r.fit.list ? r.fit : null);
+      if (r.fit && r.fit.list) sizeEl.style.display = 'none';
       box.style.borderColor = sizeEl.style.background = r.fit ? '#0b7f86' : '';
     };
 
@@ -381,14 +462,17 @@
     // Nach dem Verschieben mit den Pfeiltasten soll ein Klick ohne Mausbewegung genau dort aufnehmen.
     const take = (r) => finish(() => {
       const c = { left: r.x - window.scrollX, top: r.y - window.scrollY, width: r.width, height: r.height };
-      const out = { w: Math.round(r.width * window.devicePixelRatio), h: Math.round(r.height * window.devicePixelRatio) };
+      const region = {
+        x: r.x, y: r.y, w: Math.round(r.width * window.devicePixelRatio), h: Math.round(r.height * window.devicePixelRatio),
+      };
+      const out = { w: region.w, h: region.h };
       if (inViewport(c, target ? 1 : 0.01)) {
         const msg = clientMsg(c);
         msg.client.out = out;
-        return msg;
+        return Object.assign(msg, { region });
       }
       E.target = null;
-      return { opts: { mode: 'doc', kind: 'range', y0: r.y, y1: r.y + r.height, cx: c.left, w: r.width, out } };
+      return { region, opts: { mode: 'doc', kind: 'range', y0: r.y, y1: r.y + r.height, cx: c.left, w: r.width, out } };
     });
     on(host, 'pointerup', (e) => {
       if (target && e.button === 0) { take(fixed()); return; }
@@ -406,6 +490,12 @@
       take(r);
     });
     setSize('');
+    // Aus dem Menü oder per Kürzel: ohne Umweg wiederholen.
+    if (window.__snpprRepeat && saved) repeat();
+    else if (window.__snpprRepeat) {
+      why.textContent = 'Es gibt noch keinen letzten Bereich. Bitte einmal einen auswählen.';
+      why.style.display = 'block';
+    }
     return;
   }
 

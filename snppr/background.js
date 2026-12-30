@@ -60,6 +60,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg.type === 'picked' && sender.tab) {
     const tab = sender.tab;
+    if (msg.region) sfPut({ id: SF_REGION, region: msg.region }).catch(() => {});
     run(tab, async () => {
       try {
         return await (msg.client ? captureClient(tab, msg.client) : captureScroll(tab, msg.opts));
@@ -94,9 +95,14 @@ async function start(mode, tab) {
     return;
   }
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['engine.js'] });
-  if (mode === 'region' || mode === 'element') {
+  if (mode === 'region' || mode === 'repeat' || mode === 'element') {
     // Auswahl-Overlay in die Seite laden; die Aufnahme startet, wenn es eine Auswahl meldet.
-    await exec(tab.id, (m) => { window.__snpprMode = m; }, [mode]);
+    const rec = await sfGet(SF_REGION).catch(() => null);
+    await exec(tab.id, (m, last) => {
+      window.__snpprMode = m === 'element' ? m : 'region';
+      window.__snpprRepeat = m === 'repeat';
+      window.__snpprLast = last;
+    }, [mode, rec ? rec.region : null]);
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['picker.js'] });
     return;
   }

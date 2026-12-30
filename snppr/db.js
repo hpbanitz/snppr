@@ -3,6 +3,7 @@
 
 const SF_DB = 'snppr';
 const SF_STORE = 'shots';
+const SF_REGION = 'last-region'; // Lage und Größe des zuletzt ausgewählten Bereichs
 
 function sfOpen() {
   return new Promise((resolve, reject) => {
@@ -50,7 +51,7 @@ async function sfMarks(id, marks) {
 // Nur die letzten `keep` Aufnahmen behalten, damit der Speicher nicht vollläuft.
 async function sfPrune(keep = 10) {
   const db = await sfOpen();
-  const all = await sfTx(db, 'readonly', (s) => s.getAll());
+  const all = (await sfTx(db, 'readonly', (s) => s.getAll())).filter((r) => r.id !== SF_REGION);
   all.sort((a, b) => b.time - a.time);
   const old = all.slice(keep);
   if (old.length) await sfTx(db, 'readwrite', (s) => { old.forEach((r) => s.delete(r.id)); });
