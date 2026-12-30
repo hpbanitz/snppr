@@ -314,7 +314,7 @@ namespace SnpprTests
             Push(pv, "Nummer"); Thread.Sleep(300); Screenshot("z-nummernmenue").Dispose(); click(80, 460); click(130, 460); Check(last() == "2", "Nummern 1 und 2: " + last());
             Menu(pv, "Nummer", "Große Buchstaben"); click(180, 460); click(230, 460); click(280, 460); Check(last() == "C", "Buchstaben A bis C: " + last());
             Menu(pv, "Nummer", "Kleine Buchstaben"); click(330, 460); Check(last() == "a", "Kleiner Buchstabe: " + last());
-            var dbl = at(330, 460); Click(dbl.X, dbl.Y); Click(dbl.X, dbl.Y); Thread.Sleep(250); Key(Keys.Y); Key(Keys.Enter); Thread.Sleep(150); click(380, 460); click(430, 460); Check(last() == "aa", "Zählt vom geänderten Buchstaben weiter: " + last());
+            Thread.Sleep(700); var dbl = at(330, 460); Click(dbl.X, dbl.Y); Click(dbl.X, dbl.Y); Thread.Sleep(250); Key(Keys.Y); Key(Keys.Enter); Thread.Sleep(150); click(380, 460); click(430, 460); Check(last() == "aa", "Zählt vom geänderten Buchstaben weiter: " + last());
 
             // Symbole
             Push(pv, "Symbol"); Thread.Sleep(300); Screenshot("z-symbolmenue").Dispose(); Push(Wait("snppr Menü", 3000), "Stern"); click(560, 460); var star = c.Notes.Last(); Check(star.Kind == Tool.Symbol && star.Text == "star" && Math.Abs(star.Rect.Width - 52 * s) <= 2, "Symbol per Klick: " + star.Text + " " + star.Rect.Width);

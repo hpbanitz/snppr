@@ -68,7 +68,8 @@ namespace Snppr
         public ToolButton()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
-            SetStyle(ControlStyles.Selectable, false); BackColor = Color.Transparent; Cursor = Cursors.Hand; AccessibleRole = AccessibleRole.PushButton;
+            SetStyle(ControlStyles.Selectable | ControlStyles.StandardDoubleClick, false);      // schnelle Klicks zählen einzeln
+            BackColor = Color.Transparent; Cursor = Cursors.Hand; AccessibleRole = AccessibleRole.PushButton;
         }
         protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
@@ -103,7 +104,7 @@ namespace Snppr
         }
         public float Zoom { get { return (float)Math.Pow(2, value); } set { float v = Math.Max(-End, Math.Min(End, (float)Math.Log(value, 2))); if (v == this.value) return; this.value = v; AccessibleDescription = Math.Round(value * 100) + " %"; Invalidate(); } }
         float Pad { get { return 8 * K; } }
-        void Pick(int x) { float v = ((x - Pad) / (Width - 2 * Pad) * 2 - 1) * End; v = Math.Max(-End, Math.Min(End, v)); if (Math.Abs(v) < 0.12f) v = 0; if (Picked != null) Picked((float)Math.Pow(2, v)); }
+        void Pick(int x) { float v = ((x - Pad) / (Width - 2 * Pad) * 2 - 1) * End; v = Math.Max(-End, Math.Min(End, v)); if (Math.Abs(v) < 0.2f) v = 0; if (Picked != null) Picked((float)Math.Pow(2, v)); }
         protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button == MouseButtons.Left) { drag = true; Pick(e.X); } }
         protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (drag) Pick(e.X); }
         protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); drag = false; }
