@@ -64,11 +64,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if busy || Overlay.active || bar != nil { return }
         if c == .shelf { showShelf(); return }
         if !Capture.allowed { CGRequestScreenCaptureAccess(); main.window.present(); return }
-        busy = true; Toast.hide(); let active = NSApp.isActive, hidden = [main.window, settings?.window, shelf?.window].compactMap { $0 }.filter { $0.isVisible }; hidden.forEach { $0.orderOut(nil) }
+        busy = true; Toast.hide(); let active = NSApp.isActive, hidden = [main.window, settings?.window, shelf?.window].compactMap { $0 }.filter { $0.isVisible }
+        // Je Fenster merken, welches direkt davor lag, damit es nach einem Abbruch wieder an derselben Stelle steht.
+        let ids = Capture.windows().map { Int($0.id) }, above = hidden.map { w in ids.firstIndex(of: w.windowNumber).flatMap { $0 > 0 ? ids[$0 - 1] : nil } }
+        hidden.forEach { $0.orderOut(nil) }
         if active && !hidden.isEmpty && Preview.all.isEmpty { yield() }
         DispatchQueue.main.asyncAfter(deadline: .now() + (fromUI || !hidden.isEmpty ? 0.3 : 0)) { self.take(c) { got in
             // Abgebrochen: alles wieder so hinstellen wie vorher. Nach einer Aufnahme bleibt das Hauptfenster weg.
-            hidden.filter { !got || $0 !== self.main.window }.reversed().forEach { $0.orderFront(nil) }
+            for (w, a) in zip(hidden, above) where !got || w !== self.main.window { if let a = a, !active { w.order(.below, relativeTo: a) } else { w.orderFront(nil) } }
             if !got && active && !hidden.isEmpty { NSApp.activate(ignoringOtherApps: true); hidden[0].makeKey() }
             Window.open.removeAll { !$0.isVisible && !$0.isMiniaturized }; Window.policy(); self.busy = false
         } }

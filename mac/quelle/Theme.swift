@@ -152,9 +152,9 @@ class Window: NSWindow, NSWindowDelegate {
         closed?(); Window.open.removeAll { $0 === self }
         DispatchQueue.main.async { Window.policy() }
     }
-    /// Normale App mit Symbol im Dock, denn das Symbol oben kann bei voller Menüleiste fehlen. Wer das abschaltet, hat es nur bei offenen Fenstern.
+    /// Mit offenen Fenstern eine normale App (Dock, Cmd+Tab), sonst nur das Symbol in der Menüleiste.
     static func policy() {
-        let want: NSApplication.ActivationPolicy = open.isEmpty && !Settings.dock ? .accessory : .regular
+        let want: NSApplication.ActivationPolicy = open.isEmpty ? .accessory : .regular
         if NSApp.activationPolicy() != want { NSApp.setActivationPolicy(want) }
     }
 }

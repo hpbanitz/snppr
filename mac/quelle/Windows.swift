@@ -54,7 +54,6 @@ final class SettingsWindow {
         s.addArrangedSubview(Check("Beim Anmelden starten", Settings.autostart) { on in
             do { try Settings.setAutostart(on); return true } catch { _ = alert("Das ließ sich nicht umstellen", error.localizedDescription + "\n\nLiegt snppr im Ordner „Programme“?"); return false }
         })
-        s.addArrangedSubview(Check("Symbol immer im Dock zeigen", Settings.dock) { Settings.dock = $0; Window.policy(); return true })
         s.addArrangedSubview(Check("Jede Aufnahme sofort in die Zwischenablage kopieren", Settings.autoCopy) { Settings.autoCopy = $0; return true })
         let cd = Check("Vor Videos 3 Sekunden herunterzählen", Settings.countdown) { Settings.countdown = $0; return true }; s.addArrangedSubview(cd); s.setCustomSpacing(16, after: cd)
         s.addArrangedSubview(Theme.label("Videos speichern in", 15, .bold))

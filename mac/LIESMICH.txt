@@ -17,9 +17,9 @@ Freigabe neu erteilen. Sonst steht der Schalter auf "ein", und snppr darf trotzd
 macOS fragt später ab und zu nach, ob snppr den Bildschirm weiter aufnehmen darf. Das ist Absicht von Apple und
 lässt sich nicht abschalten.
 
-Nach dem Schließen der Fenster läuft snppr weiter und ist über das Fisch-Symbol im Dock und oben in der Menüleiste
-erreichbar. Das Dock-Symbol lässt sich in den Einstellungen abschalten. Ist die Menüleiste voll, blendet macOS Symbole
-aus. Beenden: Symbol oben anklicken, "snppr beenden".
+Nach dem Schließen der Fenster läuft snppr als Fisch-Symbol oben in der Menüleiste weiter. Ist es nicht zu sehen, ist die
+Leiste voll oder ein Programm wie Bartender blendet es aus. Ein Doppelklick auf snppr öffnet die Übersicht immer.
+Beenden: Symbol anklicken, "snppr beenden".
 
 Tastenkürzel (alle änderbar unter "Einstellungen")
 - Bereich oder Fenster     Ctrl+Umschalt+1     aufziehen oder anklicken; Enter nimmt den ganzen Bildschirm

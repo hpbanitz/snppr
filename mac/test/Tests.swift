@@ -228,8 +228,9 @@ func vorn() {
     check(order().first == me, "Reihenfolge der fremden Fenster bleibt")
     key(53); nap(1.5); shot("32-nach-esc"); log("  nach Esc: \(order())")
     check(windows().contains { $0.1 == "snppr" }, "Hauptfenster nach Esc wieder da"); check(order().filter { $0 != "snppr" }.first == me, "Reihenfolge nach Esc bleibt")
-    close("snppr"); nap(1.5); check(NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular, "Symbol bleibt im Dock"); shot("33-dock")
-    key(digit[0], cs); nap(2); key(53); nap(1); check(p.isRunning && NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular, "Kürzel und Esc: snppr läuft weiter, Symbol im Dock"); p.terminate()
+    DispatchQueue.main.sync { win.makeKeyAndOrderFront(nil); app.activate(ignoringOtherApps: true) }; nap(1.5); let before = order(); log("  per Kürzel, vorher: \(before)")
+    key(digit[0], cs); nap(2.5); key(53); nap(1.5); let l = order(); log("  per Kürzel, nach Esc: \(l)"); shot("33-kuerzel")
+    check(l == before && l.first == me, "Kürzel und Esc: alles liegt wie vorher"); p.terminate()
 }
 hidpi(); let app = NSApplication.shared; app.setActivationPolicy(.regular)
 win.title = "Testfenster"; win.backgroundColor = .windowBackgroundColor; for v in [pattern, block, texts, drop] { win.contentView!.addSubview(v) }; win.makeKeyAndOrderFront(nil); app.activate(ignoringOtherApps: true)
