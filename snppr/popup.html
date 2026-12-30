@@ -28,6 +28,11 @@
   button svg .solid { fill: currentColor; }
   kbd { font: 11.5px/1 system-ui, sans-serif; color: var(--muted); white-space: nowrap; }
   hr { margin: 7px 8px; border: 0; border-top: 1px solid var(--line); }
+  /* Untereintrag von „Bereich auswählen“, bündig mit dessen Text */
+  button.sub { gap: 8px; width: calc(100% - 43px); margin: -2px 0 4px 43px; padding: 5px 8px; font-size: 13px; color: var(--muted); }
+  button.sub[hidden] { display: none; }
+  button.sub svg { width: 16px; height: 16px; flex: none; }
+  main button.sub:hover { color: var(--text); }
   #video i { background: var(--rec-tint); color: var(--rec); }
   main button:hover i, main button:focus-visible i { background: var(--brand); color: var(--bg); }
   main #video:hover i, main #video:focus-visible i { background: var(--rec); color: var(--bg); }
@@ -45,7 +50,7 @@
   <main>
     <button data-mode="full"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M12 7.5v9M9 13.5l3 3 3-3"/></svg></i><span>Ganze Seite</span><kbd></kbd></button>
     <button data-mode="region"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/></svg></i><span>Bereich auswählen</span><kbd></kbd></button>
-    <button data-mode="repeat"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4"/></svg></i><span>Letzten Bereich wiederholen</span><kbd></kbd></button>
+    <button data-mode="repeat" class="sub" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4"/></svg><span>Letzten wiederholen</span><kbd></kbd></button>
     <button data-mode="element"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="13" height="11" rx="2"/><path d="m12.5 11 7.5 3.2-3.3 1.2-1.3 3.4z" class="solid"/></svg></i><span>Element auswählen</span><kbd></kbd></button>
     <button data-mode="visible"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18"/></svg></i><span>Sichtbarer Bereich</span><kbd></kbd></button>
     <hr>
@@ -53,6 +58,7 @@
   </main>
   <div id="error" role="alert"></div>
   <footer><button id="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14h8"/></svg><span>Tastenkürzel ändern</span></button><button id="site" title="Webseite öffnen">snppr.de</button></footer>
+  <script src="db.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

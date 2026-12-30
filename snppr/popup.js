@@ -29,6 +29,18 @@ document.getElementById('site').addEventListener('click', async () => {
   window.close();
 });
 
+// Untereintrag erst zeigen, wenn es einen letzten Bereich gibt.
+sfGet(SF_REGION).then((rec) => {
+  if (!rec) return;
+  const btn = document.querySelector('button[data-mode="repeat"]');
+  const size = rec.region.w + ' × ' + rec.region.h;
+  btn.title = size;
+  // Ohne eigenes Kürzel steht dort die Größe.
+  const kbd = btn.querySelector('kbd');
+  if (!kbd.textContent) kbd.textContent = size;
+  btn.hidden = false;
+}).catch(() => {});
+
 chrome.commands.getAll().then((cmds) => {
   for (const c of cmds) {
     c.shortcut = (c.shortcut || '').replace('Umschalttaste', 'Umschalt');
