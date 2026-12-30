@@ -55,6 +55,7 @@ Bauen: `dotnet build windows/quelle/snppr.csproj -c Release -o bau` (auch unter 
 - **Neu in 1.2.0 geprüft:** Text kopieren per Kürzel (Umlaute, ß, Datum, Beträge), hohes Bild mit 300 Zeilen, Menüs und Sprechblasen von Edge und Chrome ohne Schattenrand, Ablösen einer laufenden Fassung, Autostart zeigt auf den neuen Ordner.
 - **Videoanfang gemessen:** Ein Testfenster zeigte die Uhrzeit als Bildmuster. Das erste Bild der Datei lag 0 bis 50 ms nach dem Startbefehl, das letzte am Stoppbefehl.
 - **Neu in 1.2.1 geprüft:** echter Systemton und echtes Mikrofon über ein virtuelles Tongerät (VB-CABLE, wird nur auf dem Testrechner eingerichtet): Tonhöhe, Lautstärke, linke und rechte Seite stimmen, keine Lücken über 10 ms. Nicht geprüft: echte Soundkarten, Bluetooth-Kopfhörer, Gerätewechsel während der Aufnahme.
+- **Neu in 1.3.0 geprüft:** stehender Rahmen mit Anfassern und Verschieben, Einrasten mit Alt, feste Größe aus Menü und getippt, Tauschen, Pfeiltasten, zu große Maße, Taste W, Link im Hauptfenster, Video mit fester Größe und neuem Namen. Jede Aufnahme hatte auf den Bildpunkt genau das gewählte Maß, bei 100 % und 150 %.
 - **Nicht geprüft:** Windows 10 und 11 als Heimversion, deutsche Tastatur, mehrere Bildschirme, HDR, 4K-Video, Windows 7 und 8, Umstellen der Kürzel von Hand, Autostart.
 
 ## Offene Punkte
