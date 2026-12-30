@@ -281,7 +281,7 @@ final class OverlayView: NSView {
 
     private var help: String {
         if edit != nil { return "Seiten und Ecken ziehen  ·  innen verschieben  ·  Enter oder „\(go.title)“  ·  Esc: abbrechen" }
-        if fixed != nil { return "Rahmen platzieren und klicken  ·  Pfeiltasten: 1 Bildpunkt, mit Umschalt 10  ·  Enter: aufnehmen  ·  Esc: abbrechen" }
+        if fixed != nil { return "Rahmen platzieren und klicken  ·  Pfeiltasten: 1 Bildpunkt, mit Umschalt 10  ·  Enter: \(mode == .video ? "übernehmen" : "aufnehmen")  ·  Esc: abbrechen" }
         return mode.help
     }
     /// Leiste und Knopf neu anordnen. Beide weichen dem stehenden Rahmen nach unten aus, sonst wären seine Anfasser verdeckt.
@@ -300,7 +300,7 @@ final class OverlayView: NSView {
         NSColor(white: 0, alpha: 0.42).setFill(); dim.fill()
         if let h = hole {
             (fit != nil || set != nil && sel == nil ? Theme.petrol : Theme.amber).setStroke(); let p = NSBezierPath(rect: h.insetBy(dx: -1, dy: -1)); p.lineWidth = 2; p.stroke()
-            let s = peek != nil ? text(h) + " · letzter Bereich" : fit?.label ?? (sel == nil && edit == nil && set != nil ? text(h) + " · Klick nimmt auf" : text(h))
+            let s = peek != nil ? text(h) + " · letzter Bereich" : fit?.label ?? (sel == nil && edit == nil && set != nil ? text(h) + (mode == .video ? " · Klick übernimmt" : " · Klick nimmt auf") : text(h))
             tag(s, NSPoint(x: h.minX, y: h.minY > 40 ? h.minY - 36 : h.minY + 12), 12)
             if peek == nil && edit != nil {
                 for x in [h.minX, h.midX, h.maxX] { for y in [h.minY, h.midY, h.maxY] where x != h.midX || y != h.midY {

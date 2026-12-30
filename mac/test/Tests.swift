@@ -282,6 +282,8 @@ func rahmen() {
     }
     let n = list(hist, "png").count; key(digit[0], cs); nap(2); mouse(.mouseMoved, P(900, 600)); type("5000x5000"); nap(0.3); shot("57-zu-gross"); key(36); nap(1); check(list(hist, "png").count == n, "Zu großes Maß wird nicht aufgenommen"); key(53); nap(1)
     key(digit[0], cs); nap(2); drag(P(900, 300), P(1200, 600)); let b = place(block); click(P(b.midX, b.midY)); nap(1); check(list(hist, "png").count == n, "Klick neben den Rahmen verwirft ihn nur"); shot("58-verworfen"); key(53); nap(1); check(list(hist, "png").count == n && p.isRunning, "Esc bricht danach ab")
+    _ = go("Rahmen unter der Leiste", 700, 440, "700.0 20.0 700 440") { drag(P(700, 60), P(1400, 500)); nap(0.3); shot("61-oben"); drag(P(1050, 60), P(1050, 20)); drag(P(1050, 500), P(1050, 460)); nap(0.3); key(36) }
+    _ = go("Wiederherstellen", 800, 600, "300.0 200.0 800 600") { drag(P(300, 200), P(700, 500)); type("800x600"); nap(0.3); key(36) }
     NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: appPath).absoluteURL, configuration: .init()); nap(2); shot("59-uebersicht")
     if let m = attr(AXUIElementCreateApplication(pid), "AXExtrasMenuBar"), let i = (attr(m as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement])?.first { let f = frame(i); click(P(f.midX, f.midY)); nap(1); shot("60-menue"); key(53); nap(0.5) }
     _ = go("Übersicht wiederholt", 800, 600, "300.0 200.0 800 600", open: false) { check(ui("Letzten Bereich wiederholen"), "Knopf in der Übersicht") }
