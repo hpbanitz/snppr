@@ -75,7 +75,7 @@ final class OverlayView: NSView {
     init(frame: NSRect, screen: NSScreen, shot: Shot, windows: [OpenWindow], mode: Overlay.Mode, choice: Overlay.Choice, finish: @escaping (Pick?) -> Void) {
         self.screen = screen; self.shot = shot; self.windows = windows; self.mode = mode; self.choice = choice; self.finish = finish
         super.init(frame: frame); setAccessibilityLabel("snppr Auswahl")
-        if mode != .text { go.translatesAutoresizingMaskIntoConstraints = true; go.isHidden = true; addSubview(go); addSubview(bar); refresh() }
+        if mode != .text { go.setFrameSize(go.fittingSize); go.translatesAutoresizingMaskIntoConstraints = true; go.isHidden = true; addSubview(go); addSubview(bar); refresh() }
     }
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }

@@ -49,6 +49,8 @@ func place(_ v: NSView) -> CGRect { DispatchQueue.main.sync { let r = win.conver
 let src = CGEventSource(stateID: .hidSystemState)
 func key(_ k: Int, _ f: CGEventFlags = []) { for d in [true, false] { let e = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(k), keyDown: d)!; e.flags = f; e.post(tap: .cghidEventTap); nap(0.03) } }
 func type(_ s: String) { for c in s { var u = Array(String(c).utf16); for d in [true, false] { let e = CGEvent(keyboardEventSource: src, virtualKey: 0, keyDown: d)!; e.flags = []; e.keyboardSetUnicodeString(stringLength: u.count, unicodeString: &u); e.post(tap: .cghidEventTap); nap(0.02) } } }
+/// Ziffern, x und w als echte Tasten; frei gesetzte Zeichen wie in type() gehen selten verloren.
+func taps(_ s: String) { let k: [Character: Int] = ["0": 29, "1": 18, "2": 19, "3": 20, "4": 21, "5": 23, "6": 22, "7": 26, "8": 28, "9": 25, "x": 7, "w": 13]; for c in s { key(k[c]!); nap(0.03) } }
 func mouse(_ t: CGEventType, _ p: CGPoint, clicks: Int64 = 1) { let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!; e.flags = []; e.setIntegerValueField(.mouseEventClickState, value: clicks); e.post(tap: .cghidEventTap); nap(0.03) }
 func click(_ p: CGPoint) { mouse(.mouseMoved, p); nap(0.1); mouse(.leftMouseDown, p); mouse(.leftMouseUp, p); nap(0.15) }
 func drag(_ a: CGPoint, _ b: CGPoint, hold: String? = nil) { mouse(.mouseMoved, a); nap(0.15); mouse(.leftMouseDown, a); for i in 1...(hold == nil ? 10 : 40) { let k = CGFloat(i) / (hold == nil ? 10 : 40); mouse(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k)) }; nap(0.1); if let h = hold { nap(0.5); mouse(.leftMouseDragged, b); shot(h); mouse(.leftMouseDragged, b); nap(0.3) }; mouse(.leftMouseUp, b); nap(0.15) }
@@ -270,12 +272,12 @@ func rahmen() {
     }
     let two = go("Kürzel wiederholt", 500, 360, "291.0 230.0 500 360", open: false) { mouse(.mouseMoved, P(1500, 900)); key(26, cs) }
     if let a = one, let b = two { let l = stride(from: 5, to: 495, by: 35).flatMap { x in stride(from: 5, to: 355, by: 35).map { (x, $0) } }, same = l.filter { near(px(a, $0.0, $0.1), px(b, $0.0, $0.1)) }.count; check(same > l.count * 9 / 10, "Wiederholung zeigt dieselbe Stelle (\(same) von \(l.count) Proben)") }
-    _ = go("Getipptes Maß", 1200, 630, "200.0 185.0 1200 630") { mouse(.mouseMoved, P(790, 500)); type("1200x630"); nap(0.2); mouse(.mouseMoved, P(800, 500)); nap(0.4); shot("52-getippt"); click(P(800, 500)) }
-    _ = go("Pfeiltasten", 640, 480, "481.0 250.0 640 480") { type("640x480"); mouse(.mouseMoved, P(800, 500)); nap(0.2); key(124); key(126, .maskShift); nap(0.2); key(36) }
-    _ = go("Taste W", 640, 480, "481.0 250.0 640 480") { mouse(.mouseMoved, P(1500, 900)); nap(0.2); type("w") }
+    _ = go("Getipptes Maß", 1200, 630, "200.0 185.0 1200 630") { mouse(.mouseMoved, P(790, 500)); taps("1200x630"); nap(0.2); mouse(.mouseMoved, P(800, 500)); nap(0.4); shot("52-getippt"); click(P(800, 500)) }
+    _ = go("Pfeiltasten", 640, 480, "481.0 250.0 640 480") { taps("640x480"); mouse(.mouseMoved, P(800, 500)); nap(0.2); key(124); key(126, .maskShift); nap(0.2); key(36) }
+    _ = go("Taste W", 640, 480, "481.0 250.0 640 480") { mouse(.mouseMoved, P(1500, 900)); nap(0.2); taps("w") }
     _ = go("Aus der Liste", 1280, 720, "360.0 240.0 1280 720") { check(ui("Größe ▾"), "Liste öffnen"); shot("53-liste"); check(ui("1280 × 720"), "1280 × 720 wählen"); mouse(.mouseMoved, P(1000, 600)); nap(0.3); shot("54-gewaehlt"); click(P(1000, 600)) }
-    _ = go("Tauschen", 480, 640, nil) { type("640x480"); check(ui("⇄"), "Tauschen"); mouse(.mouseMoved, P(900, 600)); nap(0.2); click(P(900, 600)) }
-    _ = go("Maß für stehenden Rahmen, Knopf", 800, 600, "300.0 200.0 800 600") { drag(P(300, 200), P(700, 500)); type("800x600"); nap(0.4); shot("55-stehend-getippt"); check(ui("Aufnehmen"), "Knopf Aufnehmen") }
+    _ = go("Tauschen", 480, 640, nil) { taps("640x480"); check(ui("⇄"), "Tauschen"); mouse(.mouseMoved, P(900, 600)); nap(0.2); click(P(900, 600)) }
+    _ = go("Maß für stehenden Rahmen, Knopf", 800, 600, "300.0 200.0 800 600") { drag(P(300, 200), P(700, 500)); taps("800x600"); nap(0.4); shot("55-stehend-getippt"); check(ui("Aufnehmen"), "Knopf Aufnehmen") }
     _ = go("Umschalt nimmt sofort auf", 400, 300, "300.0 200.0 400 300") {
         mouse(.mouseMoved, P(300, 200)); nap(0.2); mouse(.leftMouseDown, P(300, 200)); mouse(.leftMouseDragged, P(500, 400)); mouse(.leftMouseDragged, P(700, 500))
         let e = CGEvent(mouseEventSource: src, mouseType: .leftMouseUp, mouseCursorPosition: P(700, 500), mouseButton: .left)!; e.flags = .maskShift; e.post(tap: .cghidEventTap)
@@ -284,10 +286,10 @@ func rahmen() {
         drag(P(300, 200), P(700, 500)); func m(_ t: CGEventType, _ p: CGPoint, _ f: CGEventFlags) { let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!; e.flags = f; e.post(tap: .cghidEventTap); nap(0.05) }
         m(.leftMouseDown, P(702, 501), []); m(.leftMouseDragged, P(900, 700), []); m(.leftMouseDragged, P(1080, 790), .maskAlternate); nap(0.4); shot("56-ecke-einrasten"); m(.leftMouseUp, P(1080, 790), .maskAlternate); nap(0.3); key(36)
     }
-    let n = list(hist, "png").count; key(digit[0], cs); nap(2); mouse(.mouseMoved, P(900, 600)); type("5000x5000"); nap(0.3); shot("57-zu-gross"); key(36); nap(1); check(list(hist, "png").count == n, "Zu großes Maß wird nicht aufgenommen"); key(53); nap(1)
+    let n = list(hist, "png").count; key(digit[0], cs); nap(2); mouse(.mouseMoved, P(900, 600)); taps("5000x5000"); nap(0.3); shot("57-zu-gross"); key(36); nap(1); check(list(hist, "png").count == n, "Zu großes Maß wird nicht aufgenommen"); key(53); nap(1)
     key(digit[0], cs); nap(2); drag(P(900, 300), P(1200, 600)); let b = place(block); click(P(b.midX, b.midY)); nap(1); check(list(hist, "png").count == n, "Klick neben den Rahmen verwirft ihn nur"); shot("58-verworfen"); key(53); nap(1); check(list(hist, "png").count == n && p.isRunning, "Esc bricht danach ab")
     _ = go("Rahmen unter der Leiste", 700, 440, "700.0 20.0 700 440") { drag(P(700, 60), P(1400, 500)); nap(0.3); shot("61-oben"); drag(P(1050, 60), P(1050, 20)); drag(P(1050, 500), P(1050, 460)); nap(0.3); key(36) }
-    _ = go("Wiederherstellen", 800, 600, "300.0 200.0 800 600") { drag(P(300, 200), P(700, 500)); type("800x600"); nap(0.3); key(36) }
+    _ = go("Wiederherstellen", 800, 600, "300.0 200.0 800 600") { drag(P(300, 200), P(700, 500)); taps("800x600"); nap(0.3); key(36) }
     NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: appPath).absoluteURL, configuration: .init()); nap(2); shot("59-uebersicht")
     if let m = attr(AXUIElementCreateApplication(pid), "AXExtrasMenuBar"), let i = (attr(m as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement])?.first { let f = frame(i); click(P(f.midX, f.midY)); nap(1); shot("60-menue"); key(53); nap(0.5) }
     _ = go("Übersicht wiederholt", 800, 600, "300.0 200.0 800 600", open: false) { check(ui("Letzten Bereich wiederholen"), "Knopf in der Übersicht") }
