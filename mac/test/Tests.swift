@@ -309,7 +309,7 @@ func zeiger() {
     func at(_ l: String) -> CGPoint? { all(AXUIElementCreateApplication(pid)).first { (attr($0, kAXTitleAttribute) as? String) == l || (attr($0, kAXDescriptionAttribute) as? String) == l }.map(frame).map { P($0.midX, $0.midY) } }
     func press() { mouse(.leftMouseDown, here); mouse(.leftMouseUp, here); nap(0.4) }
     func pull(_ b: CGPoint) { mouse(.leftMouseDown, here); for i in 1...10 { let k = Double(i) / 10; mouse(.leftMouseDragged, P(here.x + (b.x - here.x) * k, here.y + (b.y - here.y) * k)) }; mouse(.leftMouseUp, b); here = b; nap(0.4) }
-    glide(P(1400, 1000)); key(digit[0], cs); nap(2.5); glide(P(1300, 950)); want("vor dem Aufziehen", "Kreuz")
+    glide(P(1400, 1000)); key(digit[0], cs); wait(20) { at("Größe ▾") != nil }; nap(1.2); want("gleich nach dem Öffnen, Maus ruht", "Kreuz"); glide(P(1300, 950)); want("vor dem Aufziehen", "Kreuz")
     guard let size = at("Größe ▾") else { check(false, "Leiste nicht gefunden"); return }
     glide(size); want("Leiste ohne Rahmen", "Pfeil"); glide(P(700, 300)); want("zurück aus der Leiste", "Kreuz"); pull(P(1200, 700))
     glide(P(950, 500)); want("im Rahmen", "Hand"); glide(P(850, 300)); want("obere Kante", "hoch/runter"); glide(size); want("von der Kante in die Leiste", "Pfeil")

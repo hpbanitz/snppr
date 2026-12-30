@@ -53,7 +53,8 @@ final class Overlay {
             v.autoresizingMask = [.width, .height]; host.addSubview(v); choice.views.append(v); p.contentView = host; p.setFrame(s.frame, display: true); p.orderFrontRegardless(); panels.append(p)
             if s == mouse { p.makeKeyAndOrderFront(nil); p.makeFirstResponder(v); v.follow() }
         }
-        NSCursor.crosshair.set()
+        // Bis macOS die neuen Fenster unter der Maus kennt, bleibt set() wirkungslos; bei ruhender Maus deshalb wiederholen.
+        choice.views.forEach { v in for t in [0, 0.1, 0.3, 0.8] { v.repoint(after: t) } }
     }
     private func finish(_ r: Pick?) {
         guard Overlay.current === self else { return }
@@ -128,8 +129,8 @@ final class OverlayView: NSView {
     private func point(at p: NSPoint) { point(covered(p) ? .arrow : cursor(p)) }
     private func covered(_ p: NSPoint) -> Bool { [bar, go].contains { $0.superview != nil && !$0.isHidden && $0.frame.contains(p) } }
     /// Auch ohne Mausbewegung, etwa wenn die Liste zuklappt oder der Rahmen unter der Maus seine Größe ändert.
-    private func repoint() {
-        DispatchQueue.main.async { [weak self] in
+    func repoint(after t: Double = 0) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in
             guard let s = self, s.window != nil, !s.busy else { return }; let g = NSEvent.mouseLocation, p = NSPoint(x: g.x - s.screen.frame.minX, y: s.screen.frame.maxY - g.y)
             if s.bounds.contains(p) { s.point(at: p) }
         }
