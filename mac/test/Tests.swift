@@ -253,7 +253,10 @@ func rahmen() {
     func P(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
     func saved() -> String { CFPreferencesAppSynchronize("de.snppr.mac" as CFString); return (CFPreferencesCopyAppValue("LetzterBereich" as CFString, "de.snppr.mac" as CFString) as? String ?? "").split(separator: ";").dropFirst().joined(separator: " ") }
     func ui(_ l: String) -> Bool {
-        let a = AXUIElementCreateApplication(pid); var e: AXUIElement?
+        let a = AXUIElementCreateApplication(pid); var e: AXUIElement?; let t0 = Date(); var there = false
+        // Hängt die App, zeigt eine Stichprobe ihres Hauptthreads, worin.
+        DispatchQueue.global().asyncAfter(deadline: .now() + 7) { if !there { let f = out.appendingPathComponent("haenger-\(Int(Date().timeIntervalSince1970)).txt"), q = Process(); q.executableURL = URL(fileURLWithPath: "/usr/bin/sample"); q.arguments = ["\(pid)", "1", "-file", f.path]; try? q.run(); q.waitUntilExit(); log("  STICHPROBE nach 7 s bei \(l)\n" + ((try? String(contentsOf: f, encoding: .utf8)) ?? "leer").split(separator: "\n").prefix(90).joined(separator: "\n")) } }
+        defer { there = true; let d = Date().timeIntervalSince(t0); if d > 3 { log(String(format: "  Suche nach \(l) dauerte %.1f s", d)) } }
         wait(4) { e = (all(a) + windows().flatMap { all($0.0) }).first { (attr($0, kAXTitleAttribute) as? String) == l || (attr($0, kAXDescriptionAttribute) as? String) == l }; return e != nil }
         guard let x = e else { log("  nicht gefunden: \(l)"); return false }; let f = frame(x); click(P(f.midX, f.midY)); nap(0.3); return true
     }
