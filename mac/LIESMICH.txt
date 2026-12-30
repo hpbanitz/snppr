@@ -1,4 +1,4 @@
-snppr für Mac 1.3.0 (Beta)
+snppr für Mac 1.3.1 (Beta)
 ==========================
 
 Bildschirmfotos, Text aus Bildern und Videos in jedem Programm. Für macOS 13 und neuer, Intel und Apple Silicon.

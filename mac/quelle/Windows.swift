@@ -21,7 +21,7 @@ final class MainWindow {
         let head = rowOf([logo, names], 12); s.addArrangedSubview(head); s.setCustomSpacing(14, after: head)
         if !had {
             let card = ColorView(Theme.cream, border: Theme.amber, radius: 10); card.translatesAutoresizingMaskIntoConstraints = false; card.widthAnchor.constraint(equalToConstant: w).isActive = true
-            let t = Theme.wrapping("macOS lässt snppr noch nicht auf den Bildschirm sehen. „Erlauben“ klicken, in den Systemeinstellungen snppr einschalten, danach snppr neu starten.", 12.5, Theme.text); t.preferredMaxLayoutWidth = w - 28
+            let t = Theme.wrapping("macOS lässt snppr noch nicht auf den Bildschirm sehen. „Erlauben“ klicken, in den Systemeinstellungen snppr einschalten, danach snppr neu starten.\n\nSteht der Schalter dort schon auf „ein“, gehört er zu einer älteren Fassung: snppr in der Liste markieren, mit „−“ entfernen, dann hier noch einmal „Erlauben“ klicken.", 12.5, Theme.text); t.preferredMaxLayoutWidth = w - 28
             let c = NSStackView(views: [t, rowOf([Button("Erlauben", "lock.open", .primary) { CGRequestScreenCaptureAccess(); Capture.openSettings("Privacy_ScreenCapture") }, Button("snppr neu starten", "arrow.clockwise") { App.shared.restart() }])])
             c.orientation = .vertical; c.alignment = .leading; c.spacing = 10; c.translatesAutoresizingMaskIntoConstraints = false; card.addSubview(c)
             NSLayoutConstraint.activate([c.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14), c.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14), c.topAnchor.constraint(equalTo: card.topAnchor, constant: 12), c.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -12)])
