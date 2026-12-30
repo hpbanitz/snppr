@@ -121,7 +121,7 @@ namespace SnpprTests
             Application.EnableVisualStyles();
             Console.WriteLine("Bildschirm " + SystemInformation.VirtualScreen);
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
-            foreach (var step in new Dictionary<string, Action> { { "ton", RealSound }, { "video", Videos }, { "app", AppTests }, { "rahmen", Frames }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
+            foreach (var step in new Dictionary<string, Action> { { "ton", RealSound }, { "video", Videos }, { "zeichnen", Drawing }, { "app", AppTests }, { "rahmen", Frames }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
             {
                 if (only != "" && only != step.Key) continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
@@ -270,6 +270,76 @@ namespace SnpprTests
         static Point Mid(AutomationElement e) { var r = e.Current.BoundingRectangle; return new Point((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2)); }
         static void Push(IntPtr w, string name, int nth = 0) { var e = Find(w, name, nth); if (e == null) return; var p = Mid(e); Click(p.X, p.Y); Thread.Sleep(150); }
 
+        static void Menu(IntPtr w, string button, string item) { Push(w, button); var m = Wait("snppr Menü", 3000); if (m == IntPtr.Zero) Check(false, "Menü " + button); else Push(m, item); }
+
+        /// Zeichenwerkzeuge, Menüs und Ansicht der Vorschau, mit echter Maus und Tastatur.
+        static void Drawing()
+        {
+            Settings.Load(); foreach (var t in new[] { "Arrow", "Line", "Pen", "Frame", "Text", "Number", "Symbol", "Marker" }) Settings.Set("Stil." + t, ""); Settings.Set("Form", ""); Settings.Set("Zaehlweise", "");
+            clock.Invoke((Action)(() => clock.Hide())); float s = Native.ScaleOf(clock);
+            var img = new Bitmap(1000, 560); using (var g = Graphics.FromImage(img)) { g.Clear(Color.White); using (var b = new SolidBrush(Styles.Deep)) g.FillRectangle(b, 500, 0, 500, 560); }
+            for (int y = 0; y < 40; y++) for (int x = 0; x < 40; x++) img.SetPixel(x, y, (x + y) % 2 == 0 ? Color.Black : Color.White);
+            string file = Path.Combine(Path.GetTempPath(), "zeichnen.png"); img.Save(file); PreviewForm f = null; Canvas c = null;
+            Action<Bitmap> open = b => { clock.Invoke((Action)(() => { f = new PreviewForm(b, null, file); f.Show(); })); c = (Canvas)typeof(PreviewForm).GetField("canvas", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(f); Wait("snppr – Aufnahme"); Thread.Sleep(400); };
+            Func<int, int, Point> at = (x, y) => (Point)clock.Invoke((Func<Point>)(() => { var o = (Point)typeof(Canvas).GetProperty("Origin", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(c, null); return c.PointToScreen(new Point(o.X + (int)(x * c.Zoom), o.Y + (int)(y * c.Zoom))); }));
+            Action<int, int, int, int> pull = (x, y, x2, y2) => { var p = at(x, y); var q = at(x2, y2); Drag(p.X, p.Y, q.X, q.Y); Up(); Thread.Sleep(80); };
+            Func<string> last = () => c.Notes.Count == 0 ? "" : c.Notes[c.Notes.Count - 1].Text;
+            open(img); IntPtr pv = f.Handle_(); Check(c.Zoom == 1, "Vorschau startet bei 100 %");
+            var a0 = at(0, 0); using (var b = Native.CaptureScreen(new Rectangle(a0.X, a0.Y, 40, 40))) { int bad = 0; for (int y = 0; y < 40; y++) for (int x = 0; x < 40; x++) if (!Near(b.GetPixel(x, y), img.GetPixel(x, y))) bad++; Check(bad == 0, "Originalgröße auf den Bildpunkt: " + bad + " Abweichungen"); }
+
+            // alle Formen in allen Stricharten, hell und dunkel
+            var kinds = new[] { "Linie", "Pfeil", "Freihand", "Rahmen" };
+            for (int k = 0; k < 4; k++)
+            {
+                Menu(pv, "Form", kinds[k]); Check(c.Tool == new[] { Tool.Line, Tool.Arrow, Tool.Pen, Tool.Frame }[k], "Form " + kinds[k]);
+                for (int r = 0; r < 5; r++)
+                {
+                    if (k == 0 && r == 4) Menu(pv, "Strich", "Größe sehr breit"); else if (k == 0 && r == 0) Menu(pv, "Strich", "Größe groß"); else Push(pv, "Strich");
+                    var m = Wait("snppr Menü", 3000); Push(m, Rough.Names[r]); if (k == 1 && r == 1) Screenshot("z-strichmenue").Dispose(); Key(Keys.Escape); Thread.Sleep(60);
+                    int x0 = 60 + k * 215, y0 = 70 + r * 62; if (k == 2) { var p = at(x0, y0 + 20); Move(p.X, p.Y); Native.mouse_event(2, 0, 0, 0, IntPtr.Zero); for (int i = 1; i <= 24; i++) { p = at(x0 + i * 7, y0 + 20 + (int)(18 * Math.Sin(i / 2.5))); Move(p.X, p.Y); } Up(); }
+                    else pull(x0, y0 + (k == 3 ? 0 : 34), x0 + 165, y0 + (k == 3 ? 38 : 6));
+                }
+            }
+            Check(c.Notes.Count == 20 && c.Notes.Where((n, i) => n.Rough != i % 5).Count() == 0, "20 Striche in fünf Arten: " + string.Join(" ", c.Notes.Select(n => n.Kind.ToString()[0] + "" + n.Rough).ToArray()));
+            Check(Math.Abs(c.Notes[4].Width - 28 * s) < 1, "Strich sehr breit: " + c.Notes[4].Width);
+            keybd_event(0x10, 0, 0, IntPtr.Zero); Menu(pv, "Form", "Linie"); pull(60, 400, 250, 410); keybd_event(0x10, 0, 2, IntPtr.Zero); var straight = c.Notes.Last(); Check(straight.Kind == Tool.Line && straight.A.Y == straight.B.Y, "Umschalt hält die Linie gerade"); Key(Keys.Delete);
+
+            // Escape schließt erst das Menü, das Werkzeug bleibt
+            Push(pv, "Form"); Thread.Sleep(200); Key(Keys.Escape); Thread.Sleep(200); Check(FindWin("snppr Menü") == IntPtr.Zero && c.Tool == Tool.Line, "Escape schließt nur das Menü");
+            Push(pv, "Form"); Thread.Sleep(400); Push(pv, "Form"); Thread.Sleep(200); Check(FindWin("snppr Menü") == IntPtr.Zero, "Zweiter Klick schließt das Menü");
+
+            // Nummern und Buchstaben: der erste Klick ins Bild zählt, auch wenn das Menü noch offen ist
+            Action<int, int> click = (x, y) => { var p = at(x, y); Click(p.X, p.Y); Thread.Sleep(80); };
+            Push(pv, "Nummer"); Thread.Sleep(300); Screenshot("z-nummernmenue").Dispose(); click(80, 460); click(130, 460); Check(last() == "2", "Nummern 1 und 2: " + last());
+            Menu(pv, "Nummer", "Große Buchstaben"); click(180, 460); click(230, 460); click(280, 460); Check(last() == "C", "Buchstaben A bis C: " + last());
+            Menu(pv, "Nummer", "Kleine Buchstaben"); click(330, 460); Check(last() == "a", "Kleiner Buchstabe: " + last());
+            var dbl = at(330, 460); Click(dbl.X, dbl.Y); Click(dbl.X, dbl.Y); Thread.Sleep(250); Key(Keys.Y); Key(Keys.Enter); Thread.Sleep(150); click(380, 460); click(430, 460); Check(last() == "aa" || last() == "z", "Zählt vom geänderten Buchstaben weiter: " + last());
+
+            // Symbole
+            Push(pv, "Symbol"); Thread.Sleep(300); Screenshot("z-symbolmenue").Dispose(); Push(Wait("snppr Menü", 3000), "Stern"); click(560, 460); var star = c.Notes.Last(); Check(star.Kind == Tool.Symbol && star.Text == "star" && Math.Abs(star.Rect.Width - 52 * s) <= 2, "Symbol per Klick: " + star.Text + " " + star.Rect.Width);
+            Menu(pv, "Symbol", "Warnung"); Menu(pv, "Farbe", "Bernstein"); pull(620, 410, 700, 470); var warn = c.Notes.Last(); Check(warn.Text == "warning" && warn.Rect.Width == warn.Rect.Height && Math.Abs(warn.Rect.Width - 80) <= 2 && warn.Color.ToArgb() == Styles.Amber.ToArgb(), "Symbol aufgezogen: " + warn.Text + " " + warn.Rect.Size);
+            Push(pv, "Größe groß"); Thread.Sleep(150); Check(Math.Abs(c.Notes.Last().Rect.Width - 84 * s) <= 2, "Symbolgröße geändert: " + c.Notes.Last().Rect.Width);
+            Menu(pv, "Symbol", "Mauszeiger"); Menu(pv, "Farbe", "Creme"); click(800, 460); Screenshot("z-optionen-symbol").Dispose();
+
+            // Anzeige und fertiges Bild müssen gleich sein
+            Key(Keys.Escape); Key(Keys.Escape); Move(5, 5); Thread.Sleep(200); Screenshot("z-alles").Dispose(); Bitmap done = null; clock.Invoke((Action)(() => done = c.Render())); var z0 = at(0, 0);
+            using (var seen = Native.CaptureScreen(new Rectangle(z0.X, z0.Y, img.Width, Math.Min(img.Height, c.PointToScreen(new Point(0, c.ClientSize.Height)).Y - z0.Y)))) { int bad = 0; for (int y = 0; y < seen.Height; y++) for (int x = 0; x < seen.Width; x++) if (!Near(seen.GetPixel(x, y), done.GetPixel(x, y))) bad++; Check(bad < 40, "Anzeige und Datei gleich: " + bad + " Abweichungen"); }
+            done.Save(Path.Combine(outDir, "z-fertig.png"));
+            Thread.Sleep(1500); string notes = Path.ChangeExtension(file, ".notizen"); var back = File.Exists(notes) ? File.ReadAllLines(notes).Skip(1).Select(Note.Load).Where(n => n != null).ToList() : new List<Note>();
+            using (var again = new Bitmap(img)) { using (var g = Graphics.FromImage(again)) foreach (var n in back) n.Paint(g); int bad = 0; for (int y = 0; y < again.Height; y += 2) for (int x = 0; x < again.Width; x += 2) if (!Near(again.GetPixel(x, y), done.GetPixel(x, y))) bad++; Check(back.Count == c.Notes.Count && bad == 0, "Gesichert und wieder geladen: " + back.Count + " Objekte, " + bad + " Abweichungen"); }
+            clock.Invoke((Action)f.Close); Thread.Sleep(300);
+
+            // Ansicht: großes Bild
+            var big = new Bitmap(3000, 2000); using (var g = Graphics.FromImage(big)) { g.Clear(Color.White); using (var p = new Pen(Styles.Petrol, 6)) for (int i = 0; i < 3000; i += 100) { g.DrawLine(p, i, 0, i, 2000); g.DrawLine(p, 0, i, 3000, i); } } big.Save(file); try { File.Delete(notes); } catch (IOException) { }
+            open(big); pv = f.Handle_(); Check(c.Zoom == 1 && c.AutoScrollPosition == Point.Empty, "Großes Bild startet bei 100 % oben links"); Screenshot("z-gross-100").Dispose();
+            Push(pv, "Einpassen"); Check(c.Zoom < 0.7 && c.Fitted, "Einpassen: " + c.Zoom); Screenshot("z-gross-eingepasst").Dispose();
+            Push(pv, "Originalgröße"); Check(c.Zoom == 1, "Zurück auf 100 %"); Push(pv, "Ansicht vergrößern"); Check(c.Zoom == 1.25f, "Stufe größer: " + c.Zoom); Push(pv, "Ansicht verkleinern"); Push(pv, "Ansicht verkleinern"); Check(Math.Abs(c.Zoom - 0.8f) < 0.01, "Stufe kleiner: " + c.Zoom);
+            var sl = Mid(Find(pv, "Größe der Ansicht")); Drag(sl.X, sl.Y, sl.X - (int)(30 * s), sl.Y); Up(); Check(c.Zoom > 0.2 && c.Zoom < 0.5, "Regler links: " + c.Zoom); Drag(sl.X - (int)(30 * s), sl.Y, sl.X + (int)(3 * s), sl.Y); Up(); Check(c.Zoom == 1, "Regler rastet bei 100 % ein: " + c.Zoom);
+            Key(Keys.ControlKey, Keys.Add); Check(c.Zoom == 1.25f, "Strg+Plus: " + c.Zoom); Key(Keys.ControlKey, Keys.D0); Check(c.Zoom == 1, "Strg+0: " + c.Zoom);
+            clock.Invoke((Action)f.Close); Thread.Sleep(300);
+        }
+        static IntPtr Handle_(this Form f) { return (IntPtr)clock.Invoke((Func<IntPtr>)(() => f.Handle)); }
+
         /// Ziel wie ein Ordner, Chat oder Formular: nimmt Dateien an.
         sealed class DropForm : Form
         {
@@ -289,12 +359,12 @@ namespace SnpprTests
         {
             var w = Native.ClientBounds(pv); Native.SetForegroundWindow(pv);
             int cx = w.Left + w.Width / 2, cy = w.Top + w.Height / 2 + 20; string entry = Newest();
-            Push(pv, "Pfeil"); Screenshot("7-editor-pfeil").Dispose(); Drag(cx - 100, cy + 60, cx, cy); Up();
+            Menu(pv, "Form", "Pfeil"); Screenshot("7-editor-pfeil").Dispose(); Drag(cx - 100, cy + 60, cx, cy); Up();
             // noch ausgewählt: Farbe und Stärke gelten für den Pfeil
-            var mid = new Rectangle(cx - 60, cy + 20, 20, 20); Check(Has(mid, Theme.Red), "Pfeil ist rot");
-            Push(pv, "Farbe", 4); Push(pv, "Strichstärke 7"); Thread.Sleep(200); Check(Has(mid, Styles.Palette[4]) && !Has(mid, Theme.Red), "Pfeil nachträglich umgefärbt");
-            Key(Keys.ControlKey, Keys.Z); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(150); Check(Has(mid, Theme.Red), "Rückgängig"); Key(Keys.ControlKey, Keys.Y); Thread.Sleep(150); Check(Has(mid, Styles.Palette[4]), "Wiederholen"); Key(Keys.ControlKey, Keys.Y);
-            Push(pv, "Rahmen"); Push(pv, "Variante", 2); Screenshot("7-editor-rahmen").Dispose(); Drag(cx - 180, cy - 90, cx - 60, cy - 40); Up(); Thread.Sleep(150); Check(Has(new Rectangle(cx - 124, cy - 94, 8, 8), Theme.Amber), "Variante Rahmen");
+            var mid = new Rectangle(cx - 60, cy + 20, 20, 20); Check(Has(mid, Styles.Coral), "Pfeil in Koralle");
+            Menu(pv, "Farbe", "Lagune"); Menu(pv, "Strich", "Größe groß"); Screenshot("7-editor-strichmenue").Dispose(); Key(Keys.Escape); Thread.Sleep(200); Check(Has(mid, Styles.Palette[4]) && !Has(mid, Styles.Coral), "Pfeil nachträglich umgefärbt");
+            Key(Keys.ControlKey, Keys.Z); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(150); Check(Has(mid, Styles.Coral), "Rückgängig"); Key(Keys.ControlKey, Keys.Y); Thread.Sleep(150); Check(Has(mid, Styles.Palette[4]), "Wiederholen"); Key(Keys.ControlKey, Keys.Y);
+            Menu(pv, "Form", "Rahmen"); Push(pv, "Variante", 2); Screenshot("7-editor-rahmen").Dispose(); Drag(cx - 180, cy - 90, cx - 60, cy - 40); Up(); Thread.Sleep(150); Check(Has(new Rectangle(cx - 124, cy - 94, 8, 8), Theme.Amber), "Variante Rahmen");
             // verschieben und an der Ecke größer ziehen
             Drag(cx - 120, cy - 65, cx - 120, cy - 45); Up(); Drag(cx - 60, cy - 20, cx - 40, cy); Up(); Thread.Sleep(150);
             Check(Has(new Rectangle(cx - 44, cy - 40, 8, 8), Theme.Amber), "Rahmen verschoben und vergrößert"); Screenshot("7-editor-rahmen-gezogen").Dispose();

@@ -17,7 +17,7 @@ namespace Snppr
         readonly Stack<State> undo = new Stack<State>(), redo = new Stack<State>();
         readonly List<Bitmap> owned = new List<Bitmap>();
         public Tool Tool { get; private set; }
-        public float K = 1, Zoom = 1; bool fit = true;
+        public float K = 1, Zoom = 1; bool fit;      // Start in Originalgröße: ein Bildpunkt der Aufnahme = ein Punkt des Bildschirms
         readonly Dictionary<Tool, Note> style = new Dictionary<Tool, Note>();
         Bitmap cache; Point cacheAt; float cacheZoom; Bitmap cacheImg;
         int sel = -1;
@@ -59,7 +59,7 @@ namespace Snppr
         public void Undo() { if (box != null) { EndText(false); return; } if (undo.Count == 0) return; redo.Push(Snap()); Load(undo.Pop()); }
         public void Redo() { if (box != null || redo.Count == 0) return; undo.Push(Snap()); Load(redo.Pop()); }
 
-        public void SetTool(Tool t) { EndText(true); Tool = t; sel = -1; Cursor = Base(); Fire(false); }
+        public void SetTool(Tool t) { EndText(true); if (t == Tool.Arrow || t == Tool.Line || t == Tool.Pen || t == Tool.Frame) Styles.Form = t; Tool = t; sel = -1; Cursor = Base(); Fire(false); }
         Cursor Base() { return Tool == Tool.None ? Cursors.Default : Tool == Tool.Text ? Cursors.IBeam : Cursors.Cross; }
         public void Deselect() { sel = -1; Fire(false); }
 
@@ -96,13 +96,28 @@ namespace Snppr
             AutoScrollMinSize = new Size((int)(Img.Width * Zoom) + 2 * Pad, (int)(Img.Height * Zoom) + 2 * Pad);
             Invalidate();
         }
-        public void SetZoom(float z, bool fitMode) { EndText(true); fit = fitMode; if (!fit) Zoom = Math.Max(0.05f, Math.Min(8, z)); Relayout(); Fire(false); }
+        public const float MinZoom = 0.125f, MaxZoom = 8;
+        /// Ändert die Ansicht; der Punkt unter at (sonst die Mitte) bleibt stehen.
+        public void SetZoom(float z, bool fitMode, Point? at = null)
+        {
+            EndText(true); var c = at ?? new Point(ClientSize.Width / 2, ClientSize.Height / 2); var o = Origin;
+            float ix = Math.Max(0, Math.Min(Img.Width, (c.X - o.X) / Zoom)), iy = Math.Max(0, Math.Min(Img.Height, (c.Y - o.Y) / Zoom));
+            fit = fitMode; if (!fit) Zoom = Math.Max(MinZoom, Math.Min(MaxZoom, z)); Relayout();
+            o = Origin; AutoScrollPosition = new Point((int)Math.Round(o.X + ix * Zoom - c.X) - AutoScrollPosition.X, (int)Math.Round(o.Y + iy * Zoom - c.Y) - AutoScrollPosition.Y);
+            Fire(false);
+        }
+        /// Eine Stufe größer oder kleiner; hält unterwegs bei 100 % an.
+        public void StepZoom(bool larger, Point? at = null)
+        {
+            float z = larger ? Zoom * 1.25f : Zoom / 1.25f; if (Math.Abs(Zoom - 1) > 0.001f && (Zoom - 1) * (z - 1) < 0) z = 1;
+            SetZoom(z, false, at);
+        }
         public bool Fitted { get { return fit; } }
         protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); if (Img != null) Relayout(); }
         protected override void OnScroll(ScrollEventArgs se) { base.OnScroll(se); Invalidate(); }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
-            if ((ModifierKeys & Keys.Control) != 0) { SetZoom(Zoom * (e.Delta > 0 ? 1.2f : 1 / 1.2f), false); return; }
+            if ((ModifierKeys & Keys.Control) != 0) { StepZoom(e.Delta > 0, e.Location); return; }
             base.OnMouseWheel(e); Invalidate();
         }
 
@@ -213,10 +228,10 @@ namespace Snppr
             if (Tool == Tool.Text) { BeginText(StyleOf(Tool.Text).With(n => { n.A = n.B = p; n.Text = ""; }), -1); return; }
             if (Tool == Tool.Number)
             {
-                int max = 0, v; foreach (var q in Notes) if (q.Kind == Tool.Number && int.TryParse(q.Text, out v)) max = Math.Max(max, v);
-                Push(); Notes.Add(StyleOf(Tool.Number).With(n => { n.A = n.B = p; n.Text = (max + 1).ToString(); })); Fire(true); return;
+                Push(); Notes.Add(StyleOf(Tool.Number).With(n => { n.A = n.B = p; n.Text = Styles.Next(Notes, Styles.Count); })); Fire(true); return;
             }
-            live = Tool == Tool.Crop || Tool == Tool.Redact ? new Note { Kind = Tool, A = p, B = p } : StyleOf(Tool).With(n => { n.A = n.B = p; });
+            live = Tool == Tool.Crop || Tool == Tool.Redact ? new Note { Kind = Tool, A = p, B = p } : StyleOf(Tool).With(n => { n.A = n.B = p; if (Tool == Tool.Pen) n.Pts = new[] { p }; });
+            if (Tool == Tool.Symbol) live = Square(live, p, true);
             grip = Grip.Draw;
         }
 
@@ -229,7 +244,17 @@ namespace Snppr
                 Cursor = HitHandle(e.Location) >= 0 ? Cursors.Hand : i >= 0 && (i == sel || Tool == Tool.None) ? Cursors.SizeAll : Base();
                 return;
             }
-            if (grip == Grip.Draw) { live.B = (ModifierKeys & Keys.Shift) != 0 ? Straight(live, p) : p; Invalidate(); return; }
+            if (grip == Grip.Draw) 
+            {
+                if (live.Kind == Tool.Pen)
+                {
+                    var last = live.Pts[live.Pts.Length - 1]; if (Math.Max(Math.Abs(p.X - last.X), Math.Abs(p.Y - last.Y)) < Math.Max(1, 2 * K)) return;
+                    live = live.With(n => { n.B = p; n.Pts = n.Pts.Concat(new[] { p }).ToArray(); });
+                }
+                else if (live.Kind == Tool.Symbol) live = Square(live.With(n => n.A = from), p, true);
+                else live = live.With(n => n.B = (ModifierKeys & Keys.Shift) != 0 ? Straight(n, p) : p);
+                Invalidate(); return;
+            }
             if (!moved)
             {
                 if ((Math.Abs(p.X - from.X) + Math.Abs(p.Y - from.Y)) * Zoom < 4) return;
@@ -238,17 +263,24 @@ namespace Snppr
             switch (grip)
             {
                 case Grip.Move: Notes[sel] = before.Moved(p.X - from.X, p.Y - from.Y); break;
-                case Grip.A: Notes[sel] = before.With(n => n.A = p); break;
-                case Grip.B: Notes[sel] = before.With(n => n.B = p); break;
-                case Grip.Corner: Notes[sel] = before.With(n => { n.A = corner; n.B = p; }); break;
+                case Grip.A: Notes[sel] = before.With(n => n.A = (ModifierKeys & Keys.Shift) != 0 ? Straight(n.With(q => q.A = n.B), p) : p); break;
+                case Grip.B: Notes[sel] = before.With(n => n.B = (ModifierKeys & Keys.Shift) != 0 ? Straight(n, p) : p); break;
+                case Grip.Corner: Notes[sel] = before.Kind == Tool.Symbol ? Square(before.With(n => n.A = corner), p, false) : before.With(n => { n.A = corner; n.B = p; }); break;
             }
             Invalidate();
         }
-        /// Umschalt: Pfeile waagerecht, senkrecht oder schräg, Rahmen quadratisch.
+        /// Symbole bleiben quadratisch. Beim Einsetzen gilt ein kaum bewegter Klick als Klick: übliche Größe um den Punkt.
+        Note Square(Note n, Point p, bool fresh)
+        {
+            int dx = p.X - n.A.X, dy = p.Y - n.A.Y, side = Math.Max(Math.Abs(dx), Math.Abs(dy));
+            if (fresh && side < 16 * K) { int h = (int)Math.Round(n.Width / 2); return n.With(q => { q.A = new Point(from.X - h, from.Y - h); q.B = new Point(from.X + h, from.Y + h); }); }
+            side = Math.Max((int)(12 * K), side); return n.With(q => q.B = new Point(q.A.X + (dx < 0 ? -side : side), q.A.Y + (dy < 0 ? -side : side)));
+        }
+        /// Umschalt: Pfeile und Linien waagerecht, senkrecht oder schräg, Rahmen quadratisch.
         static Point Straight(Note n, Point p)
         {
             int dx = p.X - n.A.X, dy = p.Y - n.A.Y;
-            if (n.Kind == Tool.Arrow) { if (Math.Abs(dx) > 2 * Math.Abs(dy)) dy = 0; else if (Math.Abs(dy) > 2 * Math.Abs(dx)) dx = 0; }
+            if (n.HasEnds) { if (Math.Abs(dx) > 2 * Math.Abs(dy)) dy = 0; else if (Math.Abs(dy) > 2 * Math.Abs(dx)) dx = 0; }
             if (dx != 0 && dy != 0) { int m = Math.Min(Math.Abs(dx), Math.Abs(dy)); dx = m * Math.Sign(dx); dy = m * Math.Sign(dy); }
             return new Point(n.A.X + dx, n.A.Y + dy);
         }
@@ -259,7 +291,7 @@ namespace Snppr
             if (g == Grip.None) return;
             if (g != Grip.Draw) { if (moved) Fire(true); return; }
             var n = live; live = null;
-            if ((Math.Abs(n.A.X - n.B.X) + Math.Abs(n.A.Y - n.B.Y)) * Zoom < 6)
+            if (n.Kind == Tool.Pen ? n.Pts.Length < 3 : (Math.Abs(n.A.X - n.B.X) + Math.Abs(n.A.Y - n.B.Y)) * Zoom < 6)
             {
                 // Nur geklickt: das Objekt darunter auswählen.
                 if (hitOnDown >= 0) sel = hitOnDown; Fire(false); return;
