@@ -6,6 +6,8 @@ struct Shot { var image: CGImage; var scale: CGFloat }
 
 extension NSScreen {
     var displayID: CGDirectDisplayID { (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? CGMainDisplayID() }
+    /// Bleibt anders als displayID auch nach Neustart und Grafikwechsel gleich.
+    var uuid: String { CGDisplayCreateUUIDFromDisplayID(displayID).map { CFUUIDCreateString(nil, $0.takeRetainedValue()) as String } ?? "" }
     static var underMouse: NSScreen { let p = NSEvent.mouseLocation; return screens.first { NSMouseInRect(p, $0.frame, false) } ?? main ?? screens[0] }
     /// Lage in den Koordinaten der Aufnahme: Ursprung oben links am Hauptbildschirm.
     var top: CGRect { NSScreen.flip(frame) }

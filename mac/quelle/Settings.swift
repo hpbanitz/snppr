@@ -3,11 +3,11 @@ import Carbon.HIToolbox
 import ServiceManagement
 
 enum Command: Int, CaseIterable {
-    case region = 1, screen, text, video, pause, shelf
-    var title: String { ["Bereich oder Fenster", "Ganzer Bildschirm", "Text kopieren", "Video", "Video: Pause/Weiter", "Letzte Aufnahmen"][rawValue - 1] }
-    var key: String { ["Bereich", "Bildschirm", "Text", "Video", "VideoPause", "Verlauf"][rawValue - 1] }
-    var hint: String { ["Rechteck aufziehen oder ein Fenster anklicken", "Der Bildschirm, auf dem der Mauszeiger steht", "Bereich aufziehen, Schrift im Bild wird zu Text", "Bereich, Fenster oder Bildschirm als MP4", "", ""][rawValue - 1] }
-    var symbol: String { ["viewfinder", "display", "text.viewfinder", "video", "pause", "clock.arrow.circlepath"][rawValue - 1] }
+    case region = 1, screen, text, video, pause, shelf, again
+    var title: String { ["Bereich oder Fenster", "Ganzer Bildschirm", "Text kopieren", "Video", "Video: Pause/Weiter", "Letzte Aufnahmen", "Letzten Bereich wiederholen"][rawValue - 1] }
+    var key: String { ["Bereich", "Bildschirm", "Text", "Video", "VideoPause", "Verlauf", "Wiederholen"][rawValue - 1] }
+    var hint: String { ["Rechteck aufziehen oder ein Fenster anklicken", "Der Bildschirm, auf dem der Mauszeiger steht", "Bereich aufziehen, Schrift im Bild wird zu Text", "Bereich, Fenster oder Bildschirm als MP4", "", "", ""][rawValue - 1] }
+    var symbol: String { ["viewfinder", "display", "text.viewfinder", "video", "pause", "clock.arrow.circlepath", "arrow.clockwise"][rawValue - 1] }
     /// Befehle, die als Kachel und Menüpunkt für eine neue Aufnahme erscheinen.
     static let starters: [Command] = [.region, .screen, .text, .video]
     /// Ctrl+Umschalt+Ziffer: frei bei Apple (Cmd+Umschalt+3/4/5) und bei der Browsererweiterung (Alt+Umschalt+Buchstabe).
@@ -19,7 +19,7 @@ enum Command: Int, CaseIterable {
         case .text: return Hotkey(code: kVK_ANSI_3, mods: m)
         case .video: return Hotkey(code: kVK_ANSI_4, mods: m)
         case .shelf: return Hotkey(code: kVK_ANSI_5, mods: m)
-        case .pause: return .none
+        case .pause, .again: return .none
         }
     }
     var hotkey: Hotkey {

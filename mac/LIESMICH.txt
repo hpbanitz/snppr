@@ -1,5 +1,5 @@
-snppr für Mac 0.9.1 (Vorabfassung)
-==================================
+snppr für Mac 0.10.0 (Vorabfassung)
+===================================
 
 Bildschirmfotos, Text aus Bildern und Videos in jedem Programm. Für macOS 13 und neuer, Intel und Apple Silicon.
 
@@ -23,15 +23,25 @@ Beenden: Symbol anklicken, "snppr beenden".
 
 Tastenkürzel (alle änderbar unter "Einstellungen")
 - Bereich oder Fenster     Ctrl+Umschalt+1     aufziehen oder anklicken; Enter nimmt den ganzen Bildschirm
-                                               Wahltaste (Alt) beim Aufziehen halten: rastet auf Standardgrößen wie
-                                               1280 x 720 ein (Bildpunkte der fertigen Datei), eine Liste zeigt
-                                               die Größen davor und danach
 - Ganzer Bildschirm        Ctrl+Umschalt+2     der Bildschirm, auf dem der Mauszeiger steht
 - Text kopieren            Ctrl+Umschalt+3     Bereich aufziehen; die Schrift landet als Text in der Zwischenablage
 - Video                    Ctrl+Umschalt+4     auswählen, starten und beenden
 - Letzte Aufnahmen         Ctrl+Umschalt+5
 - Video Pause/Weiter       nicht vergeben
+- Letzten wiederholen      nicht vergeben
 Apples eigene Kürzel (Cmd+Umschalt+3, 4, 5) bleiben unberührt.
+
+Bereich auswählen (für Bildschirmfotos und Videos)
+- Der Rahmen bleibt nach dem Aufziehen stehen: Seiten und Ecken ziehen, innen verschieben, Pfeiltasten für einzelne
+  Bildpunkte (mit Umschalt 10). Enter oder der Knopf rechts unten übernimmt ihn, ein Klick daneben verwirft ihn.
+  Umschalt beim Loslassen der Maus gehalten: sofort aufnehmen.
+- Wahltaste (Alt) beim Aufziehen halten: Der Rahmen rastet auf Standardgrößen wie 1280 x 720 ein, eine Liste zeigt die
+  Größen davor und danach. Geht auch beim Ziehen an einer Ecke.
+- Feste Größe: in der Leiste "Größe" wählen oder einfach tippen, zum Beispiel 1200x630. Der Rahmen folgt der Maus, ein
+  Klick nimmt auf. Alle Maße sind Bildpunkte der fertigen Datei.
+- Letzten Bereich wiederholen: W drücken, in der Leiste, im Menü und in der Übersicht. Ein eigenes Kürzel lässt sich
+  in den Einstellungen vergeben.
+Beim Text kopieren gibt es keinen Zwischenschritt.
 
 Nach dem Screenshot
 Pfeil, Rahmen, Text, Nummern, Marker, Schwärzen und Zuschneiden, jeweils mit fertigen Varianten; Farbe, Stärke und

@@ -36,7 +36,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ m: NSMenu) {
         m.removeAllItems()
         if let b = bar { m.addItem(MenuItem(b.phase == .ready ? "Aufnahme starten" : "Aufnahme beenden") { b.toggle() }); m.addItem(.separator()) }
-        for c in Command.starters { let i = MenuItem(c.title, c.hotkey) { self.run(c, fromUI: true) }; i.image = NSImage(systemSymbolName: c.symbol, accessibilityDescription: nil); i.isEnabled = bar == nil; m.addItem(i) }
+        for c in Command.starters { let i = MenuItem(c.title, c.hotkey) { self.run(c, fromUI: true) }; i.image = NSImage(systemSymbolName: c.symbol, accessibilityDescription: nil); i.isEnabled = bar == nil; m.addItem(i)
+            if c == .region, let l = LastArea.saved { let a = MenuItem("Letzten wiederholen: " + l.size, Command.again.hotkey) { self.run(.again, fromUI: true) }; a.indentationLevel = 1; a.isEnabled = bar == nil; m.addItem(a) }
+        }
         m.addItem(.separator()); m.addItem(MenuItem("Letzte Aufnahmen", Command.shelf.hotkey) { self.showShelf() }); m.addItem(MenuItem("snppr öffnen") { self.main.window.present() }); m.addItem(MenuItem("Einstellungen …") { self.showSettings() })
         m.addItem(MenuItem("Webseite snppr.de") { NSWorkspace.shared.open(Theme.website) }); m.addItem(.separator()); m.addItem(MenuItem("snppr beenden") { NSApp.terminate(nil) })
     }
@@ -54,7 +56,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func website() { NSWorkspace.shared.open(Theme.website) }
     @objc func showSettings() { if settings == nil { settings = SettingsWindow() }; settings!.build(); settings!.window.present() }
     func showShelf() { if shelf == nil { shelf = Shelf() }; shelf!.show() }
-    func keysChanged() { main.build() }
+    func keysChanged() { main?.build() }
 
     // MARK: Ablauf der Aufnahmen
 
@@ -87,6 +89,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch c {
         case .screen:
             Task { @MainActor in do { taken(try await Capture.screen(NSScreen.underMouse)); after(true) } catch { failed(error); after(false) } }
+        case .again:
+            guard let l = LastArea.saved else { failed(Problem("Es gibt noch keinen letzten Bereich. Bitte einmal einen auswählen.")); after(false); return }
+            let s = NSScreen.screens.first { $0.uuid == l.screen } ?? NSScreen.underMouse
+            Task { @MainActor in
+                do { let i = try await Capture.screen(s); guard let r = l.rect(s.frame.size, i.scale) else { throw Problem(LastArea.problem(l.w, l.h, s.frame.size, i.scale) ?? "") }; self.taken(try self.cut(i, r)); after(true) } catch { self.failed(error); after(false) }
+            }
         case .region, .text:
             Overlay.pick(c == .text ? .text : .region) { p in
                 guard let p = p else { after(false); return }
@@ -114,7 +122,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
     private func cut(_ s: Shot, _ r: CGRect) throws -> Shot {
-        let k = s.scale, q = CGRect(x: r.minX * k, y: r.minY * k, width: r.width * k, height: r.height * k).integral
+        let k = s.scale, x = (r.minX * k).rounded(), y = (r.minY * k).rounded(), q = CGRect(x: x, y: y, width: (r.maxX * k).rounded() - x, height: (r.maxY * k).rounded() - y)
         guard let i = s.image.cropping(to: q) else { throw Problem("Der Ausschnitt liegt außerhalb des Bildschirms.") }
         return Shot(image: i, scale: k)
     }

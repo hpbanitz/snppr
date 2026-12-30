@@ -48,13 +48,13 @@ class ColorView: FlippedView {
 
 /// Knopf im snppr-Stil.
 final class Button: NSButton {
-    enum Look { case normal, primary, tool, plain, tile, link }
+    enum Look { case normal, primary, tool, plain, tile, link, dark }
     var look: Look = .normal { didSet { needsDisplay = true } }
     var on = false { didSet { if on != oldValue { needsDisplay = true; setAccessibilityValue(on ? "an" : "aus") } } }
     var badge = "", sub = "", badgeWarn = false
     var symbolName = "" { didSet { needsDisplay = true } }
     var paint: ((NSRect, NSColor) -> Void)?
-    var run: (() -> Void)?
+    var run: (() -> Void)?, hover: ((Bool) -> Void)?
     private var over = false
 
     convenience init(_ title: String, _ symbol: String = "", _ look: Look = .normal, width: CGFloat? = nil, height: CGFloat? = nil, help: String? = nil, run: (() -> Void)? = nil) {
@@ -78,8 +78,8 @@ final class Button: NSButton {
         trackingAreas.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways], owner: self)); super.updateTrackingAreas()
     }
-    override func mouseEntered(with event: NSEvent) { over = true; needsDisplay = true }
-    override func mouseExited(with event: NSEvent) { over = false; needsDisplay = true }
+    override func mouseEntered(with event: NSEvent) { over = true; needsDisplay = true; hover?(true) }
+    override func mouseExited(with event: NSEvent) { over = false; needsDisplay = true; hover?(false) }
     override func resetCursorRects() { if look == .link { addCursorRect(bounds, cursor: .pointingHand) } }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -96,6 +96,7 @@ final class Button: NSButton {
         case .tool: if on || over && isEnabled { fill(on ? NSColor(hex: 0xD6ECEC) : NSColor(hex: 0xF1F6F6), nil, 7) }; if on { fg = Theme.petrolDark }
         case .tile: fill(down || over ? Theme.hover : Theme.card, over ? Theme.petrol : Theme.line, 10)
         case .link: fg = Theme.petrol
+        case .dark: fg = NSColor(white: 1, alpha: isEnabled ? 1 : 0.4); if on || over && isEnabled { fill(on ? Theme.petrol : NSColor(white: 1, alpha: 0.16), nil, 6) }
         case .plain: break
         }
         if look == .tile { drawTile(); return }

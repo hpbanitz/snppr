@@ -30,6 +30,10 @@ final class MainWindow {
         for c in Command.starters {
             let b = Button(c.title, c.symbol, .tile, width: w, height: 54) { App.shared.run(c, fromUI: true) }; b.sub = c.hint
             b.badgeWarn = Hotkeys.shared.conflicts.contains(c); b.badge = b.badgeWarn ? "Kürzel belegt" : c.hotkey.label; s.addArrangedSubview(b)
+            if c == .region, let l = LastArea.saved {
+                let k = Command.again.hotkey.label, a = Button("Letzten wiederholen: " + l.size + (k.isEmpty ? "" : "  " + k), "arrow.clockwise", height: 28, help: "Letzten Bereich wiederholen") { App.shared.run(.again, fromUI: true) }
+                let r = rowOf([Theme.label("", 13), a]); r.setCustomSpacing(44, after: r.arrangedSubviews[0]); s.addArrangedSubview(r)
+            }
         }
         let foot = rowOf([Button("Letzte Aufnahmen", "clock.arrow.circlepath") { App.shared.showShelf() }, Button("Einstellungen", "gearshape") { App.shared.showSettings() }, Button("snppr.de", "", .link) { NSWorkspace.shared.open(Theme.website) }]); s.setCustomSpacing(14, after: s.arrangedSubviews.last!); s.addArrangedSubview(foot)
         let top = window.frame.maxY; window.layoutIfNeeded(); window.setContentSize(window.contentView!.fittingSize); if window.isVisible { window.setFrameTopLeftPoint(NSPoint(x: window.frame.minX, y: top)) }

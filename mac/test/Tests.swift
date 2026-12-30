@@ -53,6 +53,8 @@ func mouse(_ t: CGEventType, _ p: CGPoint, clicks: Int64 = 1) { let e = CGEvent(
 func click(_ p: CGPoint) { mouse(.mouseMoved, p); nap(0.1); mouse(.leftMouseDown, p); mouse(.leftMouseUp, p); nap(0.15) }
 func drag(_ a: CGPoint, _ b: CGPoint, hold: String? = nil) { mouse(.mouseMoved, a); nap(0.15); mouse(.leftMouseDown, a); for i in 1...(hold == nil ? 10 : 40) { let k = CGFloat(i) / (hold == nil ? 10 : 40); mouse(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k)) }; nap(0.1); if let h = hold { nap(0.5); mouse(.leftMouseDragged, b); shot(h); mouse(.leftMouseDragged, b); nap(0.3) }; mouse(.leftMouseUp, b); nap(0.15) }
 func dragRect(_ r: CGRect) { drag(r.origin, CGPoint(x: r.maxX, y: r.maxY)) }
+/// Bereich aufziehen und den stehenden Rahmen mit Enter übernehmen.
+func pick(_ r: CGRect) { dragRect(r); nap(0.3); key(36) }
 let cs: CGEventFlags = [.maskControl, .maskShift]; let digit = [18, 19, 20, 21, 23]
 
 // ---------- Bedienungshilfen ----------
@@ -124,7 +126,7 @@ func tonprobe() {
         let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { !windows().isEmpty }; nap(4); let ear = Ear()
         func play() -> Process { let q = Process(); q.executableURL = URL(fileURLWithPath: "/usr/bin/afplay"); q.arguments = [out.appendingPathComponent("ton.wav").path]; try! q.run(); return q }
         var q: Process?; if v == "vorher" { q = play(); nap(1) }
-        let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); dragRect(pt); nap(1); key(digit[3], cs); running(); nap(1.5); if q == nil { q = play() }; nap(3); key(digit[3], cs)
+        let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(1.2); pick(pt); nap(1); key(digit[3], cs); running(); nap(1.5); if q == nil { q = play() }; nap(3); key(digit[3], cs)
         var n: URL?; wait(15) { n = list(vids, "mp4").first { !old.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }; nap(0.5)
         if let n = n { let f = read(n, pattern: true); let w = stride(from: 0, to: f.left.count - 12000, by: 12000).map { power(Array(f.left[$0..<$0 + 12000]), 440) }, e = w.dropLast(2).suffix(4); check(e.allSatisfy { $0 > 0.2 }, "Ton \(v) gestartet, je Viertelsekunde: " + w.map { String(format: "%.1f", $0) }.joined(separator: " ")) } else { check(false, "Ton \(v) gestartet: kein Video"); shot("98-kein-video") }
         q?.terminate(); log("  Am Tongerät, je Viertelsekunde: " + ear.text()); p.terminate(); p.waitUntilExit(); nap(0.5)
@@ -132,6 +134,7 @@ func tonprobe() {
 }
 func run() {
     if CommandLine.arguments.contains("raster") { raster(); return }
+    if CommandLine.arguments.contains("rahmen") { rahmen(); return }
     if CommandLine.arguments.contains("vorn") { vorn(); return }
     if CommandLine.arguments.contains("ton") { tone(); player.terminate(); tonprobe(); return }
     log("Freigaben: Aufnahme \(CGPreflightScreenCaptureAccess()), Bedienungshilfen \(AXIsProcessTrusted())")
@@ -141,7 +144,7 @@ func run() {
 
     // Bereich
     let r = b.insetBy(dx: 20, dy: 20)
-    let e1 = fresh(hist, "png") { key(digit[0], cs); nap(1.2); mouse(.mouseMoved, CGPoint(x: b.midX, y: b.midY)); nap(0.3); shot("02-auswahl"); dragRect(r) }; var i = image(e1)
+    let e1 = fresh(hist, "png") { key(digit[0], cs); nap(1.2); mouse(.mouseMoved, CGPoint(x: b.midX, y: b.midY)); nap(0.3); shot("02-auswahl"); pick(r) }; var i = image(e1)
     check(i?.pixelsWide == Int(r.width) * k && i?.pixelsHigh == Int(r.height) * k, "Bereich: Größe \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0), erwartet \(Int(r.width) * k) x \(Int(r.height) * k)")
     if let i = i { let a = px(i, 1, 1), z = px(i, i.pixelsWide - 2, i.pixelsHigh - 2); check(near(a, [204, 51, 26, 255]) && near(z, [204, 51, 26, 255]), "Bereich: Farbe \(a) \(z)") }
     check(wait(5) { windows().contains { $0.1.hasPrefix("snppr – Aufnahme") } }, "Vorschau geht auf"); nap(0.5)
@@ -176,7 +179,7 @@ func run() {
     let n0 = list(hist, "png").count; key(digit[0], cs); nap(1); key(53); nap(0.6); check(list(hist, "png").count == n0 && !windows().contains { $0.1.hasPrefix(pv) }, "Esc bricht ab")
 
     // Video mit Ton und Pause
-    tone(); key(digit[3], cs); nap(1.2); dragRect(pt); nap(1); shot("10-videoleiste")
+    tone(); key(digit[3], cs); nap(1.2); pick(pt); nap(1); shot("10-videoleiste")
     let old = Set(list(vids, "mp4").map { $0.path }), t0 = ms(); key(digit[3], cs); running(); nap(2.5); shot("11-video-laeuft"); nap(1.5); let t1 = ms(); key(digit[3], cs)
     var v: URL?; check(wait(15) { v = list(vids, "mp4").first { !old.contains($0.path) }; return v != nil && windows().contains { $0.1 == "snppr – Video" } }, "Video gespeichert"); check(v?.lastPathComponent.range(of: "^snppr-video_\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d\\.mp4$", options: .regularExpression) != nil, "Videoname: \(v?.lastPathComponent ?? "fehlt")"); nap(0.7); shot("12-video-fertig")
     if let v = v {
@@ -210,7 +213,7 @@ func run() {
     close("snppr – Letzte")
     if let m = attr(AXUIElementCreateApplication(pid), "AXExtrasMenuBar"), let i = (attr(m as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement])?.first { let f = frame(i); click(CGPoint(x: f.midX, y: f.midY)); nap(1); shot("18-menue"); key(53); nap(0.5) } else { check(false, "Symbol in der Menüleiste") }
     NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: appPath).absoluteURL, configuration: .init()); nap(2)
-    let e4 = fresh(hist, "png") { check(press("snppr", "Bereich oder Fenster"), "Kachel im Hauptfenster"); nap(1.8); shot("20-aus-fenster"); dragRect(r) }; i = image(e4); if let i = i { check(i.pixelsWide == Int(r.width) * k && near(px(i, 5, 5), [204, 51, 26, 255]), "Aufnahme aus dem Hauptfenster gestartet") } else { check(false, "Aufnahme aus dem Hauptfenster") }; nap(0.5); close(pv)
+    let e4 = fresh(hist, "png") { check(press("snppr", "Bereich oder Fenster"), "Kachel im Hauptfenster"); nap(1.8); shot("20-aus-fenster"); pick(r) }; i = image(e4); if let i = i { check(i.pixelsWide == Int(r.width) * k && near(px(i, 5, 5), [204, 51, 26, 255]), "Aufnahme aus dem Hauptfenster gestartet") } else { check(false, "Aufnahme aus dem Hauptfenster") }; nap(0.5); close(pv)
     NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: appPath).absoluteURL, configuration: .init()); nap(2)
     check(press("snppr", "Einstellungen"), "Knopf Einstellungen"); nap(1); shot("17-einstellungen")
     check(p2.isRunning, "App läuft am Ende noch"); p2.terminate(); check(wait(5) { !p2.isRunning }, "App beendet sich")
@@ -232,15 +235,57 @@ func raster() {
         if release { option(false) }; m(.leftMouseUp, b, release ? [] : alt); if !release { option(false) }
     }
     func size(_ n: String, _ b: CGPoint, _ from: CGPoint, _ w: Int, _ h: Int, release: Bool = false) {
-        let u = fresh(hist, "png", 15) { key(digit[0], cs); nap(2.5); pull(from, b, n, release: release) }, i = image(u); check(i?.pixelsWide == w && i?.pixelsHigh == h, "Wahltaste, \(n): \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0), erwartet \(w) x \(h)"); nap(1); close("snppr – Aufnahme"); nap(0.5)
+        let u = fresh(hist, "png", 15) { key(digit[0], cs); nap(2.5); pull(from, b, n, release: release); nap(0.3); key(36) }, i = image(u); check(i?.pixelsWide == w && i?.pixelsHigh == h, "Wahltaste, \(n): \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0), erwartet \(w) x \(h)"); nap(1); close("snppr – Aufnahme"); nap(0.5)
     }
     size("40-standard", CGPoint(x: a.x + 795, y: a.y + 590), a, 800, 600)
     size("41-links-oben", CGPoint(x: 1500 - 1270, y: 900 - 715), CGPoint(x: 1500, y: 900), 1280, 720)
     size("42-hochkant", CGPoint(x: a.x + 300, y: a.y + 410), a, 300, 400)
     size("43-losgelassen", CGPoint(x: a.x + 795, y: a.y + 590), a, 795, 590, release: true)
     pref("Countdown", false as CFBoolean); p.terminate(); p.waitUntilExit(); let p2 = Process(); p2.executableURL = p.executableURL; try! p2.run(); pid = p2.processIdentifier; nap(4)
-    let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(2.5); pull(a, CGPoint(x: a.x + 1275, y: a.y + 718), "44-video"); nap(1.5); key(digit[3], cs); running(); nap(2); key(digit[3], cs)
+    let old = Set(list(vids, "mp4").map { $0.path }); key(digit[3], cs); nap(2.5); pull(a, CGPoint(x: a.x + 1275, y: a.y + 718), "44-video"); nap(0.5); shot("45-video-rahmen"); key(36); nap(1.5); key(digit[3], cs); running(); nap(2); key(digit[3], cs)
     var v: URL?; wait(20) { v = list(vids, "mp4").first { !old.contains($0.path) }; return windows().contains { $0.1 == "snppr – Video" } }; let s = v.map { read($0, pattern: true).size } ?? .zero; check(s == CGSize(width: 1280, height: 720), "Wahltaste, Video: \(s)"); p2.terminate()
+}
+/// Stehender Rahmen mit Anfassern, feste Größen, letzten Bereich wiederholen.
+func rahmen() {
+    pref("Kürzel.Wiederholen", "26,393216" as CFString)
+    let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { windows().contains { $0.1 == "snppr" } }; nap(3); close("snppr")
+    func P(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+    func saved() -> String { CFPreferencesAppSynchronize("de.snppr.mac" as CFString); return (CFPreferencesCopyAppValue("LetzterBereich" as CFString, "de.snppr.mac" as CFString) as? String ?? "").split(separator: ";").dropFirst().joined(separator: " ") }
+    func ui(_ l: String) -> Bool {
+        let a = AXUIElementCreateApplication(pid); var e: AXUIElement?
+        wait(4) { e = (all(a) + windows().flatMap { all($0.0) }).first { (attr($0, kAXTitleAttribute) as? String) == l || (attr($0, kAXDescriptionAttribute) as? String) == l }; return e != nil }
+        guard let x = e else { log("  nicht gefunden: \(l)"); return false }; let f = frame(x); click(P(f.midX, f.midY)); nap(0.3); return true
+    }
+    func go(_ n: String, _ w: Int, _ h: Int, _ at: String?, open: Bool = true, _ f: () -> Void) -> NSBitmapImageRep? {
+        let u = fresh(hist, "png", 12) { if open { key(digit[0], cs); nap(2) }; f() }, i = image(u); if u == nil { shot("9-" + n.filter { $0.isLetter }) }
+        check(i?.pixelsWide == w && i?.pixelsHigh == h, "\(n): \(i?.pixelsWide ?? 0) x \(i?.pixelsHigh ?? 0), erwartet \(w) x \(h)"); if let a = at { let s = saved(); check(s == a, "\(n): Lage \(s)" + (s == a ? "" : ", erwartet \(a)")) }
+        nap(0.7); close("snppr – Aufnahme"); nap(0.3); return i
+    }
+    let one = go("Anfasser", 500, 360, "291.0 230.0 500 360") {
+        drag(P(300, 200), P(700, 500)); nap(0.3); shot("50-rahmen"); drag(P(700, 500), P(760, 560)); drag(P(300, 380), P(260, 380)); drag(P(500, 400), P(530, 420)); key(124); key(125, .maskShift); nap(0.3); shot("51-angepasst"); key(36)
+    }
+    let two = go("Kürzel wiederholt", 500, 360, "291.0 230.0 500 360", open: false) { mouse(.mouseMoved, P(1500, 900)); key(26, cs) }
+    if let a = one, let b = two { let l = stride(from: 5, to: 495, by: 35).flatMap { x in stride(from: 5, to: 355, by: 35).map { (x, $0) } }, same = l.filter { near(px(a, $0.0, $0.1), px(b, $0.0, $0.1)) }.count; check(same > l.count * 9 / 10, "Wiederholung zeigt dieselbe Stelle (\(same) von \(l.count) Proben)") }
+    _ = go("Getipptes Maß", 1200, 630, "200.0 185.0 1200 630") { mouse(.mouseMoved, P(790, 500)); type("1200x630"); nap(0.2); mouse(.mouseMoved, P(800, 500)); nap(0.4); shot("52-getippt"); click(P(800, 500)) }
+    _ = go("Pfeiltasten", 640, 480, "481.0 250.0 640 480") { type("640x480"); mouse(.mouseMoved, P(800, 500)); nap(0.2); key(124); key(126, .maskShift); nap(0.2); key(36) }
+    _ = go("Taste W", 640, 480, "481.0 250.0 640 480") { mouse(.mouseMoved, P(1500, 900)); nap(0.2); type("w") }
+    _ = go("Aus der Liste", 1280, 720, "360.0 240.0 1280 720") { check(ui("Größe ▾"), "Liste öffnen"); shot("53-liste"); check(ui("1280 × 720"), "1280 × 720 wählen"); mouse(.mouseMoved, P(1000, 600)); nap(0.3); shot("54-gewaehlt"); click(P(1000, 600)) }
+    _ = go("Tauschen", 480, 640, nil) { type("640x480"); check(ui("⇄"), "Tauschen"); mouse(.mouseMoved, P(900, 600)); nap(0.2); click(P(900, 600)) }
+    _ = go("Maß für stehenden Rahmen, Knopf", 800, 600, "300.0 200.0 800 600") { drag(P(300, 200), P(700, 500)); type("800x600"); nap(0.4); shot("55-stehend-getippt"); check(ui("Aufnehmen"), "Knopf Aufnehmen") }
+    _ = go("Umschalt nimmt sofort auf", 400, 300, "300.0 200.0 400 300") {
+        mouse(.mouseMoved, P(300, 200)); nap(0.2); mouse(.leftMouseDown, P(300, 200)); mouse(.leftMouseDragged, P(500, 400)); mouse(.leftMouseDragged, P(700, 500))
+        let e = CGEvent(mouseEventSource: src, mouseType: .leftMouseUp, mouseCursorPosition: P(700, 500), mouseButton: .left)!; e.flags = .maskShift; e.post(tap: .cghidEventTap)
+    }
+    _ = go("Ecke mit Wahltaste", 800, 600, "300.0 200.0 800 600") {
+        drag(P(300, 200), P(700, 500)); func m(_ t: CGEventType, _ p: CGPoint, _ f: CGEventFlags) { let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!; e.flags = f; e.post(tap: .cghidEventTap); nap(0.05) }
+        m(.leftMouseDown, P(702, 501), []); m(.leftMouseDragged, P(900, 700), []); m(.leftMouseDragged, P(1080, 790), .maskAlternate); nap(0.4); shot("56-ecke-einrasten"); m(.leftMouseUp, P(1080, 790), .maskAlternate); nap(0.3); key(36)
+    }
+    let n = list(hist, "png").count; key(digit[0], cs); nap(2); mouse(.mouseMoved, P(900, 600)); type("5000x5000"); nap(0.3); shot("57-zu-gross"); key(36); nap(1); check(list(hist, "png").count == n, "Zu großes Maß wird nicht aufgenommen"); key(53); nap(1)
+    key(digit[0], cs); nap(2); drag(P(900, 300), P(1200, 600)); let b = place(block); click(P(b.midX, b.midY)); nap(1); check(list(hist, "png").count == n, "Klick neben den Rahmen verwirft ihn nur"); shot("58-verworfen"); key(53); nap(1); check(list(hist, "png").count == n && p.isRunning, "Esc bricht danach ab")
+    NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: appPath).absoluteURL, configuration: .init()); nap(2); shot("59-uebersicht")
+    if let m = attr(AXUIElementCreateApplication(pid), "AXExtrasMenuBar"), let i = (attr(m as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement])?.first { let f = frame(i); click(P(f.midX, f.midY)); nap(1); shot("60-menue"); key(53); nap(0.5) }
+    _ = go("Übersicht wiederholt", 800, 600, "300.0 200.0 800 600", open: false) { check(ui("Letzten Bereich wiederholen"), "Knopf in der Übersicht") }
+    p.terminate()
 }
 func vorn() {
     func order() -> [String] { (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).filter { $0[kCGWindowLayer as String] as? Int == 0 && ($0[kCGWindowBounds as String] as? [String: Double])?["Height"] ?? 0 > 100 }.map { $0[kCGWindowOwnerName as String] as? String ?? "?" } }
