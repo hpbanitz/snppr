@@ -316,7 +316,17 @@ func zeiger() {
     press(); want("Liste geöffnet", "Pfeil"); if let s = at("800 × 600") { glide(s); want("in der Liste", "Pfeil") } else { check(false, "Liste nicht gefunden") }; shot("70-liste")
     glide(P(700, 500)); want("von der Liste an die linke Kante", "links/rechts"); glide(P(850, 450)); want("wieder im Rahmen", "Hand")
     if let s = at("800 × 600") { glide(s); want("zurück in der Liste", "Pfeil"); press(); want("nach der Wahl, Maus ruht", "Kreuz"); glide(P(1500, 600)); want("neue rechte Kante", "links/rechts"); glide(P(1400, 900)); want("neue untere Kante", "hoch/runter"); shot("71-gewaehlt") } else { check(false, "Liste beim zweiten Mal nicht gefunden") }
-    key(53); nap(0.6); want("nach Esc", "Pfeil"); p.terminate()
+    key(53); nap(0.6); want("nach Esc", "Pfeil")
+    // Liste liegt über dem Rahmen: oben über der oberen Kante, unten über der unteren
+    for (n, a, b, inner, edge) in [("oben", P(600, 200), P(1300, 800), P(950, 600), P(600, 500)), ("unten", P(600, 60), P(1300, 850), P(950, 300), P(1300, 300))] {
+        glide(P(1500, 950)); key(digit[0], cs); nap(2.5); glide(a); pull(b); glide(inner); want(n + ", im Rahmen", "Hand")
+        guard let q = at("Größe ▾") else { check(false, "Leiste nicht gefunden"); continue }; glide(q); want(n + ", Leiste", "Pfeil"); press(); shot("72-" + n)
+        for s in ["1280 × 720", "640 × 480", "320 × 240", "1280 × 540", "1600 × 1200", "960 × 600"] { if let z = at(s) { glide(z); want(n + ", Liste über dem Rahmen bei " + s, "Pfeil") } else { check(false, "Liste: \(s) fehlt") } }
+        glide(edge); want(n + ", von der Liste an die Kante", "links/rechts"); glide(inner); want(n + ", wieder im Rahmen", "Hand")
+        if let z = at("960 × 600") { glide(z); press(); shot("73-" + n); log("  \(n), nach der Wahl, Maus ruht: \(cursor())"); glide(P(1700, 950)); want(n + ", neben allem", "Kreuz") }
+        key(53); nap(0.8)
+    }
+    p.terminate()
 }
 func vorn() {
     func order() -> [String] { (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).filter { $0[kCGWindowLayer as String] as? Int == 0 && ($0[kCGWindowBounds as String] as? [String: Double])?["Height"] ?? 0 > 100 }.map { $0[kCGWindowOwnerName as String] as? String ?? "?" } }
