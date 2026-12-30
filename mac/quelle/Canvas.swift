@@ -12,7 +12,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     private(set) var fitted = false
     private var sel: Int?, style: [Tool: Note] = [:]
     private enum Grip: Equatable { case none, draw, move, a, b, corner, vertex(Int) }
-    private var grip = Grip.none, live: Note?, before: Note?, start = CGPoint.zero, corner = CGPoint.zero, moved = false, hitOnDown: Int?, lastVertex: Int?, liveBefore: State?
+    private var grip = Grip.none, live: Note?, before: Note?, start = CGPoint.zero, corner = CGPoint.zero, moved = false, hitOnDown: Int?, lastVertex: Int?, liveBefore: State?, frameShape: Int?
     private var box: NSTextView?, boxNote: Note?, boxIndex: Int?
     private var cache: CGImage?, cacheZoom: CGFloat = 0
     /// Zuletzt benutzte Form und Fläche.
@@ -61,17 +61,21 @@ final class Canvas: NSView, NSTextViewDelegate {
     @objc func undo(_ sender: Any?) { if box != nil { endText(false); return }; if let s = undoList.popLast() { redoList.append(now); load(s) } }
     @objc func redo(_ sender: Any?) { if box == nil, let s = redoList.popLast() { undoList.append(now); load(s) } }
     func set(_ t: Tool, fill: Int? = nil) {
-        endText(true); tool = t; sel = nil
+        endText(true); let wasFilling = styleOf(.frame).fill != nil; tool = t; sel = nil
         if Note.stroked.contains(t) && fill == nil && shape != t { shape = t; Settings.set("Form", t.rawValue) }
         // „Rahmen“ beginnt immer ohne Fläche, „Fläche“ immer ohne Kontur.
-        if t == .frame { var n = styleOf(.frame); n.fill = lastFill; Canvas.fill(&n, fill, scale); n.bare = fill != nil; style[.frame] = n; keep(fill) }
+        if t == .frame { var n = styleOf(.frame); n.fill = lastFill; Canvas.fill(&n, fill, scale); n.bare = fill != nil
+            // Flächen beginnen eckig: Unter runden Ecken bliebe sonst etwas vom Inhalt stehen.
+            if fill != nil { if !wasFilling { frameShape = n.shape }; n.shape = 0 } else if wasFilling, let q = frameShape { n.shape = q }
+            if fill == nil { frameShape = nil }; style[.frame] = n; keep(fill)
+        }
         window?.makeFirstResponder(self); window?.invalidateCursorRects(for: self); fire(false) }
 
     /// Ändert das Aussehen: am ausgewählten Objekt und als Vorgabe für die nächsten dieser Art.
     /// `live` gilt beim Ziehen eines Reglers: Erst `commit()` macht daraus einen Schritt für Rückgängig.
     func restyle(live: Bool = false, _ f: (inout Note) -> Void) {
         let t = context == .none || context == .crop ? shape : context
-        let next = current.with(f); style[t] = styleOf(t).styled(next).with { $0.count = next.count; $0.symbol = next.symbol }; Styles.remember(style[t]!, scale)
+        let next = current.with(f); style[t] = styleOf(t).styled(next).with { $0.count = next.count; $0.symbol = next.symbol }; if style[t]!.bare != true { Styles.remember(style[t]!, scale) }
         if boxNote != nil { boxNote = next; dressBox(); fire(false) }
         else if let i = sel { if !live { push() } else if liveBefore == nil { liveBefore = now }; now.notes[i] = next; fire(!live) } else { fire(false) }
     }

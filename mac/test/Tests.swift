@@ -375,7 +375,7 @@ func vieleck() {
     mouse(.mouseMoved, frame(find(pv, "Strich")!).origin.applying(.init(translationX: 12, y: 12))); nap(0.8); shot("70-erklaerung")
     // Flächen: erste ist Schwarz, dann Verwischen, Verpixeln, Farbe
     tool("Fläche"); shot("71-flaeche"); drag(P(40, 40), P(240, 120)); var n = last()
-    check(n["kind"] as? String == "frame" && num(n, "fill") == 0 && num(n, "fillAlpha") == 1 && n["bare"] as? Bool == true, "Erste Fläche ist schwarz ohne Kontur"); check(same(pts(n), [[40, 40], [240, 40], [240, 120], [40, 120]]), "Vier Ecken \(pts(n))"); key(53)
+    check(n["kind"] as? String == "frame" && num(n, "fill") == 0 && num(n, "fillAlpha") == 1 && n["bare"] as? Bool == true, "Erste Fläche ist schwarz ohne Kontur"); check(same(pts(n), [[40, 40], [240, 40], [240, 120], [40, 120]]), "Vier Ecken \(pts(n))"); if let i = image(e) { check(px(i, 41, 41)[0] == 0 && px(i, 238, 118)[0] == 0, "Schwarz bis in die Ecken") }; key(53)
     tool("Fläche"); tool("Verwischen"); drag(P(40, 160), P(240, 260)); n = last(); check(num(n, "fill") == -1, "Verwischen"); key(53)
     tool("Fläche"); tool("Verpixeln"); drag(P(40, 300), P(240, 400)); n = last(); check(num(n, "fill") == -2 && num(n, "grid") == 20, "Verpixeln, Raster \(num(n, "grid"))"); key(53)
     tool("Fläche"); tool("Fläche Bernstein"); drag(P(40, 440), P(240, 540)); n = last(); check(num(n, "fillAlpha") == 0.4 && num(n, "fill") == Double(0xFFB52E), "Farbe hebt mit 40 % hervor"); key(53); shot("72-flaechen")
