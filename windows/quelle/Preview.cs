@@ -330,7 +330,7 @@ namespace Snppr
         void Drop(ToolButton at, int w, int h, Action<Panel> fill)
         {
             if (closedBy == at && unchecked(Environment.TickCount - closedAt) < 300) { closedBy = null; return; }
-            var p = new Panel { Size = new Size(w, h), BackColor = Theme.Card }; menuRefresh.Clear(); fill(p); foreach (var a in menuRefresh) a();
+            var p = new Panel { Size = new Size(w, h), BackColor = Theme.Card }; p.Paint += (s, e) => { using (var q = new Pen(Color.FromArgb(0xC9, 0xD3, 0xD3))) e.Graphics.DrawRectangle(q, 0, 0, w - 1, h - 1); }; menuRefresh.Clear(); fill(p); foreach (var a in menuRefresh) a();
             var d = new ToolStripDropDown { Text = "snppr Menü", Padding = Padding.Empty, Margin = Padding.Empty, BackColor = Theme.Card, DropShadowEnabled = true };
             d.Items.Add(new ToolStripControlHost(p) { AutoSize = false, Size = p.Size, Margin = Padding.Empty, Padding = Padding.Empty });
             d.Closed += (s, e) => { closedBy = at.ClientRectangle.Contains(at.PointToClient(Cursor.Position)) ? at : null; closedAt = Environment.TickCount; if (menuOpen == d) { menuOpen = null; menuRefresh.Clear(); } if (IsHandleCreated) BeginInvoke((Action)d.Dispose); };

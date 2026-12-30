@@ -25,10 +25,31 @@ namespace Snppr
             int x0 = Math.Max(0, (int)Math.Floor(r.Left / n) - 1), y0 = Math.Max(0, (int)Math.Floor(r.Top / n) - 1);
             int x1 = Math.Min((src.Width + n - 1) / n, (int)Math.Ceiling(r.Right / n) + 1), y1 = Math.Min((src.Height + n - 1) / n, (int)Math.Ceiling(r.Bottom / n) + 1);
             if (x1 <= x0 || y1 <= y0) return;
-            var p = Get(src, Rectangle.FromLTRB(x0, y0, x1, y1), n, squares); float k = squares ? n : (float)n / Fine;
-            var st = g.Save(); g.InterpolationMode = squares ? InterpolationMode.NearestNeighbor : InterpolationMode.Bilinear;
+            var p = Get(src, Rectangle.FromLTRB(x0, y0, x1, y1), n, squares); if (squares) { Squares(g, path, p, n); return; }
+            float k = (float)n / Fine; var st = g.Save(); g.InterpolationMode = InterpolationMode.Bilinear;
             using (var b = new TextureBrush(p.Img, WrapMode.TileFlipXY)) using (var m = new Matrix(k, 0, 0, k, x0 * n, y0 * n)) { b.Transform = m; g.FillPath(b, path); }
             g.Restore(st);
+        }
+        /// Ein Füllmuster vergrößert GDI+ immer weich. Deshalb werden die Kästchen ausgeschrieben, in Streifen, damit auch lange Aufnahmen wenig Speicher brauchen.
+        static void Squares(Graphics g, GraphicsPath path, Patch p, int n)
+        {
+            int rows = Math.Max(1, 480 / n), w = p.Cells.Width * n; var see = g.VisibleClipBounds; var line = new int[w];
+            for (int from = 0; from < p.Cells.Height; from += rows)
+            {
+                int many = Math.Min(rows, p.Cells.Height - from); var band = new Rectangle(p.Cells.X * n, (p.Cells.Y + from) * n, w, many * n); if (!see.IntersectsWith(band)) continue;
+                using (var b = new Bitmap(w, band.Height, PixelFormat.Format32bppPArgb))
+                {
+                    var d = b.LockBits(new Rectangle(0, 0, w, band.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
+                    for (int y = 0; y < many; y++)
+                    {
+                        for (int x = 0; x < p.Cells.Width; x++) { int c = p.Img.GetPixel(x, from + y).ToArgb(); for (int i = 0; i < n; i++) line[x * n + i] = c; }
+                        for (int i = 0; i < n; i++) Marshal.Copy(line, 0, new IntPtr(d.Scan0.ToInt64() + (long)(y * n + i) * d.Stride), w);
+                    }
+                    b.UnlockBits(d); var st = g.Save(); g.SetClip(band, CombineMode.Intersect);
+                    using (var t = new TextureBrush(b, WrapMode.TileFlipXY)) { t.TranslateTransform(band.X, band.Y); g.FillPath(t, path); }
+                    g.Restore(st);
+                }
+            }
         }
         /// Beim Schließen eines Bildes: was zu ihm gehört, wird nicht mehr gebraucht.
         public static void Forget(Bitmap src) { foreach (var p in cache.Where(q => q.Src == src).ToList()) { p.Img.Dispose(); cache.Remove(p); } }
