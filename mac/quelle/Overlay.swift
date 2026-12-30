@@ -47,13 +47,14 @@ final class Overlay {
         for (s, shot) in shots {
             let p = Panel(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             p.level = .screenSaver; p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]; p.isReleasedWhenClosed = false
-            p.hidesOnDeactivate = false; p.acceptsMouseMovedEvents = true; p.animationBehavior = .none; p.backgroundColor = .black
+            p.hidesOnDeactivate = false; p.disableCursorRects(); p.acceptsMouseMovedEvents = true; p.animationBehavior = .none; p.backgroundColor = .black
             let host = NSView(frame: NSRect(origin: .zero, size: s.frame.size)); host.wantsLayer = true; host.layer?.contents = shot.image; host.layer?.contentsGravity = .resize
             let v = OverlayView(frame: host.bounds, screen: s, shot: shot, windows: wins, mode: mode, choice: choice) { [weak self] r in self?.finish(r) }
             v.autoresizingMask = [.width, .height]; host.addSubview(v); choice.views.append(v); p.contentView = host; p.setFrame(s.frame, display: true); p.orderFrontRegardless(); panels.append(p)
             if s == mouse { p.makeKeyAndOrderFront(nil); p.makeFirstResponder(v); v.follow() }
         }
-        NSCursor.crosshair.set()
+        // Bis macOS die neuen Fenster unter der Maus kennt, bleibt set() wirkungslos; bei ruhender Maus deshalb wiederholen.
+        choice.views.forEach { v in for t in [0, 0.1, 0.3, 0.8] { v.repoint(after: t) } }
     }
     private func finish(_ r: Pick?) {
         guard Overlay.current === self else { return }
@@ -74,16 +75,15 @@ final class OverlayView: NSView {
     init(frame: NSRect, screen: NSScreen, shot: Shot, windows: [OpenWindow], mode: Overlay.Mode, choice: Overlay.Choice, finish: @escaping (Pick?) -> Void) {
         self.screen = screen; self.shot = shot; self.windows = windows; self.mode = mode; self.choice = choice; self.finish = finish
         super.init(frame: frame); setAccessibilityLabel("snppr Auswahl")
-        if mode != .text { go.translatesAutoresizingMaskIntoConstraints = true; go.isHidden = true; addSubview(go); addSubview(bar); refresh() }
+        if mode != .text { go.setFrameSize(go.fittingSize); go.translatesAutoresizingMaskIntoConstraints = true; go.isHidden = true; addSubview(go); addSubview(bar); refresh() }
     }
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: pointer) }
     override func updateTrackingAreas() {
         trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways], owner: self)); super.updateTrackingAreas()
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .cursorUpdate, .activeAlways], owner: self)); super.updateTrackingAreas()
     }
 
     // MARK: Lage und Maße
@@ -107,11 +107,13 @@ final class OverlayView: NSView {
         func side(_ v: CGFloat, _ size: CGFloat) -> Int { min(abs(v), abs(v - size)) > near ? 0 : abs(v) < abs(v - size) ? -1 : 1 }
         return (side(p.x - r.minX, r.width), side(p.y - r.minY, r.height))
     }
+    private static let corners: [NSCursor] = {
+        if #available(macOS 15.0, *) { return [.frameResize(position: .topLeft, directions: .all), .frameResize(position: .topRight, directions: .all)] }; return [.crosshair, .crosshair]
+    }()
     private func cursor(_ p: NSPoint) -> NSCursor {
         guard let h = hit(p) else { return .crosshair }
         if h.dx == 0 && h.dy == 0 { return .openHand }; if h.dy == 0 { return .resizeLeftRight }; if h.dx == 0 { return .resizeUpDown }
-        if #available(macOS 15.0, *) { return .frameResize(position: h.dy < 0 ? (h.dx < 0 ? .topLeft : .topRight) : (h.dx < 0 ? .bottomLeft : .bottomRight), directions: .all) }
-        return .crosshair
+        return OverlayView.corners[h.dx * h.dy < 0 ? 1 : 0]
     }
 
     // MARK: Maus
@@ -124,12 +126,32 @@ final class OverlayView: NSView {
         mouse = p; over = bounds.contains(p) && choice.owner == nil && fixed == nil ? windows.first { local($0).contains(p) } : nil; needsDisplay = true
     }
     private func at(_ e: NSEvent) -> NSPoint { let p = convert(e.locationInWindow, from: nil); return NSPoint(x: min(max(0, p.x), bounds.width), y: min(max(0, p.y), bounds.height)) }
-    private func point(_ c: NSCursor) { if c != pointer { pointer = c; window?.invalidateCursorRects(for: self) }; c.set() }
+    /// Zeiger passend zur Stelle unter der Maus. Ohne cursorRects: AppKit setzt darüber beim Wechsel zwischen Leiste und Rahmen den vorigen Zeiger wieder ein.
+    private func point(_ c: NSCursor) { let new = c != pointer; pointer = c; c.set(); if new { verify(4) } }
+    /// snppr ist beim Auswählen nicht die aktive App, dann geht ein set() manchmal ins Leere. AppKit hält den Zeiger trotzdem für gesetzt
+    /// und übergeht jedes weitere set() desselben Zeigers. Deshalb nachsehen, was das System zeigt, und notfalls über einen anderen Zeiger wechseln.
+    private func verify(_ n: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) { [weak self] in
+            guard let s = self, s.window != nil, s.screen.frame.contains(NSEvent.mouseLocation), let real = NSCursor.currentSystem else { return }
+            if real.hotSpot == s.pointer.hotSpot && real.image.size == s.pointer.image.size { return }
+            (s.pointer == .arrow ? NSCursor.crosshair : .arrow).set(); s.pointer.set(); if n > 1 { s.verify(n - 1) }
+        }
+    }
+    private func point(at p: NSPoint) { point(covered(p) ? .arrow : cursor(p)) }
+    private func covered(_ p: NSPoint) -> Bool { [bar, go].contains { $0.superview != nil && !$0.isHidden && $0.frame.contains(p) } }
+    /// Auch ohne Mausbewegung, etwa wenn die Liste zuklappt oder der Rahmen unter der Maus seine Größe ändert.
+    func repoint(after t: Double = 0) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in
+            guard let s = self, s.window != nil, !s.busy else { return }; let g = NSEvent.mouseLocation, p = NSPoint(x: g.x - s.screen.frame.minX, y: s.screen.frame.maxY - g.y)
+            if s.bounds.contains(p) { s.point(at: p); s.verify(2) }
+        }
+    }
+    override func cursorUpdate(with e: NSEvent) { if busy { pointer.set() } else { point(at: at(e)) } }
 
     override func mouseMoved(with e: NSEvent) {
         if window?.isKeyWindow == false { window?.makeKey(); window?.makeFirstResponder(self) }
         let p = at(e)
-        if [bar, go].contains(where: { $0.superview != nil && !$0.isHidden && $0.frame.contains(p) }) { point(.arrow); if over != nil { over = nil; needsDisplay = true }; return }
+        if covered(p) { point(.arrow); if over != nil { over = nil; needsDisplay = true }; return }
         if p != mouse { nudge = .zero }
         point(cursor(p)); update(p)
     }
@@ -290,7 +312,7 @@ final class OverlayView: NSView {
         bar.build(); bar.isHidden = busy; let s = bar.frame.size
         if !bar.open { let r = (edit ?? .zero).insetBy(dx: -14, dy: -14), area = NSRect(x: 0, y: 40, width: bounds.width, height: 48 + s.height); low = edit != nil && r.intersects(area) && r.maxY < bounds.height - 100 - s.height }
         bar.setFrameOrigin(NSPoint(x: ((bounds.width - s.width) / 2).rounded(), y: low ? bounds.height - 56 - s.height : 80))
-        go.isHidden = edit == nil || grab != nil; guard let r = edit else { return }
+        go.isHidden = edit == nil || grab != nil; repoint(); guard let r = edit else { return }
         let z = go.fittingSize, inside = r.maxY + 8 + z.height > bounds.height
         go.frame = NSRect(x: clamp(r.maxX - z.width - (inside ? 14 : 0), bounds.width - z.width - 4), y: inside ? min(r.maxY, bounds.height) - z.height - 14 : r.maxY + 10, width: z.width, height: z.height)
     }
