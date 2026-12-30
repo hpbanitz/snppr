@@ -1,0 +1,56 @@
+.mackopf{background:var(--petrol);padding-block:clamp(40px,6vw,80px)}
+.mackopf p{max-width:36em;margin-top:18px;font-size:20px}
+.schritte{background:var(--creme)}
+.schritte ol{display:grid;gap:clamp(48px,7vw,88px);padding:0;list-style:none;counter-reset:s}
+.schritte li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px clamp(24px,5vw,72px);align-items:center;counter-increment:s}
+.schritte h2{font-size:clamp(26px,3vw,36px)}
+.schritte h2::before{content:counter(s) ". ";color:var(--petrol)}
+.schritte p{max-width:34em;margin-top:12px}
+.pult{display:grid;place-items:center;gap:14px;min-height:330px;padding:clamp(16px,3vw,34px);border-radius:24px;background:#9fd3d2;font-size:16px;line-height:1.4}
+.pult>*{max-width:100%}
+.fenster{overflow:hidden;width:100%;max-width:480px;border-radius:16px;background:var(--weiss);box-shadow:0 14px 30px -10px #04363b66}
+.fensterkopf{display:flex;align-items:center;gap:7px;padding:12px 14px;border-bottom:1px solid #04363b1f;font-weight:700}
+.fensterkopf i{width:12px;height:12px;border-radius:50%;background:#e5604d}
+.fensterkopf i:nth-child(2){background:var(--happen)}
+.fensterkopf i:nth-child(3){background:#3fa66a;margin-right:8px}
+.app{flex:none;display:block;width:84px;height:84px;border-radius:20px;background:var(--petrol);padding:14px 10px}
+.app svg{display:block;width:100%;height:100%}
+.app.klein{width:34px;height:34px;border-radius:9px;padding:6px 4px}
+.ding{display:grid;justify-items:center;gap:8px;font-weight:700}
+.ziehen{display:grid;grid-template-columns:auto minmax(30px,1fr) auto;gap:14px;align-items:center;padding:34px clamp(16px,6%,40px)}
+.ziehen>svg{width:100%;height:40px}
+.ordner{width:96px;height:84px}
+.meldung{display:grid;justify-items:center;gap:12px;width:100%;max-width:330px;padding:24px 22px;border-radius:20px;background:var(--weiss);box-shadow:0 14px 30px -10px #04363b66;text-align:center}
+.meldung .app{width:62px;height:62px;border-radius:15px;padding:10px 7px}
+.meldung b{font-size:18px}
+.tasten{display:grid;gap:8px;width:100%;margin-top:6px}
+.t{position:relative;display:flex;justify-content:center;align-items:center;min-height:38px;padding:6px 16px;border-radius:10px;background:#e9e2d3;font-weight:600}
+.t.haupt{background:var(--petrol);color:var(--creme)}
+.hier{outline:4px solid #ff9d00;outline-offset:3px}
+.menu{width:min(100%,250px);padding:7px;border-radius:13px;background:var(--weiss);box-shadow:0 14px 30px -10px #04363b66}
+.menu span{display:block;padding:7px 12px;border-radius:8px}
+.menu .an{background:var(--petrol);color:var(--creme);font-weight:700}
+.menu hr{margin:5px 10px;border:0;border-top:1px solid #04363b26}
+.rechts{display:grid;grid-template-columns:auto auto;gap:18px;align-items:start}
+.zeile{display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:1px solid #04363b1a}
+.zeile>:last-child{margin-left:auto}
+.zeile em{height:12px;border-radius:6px;background:#d9cdb4}
+.zeile u{flex:none;width:34px;height:34px;border-radius:9px;background:#e6dcc6}
+.schalter{flex:none;width:50px;height:28px;border-radius:14px;background:#cfc6b3;padding:3px}
+.schalter::after{content:"";display:block;width:22px;height:22px;border-radius:50%;background:#fff}
+.schalter.ein{background:var(--petrol)}
+.schalter.ein::after{margin-left:22px}
+.block{display:grid;gap:12px;padding:18px}
+.block .t{justify-self:end}
+.gelb{display:grid;gap:14px;margin:16px;padding:16px;border:1px solid #f0b64f;border-radius:12px;background:#fff0cf}
+.reihe{display:flex;flex-wrap:wrap;gap:12px}
+.markiert{background:#cfe7e6}
+.fuss{display:flex;gap:8px;padding:8px 14px;background:#f1e8d6}
+.fuss span{display:grid;place-items:center;width:30px;height:28px;border-radius:7px;font-size:22px;font-weight:700;line-height:1}
+.hinweis{margin-top:clamp(48px,7vw,88px);font-size:16px}
+.neu{background:var(--weiss)}
+.neu .innen{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px clamp(24px,5vw,72px);align-items:center}
+.neu p{margin-top:14px}
+.neu .knopf{margin-top:26px}
+@media(max-width:860px){.schritte li,.neu .innen{grid-template-columns:minmax(0,1fr)}.pult{min-height:0}}
+@media(max-width:420px){.rechts{grid-template-columns:minmax(0,1fr);justify-items:center}.ziehen{gap:8px;padding-inline:12px}.app:not(.klein){width:70px;height:70px}.ordner{width:78px}}
