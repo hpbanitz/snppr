@@ -9,10 +9,11 @@ const editor = {
   marks: [],       // Objekte werden nie verändert, sondern ersetzt; das hält Rückgängig einfach
   selected: -1,
   tool: 'select',
+  shape: 'arrow',  // zuletzt gewählte Form im Menü
   color: '#e24a33',
   markerColor: '#ffb52e',  // eigene Farbe, weil Koralle als Marker schlecht lesbar ist
-  size: 2,         // 1 fein, 2 mittel, 3 stark
-  rough: 0,        // 0 Vollstrich, 1 leicht rau, 2 Wachsstift, 3 Kreide
+  size: 2,         // 1 fein bis 5 sehr breit
+  rough: 0,        // 0 Vollstrich, 1 leicht rau, 2 Wachsstift, 3 Kreide, 4 Textmarker (durchscheinend)
   count: '1',      // Zählweise neuer Nummern: '1', 'A' oder 'a'
   symbol: 'check',
   onChange: () => {},
@@ -29,10 +30,11 @@ let editInput = null;  // offenes Textfeld
 let editLastClick = { index: -1, time: 0 };
 
 // Strichstärke und Schriftgröße richten sich nach der Auflösung der Aufnahme.
-const editWidth = (size) => [3, 5, 8][size - 1] * devicePixelRatio;
-const editFontSize = (size) => [16, 24, 36][size - 1] * devicePixelRatio;
-const editNumberSize = (size) => [15, 21, 32][size - 1] * devicePixelRatio;
-const editSymbolSize = (size) => [32, 52, 84][size - 1] * devicePixelRatio;
+const EDIT_WIDTHS = [3, 5, 8, 16, 28];
+const editWidth = (size) => EDIT_WIDTHS[size - 1] * devicePixelRatio;
+const editFontSize = (size) => [16, 24, 36, 54, 80][size - 1] * devicePixelRatio;
+const editNumberSize = (size) => [15, 21, 32, 48, 72][size - 1] * devicePixelRatio;
+const editSymbolSize = (size) => [32, 52, 84, 130, 200][size - 1] * devicePixelRatio;
 const EDIT_ROUGH = ['arrow', 'line', 'pen', 'frame'];  // Objekte mit wählbarem Strich
 const editEscape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const editColor = (kind) => (kind === 'marker' ? editor.markerColor : editor.color);
@@ -92,13 +94,16 @@ function editBounds(m) {
 }
 
 // Macht einen Strich rau: Rauschen verschiebt den Rand und reißt Löcher hinein.
-// Alle Maße hängen an der Strichstärke, damit es bei jeder Auflösung gleich aussieht.
+// Alle Maße hängen an der Auflösung und bis Stufe 3 an der Strichstärke, damit es bei jeder Auflösung gleich aussieht.
 function editRoughen(m, svg) {
   if (!m.rough) return svg;
+  if (m.rough === 4) return `<g opacity=".4">${svg}</g>`;
+  // Bei breiten Strichen wächst das Korn nicht mit, sonst entstehen Flecken statt Kreide.
+  const unit = m.width * Math.min(1, 8 / EDIT_WIDTHS[m.size - 1]);
   const b = editBounds(m);
   const id = ['rau', m.rough, m.width, b.x, b.y, b.w, b.h].join('_').replace(/[^\w]/g, '-');
-  const shift = m.width * [0, 0.35, 0.4, 0.5][m.rough];
-  const f = (v) => (v / m.width).toFixed(4);
+  const shift = unit * [0, 0.35, 0.4, 0.5][m.rough];
+  const f = (v) => (v / unit).toFixed(4);
   const grain = ['', '', '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  9 0 0 0 -3.1', '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  9 0 0 0 -4.2'][m.rough];
   return `<filter id="${id}" filterUnits="userSpaceOnUse" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" color-interpolation-filters="sRGB">` +
     `<feTurbulence type="fractalNoise" baseFrequency="${f([0, 0.7, 1, 1.3][m.rough])}" numOctaves="2" seed="3"/>` +
@@ -114,7 +119,7 @@ const markSvg = (m) => editRoughen(m, markShape(m));
 function markShape(m) {
   if (m.kind === 'line' || m.kind === 'pen') {
     const d = m.kind === 'line' ? `M${m.x1},${m.y1}L${m.x2},${m.y2}` : editPenPath(m.pts);
-    return `<path d="${d}" fill="none" stroke="${m.color}" stroke-width="${m.width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return `<path d="${d}" fill="none" stroke="${m.color}" stroke-width="${m.width}" stroke-linecap="${m.rough === 4 ? 'butt' : 'round'}" stroke-linejoin="round"/>`;
   }
   if (m.kind === 'symbol') {
     const s = editRect(m);
@@ -206,6 +211,10 @@ function editDraw() {
   for (const b of editBar.querySelectorAll('[data-rough]')) b.setAttribute('aria-pressed', +b.dataset.rough === rough);
   for (const b of editBar.querySelectorAll('[data-count]')) b.setAttribute('aria-pressed', b.dataset.count === editor.count);
   for (const b of editBar.querySelectorAll('[data-symbol]')) b.setAttribute('aria-pressed', b.dataset.symbol === (m && m.symbol || editor.symbol));
+  document.getElementById('shape').setAttribute('aria-pressed', EDIT_ROUGH.includes(editor.tool));
+  document.querySelector('#colour i').style.background = m ? m.color : editColor(editor.tool);
+  const size = m && m.size || editor.size;
+  document.querySelector('#stroke svg').innerHTML = editStroke(size, rough);
   document.getElementById('undo').disabled = !editUndo.length;
   document.getElementById('redo').disabled = !editRedo.length;
   document.getElementById('delete').disabled = !m;
@@ -259,6 +268,8 @@ function editSized(m, size) {
 
 function editTool(tool) {
   editor.tool = tool;
+  if (EDIT_ROUGH.includes(tool)) editor.shape = tool;
+  editIcons();
   editor.selected = -1;
   editDraw();
 }
@@ -441,12 +452,17 @@ editSvg.addEventListener('mousedown', (e) => e.preventDefault());
 editBar.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  const menu = b.dataset.tool ? b.parentElement.querySelector(':scope > .menu') : null;
+  const menu = b.parentElement.querySelector(':scope > .menu');
   const open = menu && menu.hidden;
-  editMenus();
+  // Größe und Strichart wählt man oft zusammen, dieses Menü bleibt dabei offen.
+  if (!b.dataset.size && !b.dataset.rough) editMenus();
+  if (b.id === 'shape') editTool(editor.shape);
+  if (open) {
+    menu.hidden = false;
+    b.setAttribute('aria-expanded', 'true');
+  }
   if (b.dataset.tool) {
     editTool(b.dataset.tool);
-    if (open) menu.hidden = false;
   } else if (b.dataset.count) {
     editor.count = b.dataset.count;
     editIcons();
@@ -462,16 +478,27 @@ editBar.addEventListener('click', (e) => {
   else if (b.id === 'delete') editDelete();
 });
 
-const editMenus = () => { for (const menu of editBar.querySelectorAll('.menu')) menu.hidden = true; };
+// Schließt offene Menüs und sagt, ob eines offen war.
+function editMenus() {
+  const open = [...editBar.querySelectorAll('.menu')].filter((menu) => !menu.hidden);
+  for (const menu of open) {
+    menu.hidden = true;
+    menu.previousElementSibling.setAttribute('aria-expanded', 'false');
+  }
+  return open.length > 0;
+}
 document.addEventListener('pointerdown', (e) => { if (!editBar.contains(e.target)) editMenus(); }, true);
 
-// Knöpfe für Strich, Zählweise und Symbole zeigen, was sie zeichnen.
+const editStroke = (size, rough) => markSvg({ kind: 'line', x1: 5, y1: 9, x2: 29, y2: 9, width: [3, 5, 8, 12, 16][size - 1], color: '#e6e8eb', size, rough });
+
+// Knöpfe für Form, Strich, Zählweise und Symbole zeigen, was sie zeichnen.
 function editIcons() {
+  document.getElementById('shape').innerHTML = editBar.querySelector(`[data-tool=${editor.shape}]`).innerHTML;
   editBar.querySelector('[data-tool=number] b').textContent = editor.count;
   editBar.querySelector('[data-tool=symbol] svg').innerHTML = editSymbolSvg(editor.symbol, '#e6e8eb');
 }
 for (const b of editBar.querySelectorAll('[data-rough]')) {
-  b.innerHTML = `<svg viewBox="0 0 34 18" aria-hidden="true">${markSvg({ kind: 'line', x1: 5, y1: 9, x2: 29, y2: 9, width: 6, color: '#e6e8eb', rough: +b.dataset.rough })}</svg>`;
+  b.innerHTML = `<svg viewBox="0 0 34 18" aria-hidden="true">${editStroke(+b.dataset.rough === 4 ? 4 : 2, +b.dataset.rough)}</svg>`;
 }
 document.getElementById('symbols').innerHTML = Object.entries(EDIT_SYMBOLS).map(([name, [label]]) =>
   `<button data-symbol="${name}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${editSymbolSvg(name, '#e6e8eb')}</svg></button>`).join('');
@@ -483,7 +510,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && key === 'z' && !e.shiftKey) editStep(editUndo, editRedo);
   else if ((e.ctrlKey || e.metaKey) && (key === 'y' || key === 'z')) editStep(editRedo, editUndo);
   else if (key === 'delete' || key === 'backspace') editDelete();
-  else if (key === 'escape') { editMenus(); editTool('select'); }
+  else if (key === 'escape') { if (!editMenus()) editTool('select'); }
   else return;
   e.preventDefault();
 });
