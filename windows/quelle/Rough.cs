@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace Snppr
 {
-    /// Raue Striche: Rauschen verschiebt den Rand und reißt ab Stufe 2 Löcher hinein, wie editRoughen in der Erweiterung.
+    /// Raue und durchscheinende Objekte: Rauschen verschiebt den Rand und reißt ab Stufe 2 Löcher hinein, wie editRoughen in der Erweiterung.
     /// Gerechnet wird in Bildpunkten des Bildes und in kleinen Kacheln, damit Anzeige und Datei gleich aussehen
     /// und auch ein Rahmen um eine sehr lange Aufnahme wenig Speicher braucht.
     sealed class Rough
@@ -16,13 +16,13 @@ namespace Snppr
         const int T = 128, B = 8;
         readonly HashSet<Point> wanted = new HashSet<Point>();
         readonly Dictionary<Point, int[]> done = new Dictionary<Point, int[]>();
-        readonly Action<Graphics> stroke; readonly Point origin; readonly float unit; readonly int level;
+        readonly Action<Graphics> stroke; readonly Point origin; readonly float unit, alpha; readonly int level;
 
         /// stroke zeichnet den glatten Strich in Bildkoordinaten, origin ist sein Anker: Beim Verschieben wandert die Körnung mit.
-        /// unit: Maß für Korn und Versatz.
-        public Rough(int level, float width, float unit, float reach, Point origin, IEnumerable<PointF[]> spine, Action<Graphics> stroke)
+        /// unit: Maß für Korn und Versatz. alpha: Deckkraft des ganzen Objekts, gleichmäßig auch wo es sich kreuzt.
+        public Rough(int level, float alpha, float width, float unit, float reach, Point origin, IEnumerable<PointF[]> spine, Action<Graphics> stroke)
         {
-            this.level = Math.Max(1, Math.Min(4, level)); this.unit = unit; this.origin = origin; this.stroke = stroke;
+            this.level = level < 0 || level > 3 ? 0 : level; this.alpha = alpha; this.unit = unit; this.origin = origin; this.stroke = stroke;
             reach += width + T / 4;
             foreach (var line in spine)
                 for (int i = 0; i < line.Length; i++)
@@ -79,7 +79,12 @@ namespace Snppr
             }
         }
 
-        int[] Tile(Point t) { int[] px; if (!done.TryGetValue(t, out px)) done[t] = px = Make(t); return px; }
+        int[] Tile(Point t) { int[] px; if (!done.TryGetValue(t, out px)) done[t] = px = Fade(Make(t)); return px; }
+        int[] Fade(int[] px)
+        {
+            if (px != null && alpha < 1) for (int i = 0; i < px.Length; i++) { int v = px[i], o = 0; if (v == 0) continue; for (int sh = 0; sh < 32; sh += 8) o |= (int)(((v >> sh) & 255) * alpha + 0.5f) << sh; px[i] = o; }
+            return px;
+        }
         int[] Make(Point t)
         {
             float shift = unit * new[] { 0, 0.35f, 0.4f, 0.5f, 0 }[level], f1 = new[] { 0, 0.7f, 1, 1.3f, 0 }[level] / unit, f2 = 2.6f / unit, less = level == 2 ? 3.1f : 4.2f;
@@ -89,11 +94,10 @@ namespace Snppr
                 using (var g = Graphics.FromImage(b)) { g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.TranslateTransform(m - t.X * T - origin.X, m - t.Y * T - origin.Y); stroke(g); }
                 var d = b.LockBits(new Rectangle(0, 0, n, n), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb); for (int y = 0; y < n; y++) Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), src, y * n, n); b.UnlockBits(d);
             }
-            if (level == 4)
+            if (level == 0)
             {
-                // Textmarker: der ganze Strich gleichmäßig durchscheinend, auch wo er sich kreuzt
                 var see = new int[T * T]; bool some = false;
-                for (int y = 0; y < T; y++) for (int x = 0; x < T; x++) { int v = src[(y + m) * n + x + m]; if (v == 0) continue; some = true; int o = 0; for (int sh = 0; sh < 32; sh += 8) o |= (int)(((v >> sh) & 255) * 0.4f + 0.5f) << sh; see[y * T + x] = o; }
+                for (int y = 0; y < T; y++) for (int x = 0; x < T; x++) { int v = src[(y + m) * n + x + m]; if (v != 0) some = true; see[y * T + x] = v; }
                 return some ? see : null;
             }
             // Felder ohne Strich in Reichweite überspringen

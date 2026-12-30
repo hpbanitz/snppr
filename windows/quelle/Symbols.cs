@@ -63,7 +63,7 @@ namespace Snppr
         // ---------- kleine Auswahl der SVG-Pfadsprache: M L H V C A Z, groß und klein ----------
 
         static readonly Regex token = new Regex(@"[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)");
-        static GraphicsPath Parse(string d)
+        public static GraphicsPath Parse(string d)
         {
             var t = token.Matches(d).Cast<Match>().Select(m => m.Value).ToArray(); int i = 0; char cmd = 'M';
             var path = new GraphicsPath(FillMode.Winding); float x = 0, y = 0, sx = 0, sy = 0; Func<float> num = () => float.Parse(t[i++], C);
