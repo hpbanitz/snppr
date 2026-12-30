@@ -142,3 +142,4 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 .weg summary::after{content:"";width:9px;height:9px;margin-top:-5px;border:solid var(--petrol);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .weg [open] summary::after{margin-top:5px;transform:rotate(225deg)}
 .weg ol{margin-top:6px}
+@media(min-width:861px){.weg{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;justify-items:start}.weg .knopf{align-self:start}}
