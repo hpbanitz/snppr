@@ -56,7 +56,7 @@
     <div class="bar">
       <div class="row"><button class="pick">Größe ▾</button><span class="field"></span>
         <button class="turn" title="Breite und Höhe tauschen">⇄</button><button class="free">Frei</button>
-        <button class="again" title="Letzten Bereich wiederholen (Eingabetaste)"></button></div>
+        <button class="again" title="Letzten Bereich wiederholen (Taste W)"></button></div>
       <div class="why"></div><div class="menu"></div>
     </div>`;
   const veil = root.querySelector('.veil');
@@ -388,7 +388,7 @@
       why.style.display = 'block';
     };
     if (saved) {
-      again.textContent = '↻ ' + saved.w + ' × ' + saved.h;
+      again.textContent = '↻ ' + saved.w + ' × ' + saved.h + ' (W)';
       again.addEventListener('click', repeat);
       // Beim Darüberfahren zeigen, welcher Bereich aufgenommen würde.
       again.addEventListener('mouseenter', () => {
@@ -418,7 +418,8 @@
       } else if (e.key === 'Backspace') setSize(fresh ? '' : typed.slice(0, -1));
       else if (e.key === 'Enter' && edit) take(edit);
       else if (e.key === 'Enter' && target) take(fixed());
-      else if (e.key === 'Enter' && saved && !typed) repeat();
+      // W wie Wiederholen, in allen snppr-Varianten gleich.
+      else if (/^w$/i.test(e.key) && saved) repeat();
       else if (arrow && edit) {
         const step = (e.shiftKey ? 10 : 1) / window.devicePixelRatio;
         const max = pageSize();
