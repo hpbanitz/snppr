@@ -308,23 +308,23 @@ func werkzeuge() {
     let side = e.deletingPathExtension().appendingPathExtension("notizen"); func notes() -> [[String: Any]] { ((try? Data(contentsOf: side)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any])?["notes"] as? [[String: Any]] ?? [] }
     func tool(_ n: String) { check(press(pv, n), n); nap(0.15) }
     check(find(pv, "100 %") != nil, "Vorschau startet in Originalgröße")
-    let rough = ["Vollstrich", "Strich leicht rau", "Strich wie Wachsstift", "Strich wie Kreide"]
-    tool("Linie"); shot("81-linie-optionen"); tool("Strichstärke 11")
-    for (i, n) in rough.enumerated() { tool(n); drag(P(40, 40 + Double(i) * 45), P(330, 60 + Double(i) * 45)); key(53) ; nap(0.1); if find(pv, n) == nil { tool("Linie") } }
-    shot("82-linien"); tool("Freihand"); tool("Strichstärke 7")
-    for (i, n) in rough.enumerated() {
-        tool(n); let y = 60 + Double(i) * 45; mouse(.mouseMoved, P(370, y)); mouse(.leftMouseDown, P(370, y)); for q in 1...60 { mouse(.leftMouseDragged, P(370 + Double(q) * 4.5, y + 16 * sin(Double(q) / 4))) }; mouse(.leftMouseUp, P(640, y + 16 * sin(15))); nap(0.2)
-    }
-    tool("Pfeil"); tool("Strichstärke 11"); for (i, n) in rough.enumerated() { tool(n); drag(P(690, 60 + Double(i) * 45), P(960, 40 + Double(i) * 45)) }; nap(0.2)
-    tool("Rahmen"); for (i, n) in rough.enumerated() { tool(n); let x = 40 + Double(i) * 130; dragRect(CGRect(x: o.x + x, y: o.y + 250, width: 100, height: 70)) }
-    tool("Nummer"); tool("1 2 3"); click(P(600, 280)); click(P(650, 280)); shot("83-nummer-optionen"); tool("A B C"); for x in [700.0, 750, 800] { click(P(x, 280)) }; tool("a b c"); click(P(850, 280)); tool("1 2 3"); click(P(900, 280))
+    let rough = ["Vollstrich", "Strich leicht rau", "Strich wie Wachsstift", "Strich wie Kreide", "Textmarker, durchscheinend"]
+    func form(_ n: String) { tool("Form"); nap(0.2); if n == "Linie" { shot("81-form") }; tool(n) }
+    /// Menü bleibt beim Auswählen offen und schließt beim nächsten Klick daneben; der Klick selbst zeichnet schon.
+    func stroke(_ w: String?, _ i: Int) { if find(pv, rough[0]) == nil { tool("Strich"); nap(0.2) }; if let w = w { tool("Größe " + w) }; tool(rough[i]) }
+    form("Linie"); for i in 0..<5 { stroke(i == 4 ? "sehr breit" : "groß", i); if i == 3 { shot("82-strich") }; drag(P(40, 40 + Double(i) * 45), P(330, 60 + Double(i) * 45)) }
+    key(53); key(53); form("Freihand")
+    for i in 0..<5 { stroke(i == 4 ? "breit" : "groß", i); let y = 60 + Double(i) * 45; mouse(.mouseMoved, P(370, y)); mouse(.leftMouseDown, P(370, y)); for q in 1...60 { mouse(.leftMouseDragged, P(370 + Double(q) * 4.5, y + 16 * sin(Double(q) / 4))) }; mouse(.leftMouseUp, P(640, y + 16 * sin(15))); nap(0.2) }
+    form("Pfeil"); for i in 0..<5 { stroke(i == 3 ? "breit" : "groß", i); drag(P(690, 60 + Double(i) * 45), P(960, 40 + Double(i) * 45)) }
+    form("Rahmen"); for i in 0..<5 { stroke("mittel", i); let x = 40 + Double(i) * 110; dragRect(CGRect(x: o.x + x, y: o.y + 260, width: 85, height: 60)) }
+    tool("Nummer"); tool("1 2 3"); click(P(620, 290)); click(P(670, 290)); shot("83-nummer-optionen"); tool("A B C"); for x in [720.0, 770, 820] { click(P(x, 290)) }; tool("a b c"); click(P(870, 290)); tool("1 2 3"); click(P(920, 290))
     tool("Symbol"); shot("84-symbol-optionen")
     for (i, n) in ["Häkchen", "Falsch", "Ausrufezeichen", "Fragezeichen", "Info", "Warnung", "Lächeln", "Traurig", "Stern", "Herz", "Blitz", "Fahne", "Idee", "Schloss", "Lupe", "Mauszeiger"].enumerated() { tool(n); click(P(60 + Double(i % 8) * 80, 380 + Double(i / 8) * 80)) }
-    drag(P(720, 360), P(860, 480)); nap(0.3); tool("Farbe Bernstein"); tool("Marker"); dragRect(CGRect(x: o.x + 30, y: o.y + 500, width: 300, height: 40)); nap(1.8); shot("85-alles")
+    drag(P(720, 360), P(860, 480)); nap(0.3); tool("Farbe Lagune"); tool("Marker"); dragRect(CGRect(x: o.x + 30, y: o.y + 500, width: 300, height: 40)); nap(1.8); shot("85-alles")
     let l = notes(), kinds = l.compactMap { $0["kind"] as? String }; log("  Objekte: \(kinds.joined(separator: " "))")
-    for (n, w) in [("line", 4), ("pen", 4), ("arrow", 4), ("frame", 4), ("number", 7), ("symbol", 17), ("marker", 1)] { let g = kinds.filter { $0 == n }.count; check(g == w, "Objekte \(n): \(g), erwartet \(w)") }
+    for (n, w) in [("line", 5), ("pen", 5), ("arrow", 5), ("frame", 5), ("number", 7), ("symbol", 17), ("marker", 1)] { let g = kinds.filter { $0 == n }.count; check(g == w, "Objekte \(n): \(g), erwartet \(w)") }
     check(l.compactMap { $0["kind"] as? String == "number" ? $0["text"] as? String : nil } == ["1", "2", "A", "B", "C", "a", "3"], "Zählweise \(l.compactMap { $0["kind"] as? String == "number" ? $0["text"] as? String : nil })")
-    for n in ["line", "pen", "arrow", "frame"] { check(l.filter { $0["kind"] as? String == n }.map { $0["rough"] as? Int ?? 0 } == [0, 1, 2, 3], "Stricharten \(n)") }
+    for n in ["line", "pen", "arrow", "frame"] { check(l.filter { $0["kind"] as? String == n }.map { $0["rough"] as? Int ?? 0 } == [0, 1, 2, 3, 4], "Stricharten \(n)") }
     check((l.filter { $0["kind"] as? String == "pen" }.first?["pts"] as? [Any])?.count ?? 0 > 30, "Freihand hat viele Punkte")
     if let i = image(e) {
         try? FileManager.default.copyItem(at: e, to: out.appendingPathComponent("86-gespeichert.png"))
@@ -332,7 +332,7 @@ func werkzeuge() {
         check(i.pixelsWide == 1000 * k, "Gespeichertes Bild in voller Größe")
     }
     // Raue Linie anfassen und verschieben
-    tool("Auswählen"); drag(P(200, 187), P(200, 205)); nap(1.5); let q = notes().filter { $0["kind"] as? String == "line" }.last?["a"] as? [Double] ?? []; check(q.count == 2 && abs(q[1] - Double(193 * k)) <= 3, "Raue Linie verschoben \(q)")
+    tool("Auswählen"); drag(P(200, 187), P(200, 205)); nap(1.5); let q = notes().filter { $0["kind"] as? String == "line" }.dropFirst(3).first?["a"] as? [Double] ?? []; check(q.count == 2 && abs(q[1] - Double(193 * k)) <= 3, "Raue Linie verschoben \(q)")
     // Größe der Ansicht
     key(53); tool("Ansicht vergrößern"); check(find(pv, "125 %") != nil, "Eine Stufe größer"); shot("87-125"); tool("Ansicht vergrößern"); shot("88-156"); tool("Ansicht verkleinern"); tool("Ansicht verkleinern"); check(find(pv, "100 %") != nil, "Zurück bei 100 %")
     if let s = find(pv, "Größe der Ansicht") { let f = frame(s); drag(CGPoint(x: f.minX + f.width * 0.6, y: f.midY), CGPoint(x: f.maxX - 6, y: f.midY)); nap(0.3); shot("89-regler"); check(find(pv, "100 %") == nil, "Regler ändert die Größe"); click(CGPoint(x: f.minX + f.width * 0.6 + 1, y: f.midY)); nap(0.3); check(find(pv, "100 %") != nil, "Regler rastet bei 100 % ein") } else { check(false, "Regler nicht gefunden") }

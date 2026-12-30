@@ -6,7 +6,12 @@ final class Preview {
     static var all: [Preview] = []
     let entry: URL, canvas: Canvas, window: Window
     private let options = NSStackView(), status = Theme.label("", 12, .regular, Theme.muted), scroll = NSScrollView()
-    private var tools: [Tool: Button] = [:], undo: Button!, redo: Button!, percent: Button!, fit: Button!, slider: NSSlider!, shown: Tool?, refresh: [() -> Void] = [], dirty = false, autosave: Timer?, syncing = false, observer: NSObjectProtocol?
+    private var tools: [Tool: Button] = [:], undo: Button!, redo: Button!, percent: Button!, fit: Button!, slider: NSSlider!, form: Button!, shown: Tool?, refresh: [() -> Void] = [], dirty = false, autosave: Timer?, syncing = false, observer: NSObjectProtocol?
+
+    /// Formen liegen in einem Menü; der Knopf zeigt die zuletzt benutzte.
+    private static let shapes: [Tool] = [.arrow, .line, .pen, .frame]
+    private var shape = Tool(rawValue: Settings.string("Form") ?? "").flatMap { Preview.shapes.contains($0) ? $0 : nil } ?? .arrow
+    private var menu: ColorView?, opener: Button?, strokeButton: Button?, watch: Any?
 
     static func show(_ s: Shot, _ entry: URL, crop: CGRect? = nil, notes: [Note] = []) { let p = Preview(s, entry, crop, notes); all.append(p); p.window.present(); p.window.makeFirstResponder(p.canvas); p.canvas.relayout(); p.sync() }
     static func open(_ entry: URL) {
@@ -17,14 +22,15 @@ final class Preview {
     private init(_ s: Shot, _ entry: URL, _ crop: CGRect?, _ notes: [Note]) {
         self.entry = entry; canvas = Canvas(s, crop: crop, notes: notes)
         let v = NSScreen.underMouse.visibleFrame, w = CGFloat(s.image.width) / s.scale, h = CGFloat(s.image.height) / s.scale
-        window = Window("snppr – Aufnahme \(s.image.width) × \(s.image.height)", NSSize(width: min(v.width * 0.92, max(1160, w + 70)), height: min(v.height * 0.92 - 28, max(500, h + 194))), resizable: true)
-        window.minSize = NSSize(width: min(1160, v.width * 0.92), height: 420)
+        window = Window("snppr – Aufnahme \(s.image.width) × \(s.image.height)", NSSize(width: min(v.width * 0.92, max(1100, w + 70)), height: min(v.height * 0.92 - 28, max(500, h + 194))), resizable: true)
+        window.minSize = NSSize(width: min(1100, v.width * 0.92), height: 420)
         window.setFrameOrigin(NSPoint(x: v.midX - window.frame.width / 2, y: v.midY - window.frame.height / 2))
         build()
         canvas.changed = { [weak self] in self?.sync() }
         canvas.edited = { [weak self] in guard let me = self else { return }; me.dirty = true; me.autosave?.invalidate(); me.autosave = Timer.scheduledTimer(withTimeInterval: 0.9, repeats: false) { _ in me.store() } }
+        canvas.escape = { [weak self] in self?.closeMenu(nil) ?? false }
         canvas.copyImage = { [weak self] in self?.copy() }; canvas.save = { [weak self] in self?.save() }
-        window.closed = { [weak self] in guard let me = self else { return }; me.canvas.endText(true); me.store(); if let o = me.observer { NotificationCenter.default.removeObserver(o) }; Preview.all.removeAll { $0 === me } }
+        window.closed = { [weak self] in guard let me = self else { return }; me.closeMenu(nil); me.canvas.endText(true); me.store(); if let o = me.observer { NotificationCenter.default.removeObserver(o) }; Preview.all.removeAll { $0 === me } }
     }
 
     /// Änderungen fortlaufend in den Verlauf übernehmen.
@@ -48,11 +54,18 @@ final class Preview {
         y.constraint(equalTo: root.bottomAnchor).isActive = true
 
         let row = stack(bar, 10, 2)
-        for t in Tool.allCases {
-            let b = Button(t.title, t.symbol, .tool, width: t == .redact ? 62 : t == .crop ? 70 : t == .none ? 60 : 50, height: 50, help: t.help) { [weak self] in guard let c = self?.canvas else { return }; c.set(c.tool == t ? .none : t) }
+        for t in Tool.allCases where !Preview.shapes.contains(t) {
+            let b = Button(t.title, t.symbol, .tool, width: t == .redact ? 74 : t == .crop ? 84 : t == .none ? 72 : 62, height: 50, help: t.help) { [weak self] in guard let c = self?.canvas else { return }; c.set(c.tool == t ? .none : t) }
             tools[t] = b; row.addArrangedSubview(b); if t == .none || t == .crop { row.addArrangedSubview(gap(26)) }
+            if t == .none {
+                form = Button("Form", shape.symbol, .tool, width: 62, height: 50, help: "Pfeil, Linie, Freihand oder Rahmen") { [weak self] in
+                    guard let me = self else { return }; if me.closeMenu(me.form) { return }
+                    me.canvas.set(me.shape); me.shapeMenu()
+                }
+                form.menuMark = true; row.addArrangedSubview(form)
+            }
         }
-        row.addArrangedSubview(Button("Text kopieren", "text.viewfinder", .tool, width: 80, height: 50, help: "Schrift im Bild erkennen und als Text in die Zwischenablage legen") { [weak self] in guard let me = self else { return }; me.say("Text wird gelesen …"); Ocr.copy(me.canvas.readable()) { me.say($0) } })
+        row.addArrangedSubview(Button("Text kopieren", "text.viewfinder", .tool, width: 88, height: 50, help: "Schrift im Bild erkennen und als Text in die Zwischenablage legen") { [weak self] in guard let me = self else { return }; me.say("Text wird gelesen …"); Ocr.copy(me.canvas.readable()) { me.say($0) } })
         undo = Button("", "arrow.uturn.backward", .tool, width: 34, height: 36, help: "Rückgängig (Cmd+Z)") { [weak self] in self?.canvas.undo(nil) }
         redo = Button("", "arrow.uturn.forward", .tool, width: 34, height: 36, help: "Wiederholen (Cmd+Umschalt+Z)") { [weak self] in self?.canvas.redo(nil) }
         row.addArrangedSubview(undo); row.addArrangedSubview(redo)
@@ -92,10 +105,55 @@ final class Preview {
         NSLayoutConstraint.activate([g.widthAnchor.constraint(equalToConstant: 11), g.heightAnchor.constraint(equalToConstant: h), l.widthAnchor.constraint(equalToConstant: 1), l.heightAnchor.constraint(equalToConstant: h), l.centerXAnchor.constraint(equalTo: g.centerXAnchor), l.centerYAnchor.constraint(equalTo: g.centerYAnchor)]); return g
     }
 
+    // MARK: Menüs
+
+    /// Klappt eine Fläche unter dem Knopf auf. Sie schließt bei einem Klick daneben, mit Esc oder einem zweiten Klick auf den Knopf.
+    private func openMenu(_ b: Button, _ content: NSView) {
+        closeMenu(nil); guard let root = window.contentView else { return }
+        let m = ColorView(Theme.card, border: Theme.line, radius: 9); m.translatesAutoresizingMaskIntoConstraints = false; content.translatesAutoresizingMaskIntoConstraints = false
+        m.addSubview(content); root.addSubview(m); m.wantsLayer = true; let s = NSShadow(); s.shadowColor = NSColor(white: 0, alpha: 0.25); s.shadowBlurRadius = 12; s.shadowOffset = NSSize(width: 0, height: -4); m.shadow = s
+        NSLayoutConstraint.activate([m.topAnchor.constraint(equalTo: b.bottomAnchor, constant: 5), m.leadingAnchor.constraint(equalTo: b.leadingAnchor), content.leadingAnchor.constraint(equalTo: m.leadingAnchor, constant: 8), content.trailingAnchor.constraint(equalTo: m.trailingAnchor, constant: -8), content.topAnchor.constraint(equalTo: m.topAnchor, constant: 8), content.bottomAnchor.constraint(equalTo: m.bottomAnchor, constant: -8)])
+        menu = m; opener = b
+        watch = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] e in
+            guard let me = self, let m = me.menu, let o = me.opener else { return e }
+            func inside(_ v: NSView) -> Bool { e.window === me.window && v.bounds.contains(v.convert(e.locationInWindow, from: nil)) }
+            if !inside(m) && !inside(o) { me.closeMenu(nil) }; return e
+        }
+    }
+    /// Schließt das offene Menü; mit einem Knopf nur, wenn es zu ihm gehört. Meldet, ob eines offen war.
+    @discardableResult private func closeMenu(_ b: Button?) -> Bool {
+        guard let m = menu, b == nil || b === opener else { return false }
+        m.removeFromSuperview(); menu = nil; opener = nil; menuRefresh = []; if let w = watch { NSEvent.removeMonitor(w); watch = nil }; return true
+    }
+    private var menuRefresh: [() -> Void] = []
+    private func shapeMenu() {
+        let list = NSStackView(); list.orientation = .vertical; list.spacing = 2
+        for t in Preview.shapes { let b = Button(t.title, t.symbol, .tool, width: 130, height: 32, help: t.help) { [weak self] in self?.canvas.set(t); self?.closeMenu(nil) }; b.list = true; b.on = canvas.tool == t; list.addArrangedSubview(b) }
+        openMenu(form, list)
+    }
+    /// Größe und Strichart, bleibt beim Auswählen offen.
+    private func strokeMenu(_ b: Button) {
+        let c = canvas, rows = NSStackView(); rows.orientation = .vertical; rows.alignment = .leading; rows.spacing = 4; var after: [() -> Void] = []
+        func row(_ name: String, _ l: [Button]) { let s = NSStackView(), n = Theme.label(name, 12, .regular, Theme.muted); n.widthAnchor.constraint(equalToConstant: 62).isActive = true; s.spacing = 2; s.addArrangedSubview(n); l.forEach(s.addArrangedSubview); rows.addArrangedSubview(s) }
+        row("Größe", zip(Styles.widths, Styles.sizes).map { w, n in
+            let q = Button("", "", .tool, width: 44, height: 34, help: "Größe " + n) { c.restyle { $0.width = w * c.scale } }
+            q.paint = { r, f in f.setStroke(); let p = NSBezierPath(); p.lineWidth = [2, 4, 7, 11, 17][Styles.widths.firstIndex(of: w)!]; p.move(to: NSPoint(x: r.midX - 11, y: r.midY)); p.line(to: NSPoint(x: r.midX + 11, y: r.midY)); p.stroke() }
+            after.append { q.on = abs(c.current.width - w * c.scale) < 0.6 * c.scale }; return q
+        })
+        row("Strichart", Rough.titles.enumerated().map { i, n in
+            let q = Button("", "", .tool, width: 44, height: 34, help: n) { c.restyle { $0.rough = i } }; q.paint = { r, _ in Preview.stroke(r, 8, i, i == 4 ? Styles.amber : Styles.deep) }
+            after.append { q.on = (c.current.rough ?? 0) == i }; return q
+        })
+        openMenu(b, rows); menuRefresh = after; after.forEach { $0() }
+    }
+    private static func stroke(_ r: NSRect, _ w: CGFloat, _ rough: Int, _ color: Int) {
+        scaled(r, nil) { g, q in var l = Note(kind: .line); l.color = color; l.width = (rough == 4 ? 13 : w) * 2; l.unit = 2; l.rough = rough; l.a = CGPoint(x: q.minX + q.width * 0.22, y: q.midY); l.b = CGPoint(x: q.maxX - q.width * 0.22, y: q.midY); l.paint(g) }
+    }
+
     // MARK: Optionsleiste
 
     private func buildOptions(_ t: Tool) {
-        shown = t; refresh = []; options.arrangedSubviews.forEach { $0.removeFromSuperview() }; let c = canvas
+        closeMenu(nil); shown = t; refresh = []; options.arrangedSubviews.forEach { $0.removeFromSuperview() }; let c = canvas
         if t == .none || t == .crop || t == .redact {
             options.addArrangedSubview(Theme.label(t == .crop ? "Den Teil aufziehen, der bleiben soll." : t == .redact ? "Bereich aufziehen. Im gespeicherten Bild ist er endgültig schwarz." : "Werkzeug wählen oder ein eingesetztes Objekt anklicken, um es zu ändern. Doppelklick auf einen Text bearbeitet ihn.", 13, .regular, Theme.muted)); return
         }
@@ -123,21 +181,14 @@ final class Preview {
         if t == .marker { return }
         options.addArrangedSubview(gap(26))
         if t == .symbol {
-            for (n, v, d) in [("klein", 32, 9), ("mittel", 52, 14), ("groß", 84, 19)] as [(String, CGFloat, CGFloat)] {
-                let b = add(32, "Größe " + n, { r, f in f.setStroke(); let p = NSBezierPath(roundedRect: NSRect(x: r.midX - d / 2, y: r.midY - d / 2, width: d, height: d), xRadius: 2, yRadius: 2); p.lineWidth = 1.6; p.stroke() }) { c.restyle { let q = $0.rect; $0 = $0.sized(v * c.scale, around: CGPoint(x: q.midX, y: q.midY)) } }
+            for (i, v) in Styles.symbols.enumerated() {
+                let d = [8, 11, 14, 17, 20][i] as CGFloat, b = add(32, "Größe " + Styles.sizes[i], { r, f in f.setStroke(); let p = NSBezierPath(roundedRect: NSRect(x: r.midX - d / 2, y: r.midY - d / 2, width: d, height: d), xRadius: 2, yRadius: 2); p.lineWidth = 1.6; p.stroke() }) { c.restyle { let q = $0.rect; $0 = $0.sized(v * c.scale, around: CGPoint(x: q.midX, y: q.midY)) } }
                 refresh.append { b.on = abs((c.selected?.rect.width ?? c.current.fontSize) - v * c.scale) < c.scale }
             }
         } else if Note.stroked.contains(t) {
-            for w in [2, 4, 7, 11] as [CGFloat] {
-                let b = add(30, "Strichstärke \(Int(w))", { r, f in f.setStroke(); let p = NSBezierPath(); p.lineWidth = w * 0.8; p.lineCapStyle = .round; p.move(to: NSPoint(x: r.midX - 7, y: r.midY)); p.line(to: NSPoint(x: r.midX + 7, y: r.midY)); p.stroke() }) { c.restyle { $0.width = w * c.scale } }
-                refresh.append { b.on = abs(c.current.width - w * c.scale) < 0.6 * c.scale }
-            }
-            options.addArrangedSubview(gap(26))
-            for (i, n) in Rough.titles.enumerated() {
-                let b = add(38, n, { r, f in Preview.scaled(r, nil) { g, q in var l = Note(kind: .line); l.color = 0x1D2B2D; l.width = q.width * 0.17; l.rough = i; l.a = CGPoint(x: q.minX + q.width * 0.2, y: q.midY); l.b = CGPoint(x: q.maxX - q.width * 0.2, y: q.midY); l.paint(g) } }) { c.restyle { $0.rough = i } }
-                refresh.append { b.on = (c.current.rough ?? 0) == i }
-            }
-            options.addArrangedSubview(gap(26))
+            let b = Button("Strich", "", .tool, width: 98, height: 36, help: "Größe und Strichart wählen") { [weak self] in guard let me = self, let b = me.strokeButton else { return }; if !me.closeMenu(b) { me.strokeMenu(b) } }; strokeButton = b
+            b.menuMark = true; b.side = { r in Preview.stroke(r, min(8, c.current.width / c.scale), c.current.rough ?? 0, Styles.deep) }
+            options.addArrangedSubview(b); refresh.append { b.needsDisplay = true }; options.addArrangedSubview(gap(26))
             func flag(_ n: String, _ w: CGFloat, _ k: WritableKeyPath<Note, Bool>) { let b = add(w, n, nil) { c.restyle { $0[keyPath: k].toggle() } }; refresh.append { b.on = c.current[keyPath: k] } }
             flag("Gestrichelt", 82, \.dash); flag("Kontur", 58, \.halo); if t == .frame { flag("Gefüllt", 58, \.filled) }
         } else {
@@ -198,7 +249,8 @@ final class Preview {
     private func sync() {
         if syncing || undo == nil { return }; syncing = true; defer { syncing = false }
         if canvas.context != shown { buildOptions(canvas.context) }
-        refresh.forEach { $0() }; for (t, b) in tools { b.on = t == canvas.tool }
+        refresh.forEach { $0() }; menuRefresh.forEach { $0() }; for (t, b) in tools { b.on = t == canvas.tool }
+        if Preview.shapes.contains(canvas.tool) { if shape != canvas.tool { shape = canvas.tool; Settings.set("Form", shape.rawValue) } }; form.symbolName = shape.symbol; form.on = Preview.shapes.contains(canvas.tool)
         undo.isEnabled = canvas.canUndo; redo.isEnabled = canvas.canRedo
         window.title = "snppr – Aufnahme \(canvas.img.width) × \(canvas.img.height)"; say(nil)
         let f = canvas.factor; slider.doubleValue = Double(log2(f)); percent.title = "\(Int((f * 100).rounded())) %"; percent.setAccessibilityLabel(percent.title); percent.needsDisplay = true

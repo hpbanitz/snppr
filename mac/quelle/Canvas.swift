@@ -17,6 +17,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     private var cache: CGImage?, cacheZoom: CGFloat = 0
     var changed: (() -> Void)?      // Auswahl, Werkzeug, Zoom oder Inhalt
     var edited: (() -> Void)?       // Inhalt
+    var escape: (() -> Bool)?       // schließt zuerst ein offenes Menü
     var copyImage: (() -> Void)?, save: (() -> Void)?
 
     init(_ shot: Shot, crop: CGRect?, notes: [Note]) {
@@ -45,7 +46,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     /// Welche Art Objekt die Optionsleiste gerade betrifft.
     var context: Tool { boxNote?.kind ?? selected?.kind ?? tool }
     var current: Note { boxNote ?? selected ?? styleOf(tool) }
-    func styleOf(_ t: Tool) -> Note { if let s = style[t] { return s }; let s = Styles.current(t, scale); style[t] = s; return s }
+    func styleOf(_ t: Tool) -> Note { if let s = style[t] { return s }; let s = Styles.current(t, scale).with { $0.unit = scale }; style[t] = s; return s }
 
     private func push() { undoList.append(now); redoList = [] }
     private func fire(_ content: Bool) { needsDisplay = true; changed?(); if content { edited?() } }
@@ -214,7 +215,7 @@ final class Canvas: NSView, NSTextViewDelegate {
         let step: CGFloat = e.modifierFlags.contains(.shift) ? 10 : 1
         switch Int(e.keyCode) {
         case kVK_Delete, kVK_ForwardDelete: delete(nil)
-        case kVK_Escape: if sel != nil { sel = nil; fire(false) } else { set(.none) }
+        case kVK_Escape: if escape?() == true { return }; if sel != nil { sel = nil; fire(false) } else { set(.none) }
         case kVK_Return, kVK_F2: if let i = sel, now.notes[i].kind == .text || now.notes[i].kind == .number { beginText(now.notes[i], i) }
         case kVK_LeftArrow: nudge(-step, 0)
         case kVK_RightArrow: nudge(step, 0)

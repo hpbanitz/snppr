@@ -14,8 +14,10 @@ struct Note: Codable, Equatable {
     /// Pfeil: 0 Pfeil, 1 beidseitig, 2 Linie. Rahmen: 0 eckig, 1 rund, 2 Ellipse. Text: 0 frei, 1 Kasten. Nummer: 0 Kreis, 1 Ring, 2 Quadrat.
     var shape = 0
     // Seit 1.4.0; wahlfrei, damit ältere Aufnahmen lesbar bleiben.
-    /// Strich: 0 Vollstrich, 1 leicht rau, 2 Wachsstift, 3 Kreide.
+    /// Strich: 0 Vollstrich, 1 leicht rau, 2 Wachsstift, 3 Kreide, 4 Textmarker.
     var rough: Int?
+    /// Bildpunkte je Punkt des Bildschirms, an dem das Objekt entstand.
+    var unit: CGFloat?
     /// Freihand: alle Punkte. Symbol: sein Name. Nummer: Zählweise "1", "A" oder "a".
     var pts: [CGPoint]?, symbol: String?, count: String?
 
@@ -74,6 +76,9 @@ struct Note: Codable, Equatable {
         switch kind {
         case .arrow, .line, .pen, .frame:
             if kind == .frame && filled { c.addPath(framePath); c.setFillColor(ns.withAlphaComponent(0.24).cgColor); c.fillPath() }
+            if rough == 4 {     // Deckkraft gilt für das ganze Objekt, sonst wären Überlappungen dunkler
+                c.setBlendMode(.multiply); c.setAlpha(0.5); c.beginTransparencyLayer(auxiliaryInfo: nil); c.setBlendMode(.normal); c.setAlpha(1); outline(c, ns, 0); c.endTransparencyLayer(); return
+            }
             for (col, grow) in halo ? [(haloColor, h), (ns, 0)] : [(ns, 0)] {
                 if (rough ?? 0) > 0 { Rough.paint(c, self, col, grow) { $0.outline($1, $2, $3) } } else { outline(c, col, grow) }
             }
@@ -113,7 +118,7 @@ struct Note: Codable, Equatable {
         pen(c, col, width + 2 * grow); c.strokePath(); c.setLineDash(phase: 0, lengths: [])
     }
     private func pen(_ c: CGContext, _ col: NSColor, _ w: CGFloat) {
-        c.setStrokeColor(col.cgColor); c.setLineWidth(w); c.setLineJoin(.round); c.setLineCap(.round)
+        c.setStrokeColor(col.cgColor); c.setLineWidth(w); c.setLineJoin(.round); c.setLineCap(rough == 4 && (kind == .line || kind == .pen) ? .butt : .round)
         if dash { c.setLineDash(phase: 0, lengths: [width * 2.6, width * 2.2]) }
     }
     private func arrow(_ c: CGContext, _ col: NSColor, _ grow: CGFloat) {
@@ -130,15 +135,17 @@ struct Note: Codable, Equatable {
     }
 
     /// Dieselbe Form an derselben Stelle, aber mit dem Aussehen einer Vorlage.
-    func styled(_ s: Note) -> Note { with { $0.color = s.color; $0.width = s.width; $0.fontSize = s.fontSize; $0.font = s.font; $0.bold = s.bold; $0.dash = s.dash; $0.halo = s.halo; $0.filled = s.filled; $0.shape = s.shape; $0.rough = s.rough } }
+    func styled(_ s: Note) -> Note { with { $0.color = s.color; $0.width = s.width; $0.fontSize = s.fontSize; $0.font = s.font; $0.bold = s.bold; $0.dash = s.dash; $0.halo = s.halo; $0.filled = s.filled; $0.shape = s.shape; $0.rough = s.rough; $0.unit = s.unit ?? $0.unit } }
     func sameStyle(_ s: Note) -> Bool { color == s.color && abs(width - s.width) < 0.1 && abs(fontSize - s.fontSize) < 0.1 && font == s.font && bold == s.bold && dash == s.dash && halo == s.halo && filled == s.filled && shape == s.shape && (rough ?? 0) == (s.rough ?? 0) }
     /// Symbol mit neuer Kantenlänge um eine Mitte.
     func sized(_ side: CGFloat, around m: CGPoint) -> Note { with { $0.fontSize = side; $0.a = CGPoint(x: m.x - side / 2, y: m.y - side / 2); $0.b = CGPoint(x: m.x + side / 2, y: m.y + side / 2) } }
-    func scaled(_ k: CGFloat) -> Note { with { $0.width *= k; $0.fontSize *= k } }
+    func scaled(_ k: CGFloat) -> Note { with { $0.width *= k; $0.fontSize *= k; $0.unit = ($0.unit ?? 1) * k } }
 }
 
 /// Vorgefertigte Varianten je Werkzeug und das zuletzt benutzte Aussehen (in Punkten gemerkt, damit es auf jedem Bildschirm gleich groß wirkt).
 enum Styles {
+    /// Fünf Größen für Strich und Symbol, wie in der Browsererweiterung.
+    static let widths: [CGFloat] = [3, 5, 8, 16, 28], symbols: [CGFloat] = [32, 52, 84, 130, 200], sizes = ["klein", "mittel", "groß", "breit", "sehr breit"]
     /// Farben und Namen wie in der Browsererweiterung.
     static let coral = 0xE24A33, amber = 0xFFB52E, grass = 0x5C9E4A, petrol = 0x0B7F86, lagoon = 0x9FD3D2, deep = 0x04363B, cream = 0xFFF3DC
     static let palette = [coral, amber, grass, petrol, lagoon, deep, cream], names = ["Koralle", "Bernstein", "Seegras", "Petrol", "Lagune", "Tiefsee", "Creme"]
@@ -146,10 +153,10 @@ enum Styles {
     static func presets(_ t: Tool, _ k: CGFloat) -> [Note] {
         func n(_ c: Int, _ w: CGFloat, _ f: (inout Note) -> Void = { _ in }) -> Note { var q = Note(kind: t); q.color = c; q.width = w; f(&q); return q.scaled(k) }
         switch t {
-        case .arrow: return [n(coral, 4), n(coral, 7) { $0.halo = true }, n(petrol, 4) { $0.shape = 1 }, n(coral, 3) { $0.dash = true }, n(deep, 2), n(coral, 7) { $0.rough = 3 }]
-        case .line: return [n(coral, 4), n(coral, 7) { $0.halo = true }, n(petrol, 4) { $0.dash = true }, n(deep, 2), n(amber, 7) { $0.rough = 2 }, n(coral, 7) { $0.rough = 3 }]
-        case .pen: return [n(coral, 4), n(coral, 7) { $0.halo = true }, n(petrol, 4) { $0.rough = 1 }, n(deep, 2), n(amber, 7) { $0.rough = 2 }, n(coral, 7) { $0.rough = 3 }]
-        case .frame: return [n(coral, 4) { $0.shape = 1 }, n(coral, 4) { $0.shape = 2 }, n(amber, 4) { $0.shape = 1; $0.filled = true }, n(petrol, 3) { $0.dash = true }, n(coral, 4) { $0.shape = 1; $0.halo = true }, n(coral, 7) { $0.shape = 2; $0.rough = 3 }]
+        case .arrow: return [n(coral, 5), n(coral, 8) { $0.halo = true }, n(petrol, 5) { $0.shape = 1 }, n(coral, 3) { $0.dash = true }, n(deep, 3), n(coral, 8) { $0.rough = 3 }]
+        case .line: return [n(coral, 5), n(coral, 8) { $0.halo = true }, n(petrol, 5) { $0.dash = true }, n(deep, 3), n(coral, 8) { $0.rough = 3 }, n(amber, 28) { $0.rough = 4 }]
+        case .pen: return [n(coral, 5), n(coral, 8) { $0.halo = true }, n(petrol, 5) { $0.rough = 1 }, n(deep, 3), n(coral, 8) { $0.rough = 3 }, n(amber, 28) { $0.rough = 4 }]
+        case .frame: return [n(coral, 5) { $0.shape = 1 }, n(coral, 5) { $0.shape = 2 }, n(amber, 5) { $0.shape = 1; $0.filled = true }, n(petrol, 3) { $0.dash = true }, n(coral, 5) { $0.shape = 1; $0.halo = true }, n(coral, 8) { $0.shape = 2; $0.rough = 3 }]
         case .text: return [n(coral, 4), n(coral, 4) { $0.shape = 1 }, n(amber, 4) { $0.shape = 1 }, n(petrol, 4) { $0.shape = 1 }, n(coral, 4) { $0.halo = true; $0.fontSize = 30 }, n(deep, 4) { $0.bold = false; $0.fontSize = 18 }]
         case .number: return [n(coral, 4), n(petrol, 4), n(amber, 4), n(coral, 4) { $0.shape = 1 }, n(lagoon, 4) { $0.shape = 2 }, n(deep, 4) { $0.shape = 2 }]
         case .symbol: return [n(coral, 4) { $0.symbol = "check"; $0.fontSize = 52 }]

@@ -1,9 +1,9 @@
 import Cocoa
 
 /// Raue Striche: Rauschen verschiebt den Rand und reißt Löcher hinein. Verfahren und Zahlen wie editRoughen in snppr/edit.js.
-/// Alle Maße hängen an der Strichstärke, damit es bei jeder Auflösung gleich aussieht.
+/// Korn und Versatz wachsen mit der Strichstärke, aber nur bis Breite 8: Darüber würden aus Kreide Flecken.
 enum Rough {
-    static let titles = ["Vollstrich", "Strich leicht rau", "Strich wie Wachsstift", "Strich wie Kreide"]
+    static let titles = ["Vollstrich", "Strich leicht rau", "Strich wie Wachsstift", "Strich wie Kreide", "Textmarker, durchscheinend"]
     private struct Entry { let note: Note, grow: CGFloat, mask: CGImage, rect: CGRect }
     private static var cache: [Entry] = []
 
@@ -20,7 +20,7 @@ enum Rough {
     }
 
     private static func make(_ n: Note, _ grow: CGFloat, _ shape: (Note, CGContext, NSColor, CGFloat) -> Void) -> Entry? {
-        let level = min(3, max(1, n.rough ?? 0)), pen = Double(max(0.5, n.width)), shift = pen * [0, 0.35, 0.4, 0.5][level]
+        let level = min(3, max(1, n.rough ?? 0)), pen = Double(max(0.5, min(n.width, 8 * (n.unit ?? 1)))), shift = pen * [0, 0.35, 0.4, 0.5][level]
         let r = n.extent.insetBy(dx: -(n.width * 3 + 2 * grow + 10), dy: -(n.width * 3 + 2 * grow + 10)).integral, w = Int(r.width), h = Int(r.height)
         if w < 1 || h < 1 || w * h > 60_000_000 { return nil }
         let gray = CGColorSpaceCreateDeviceGray()

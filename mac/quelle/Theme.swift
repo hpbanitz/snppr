@@ -51,6 +51,8 @@ final class Button: NSButton {
     enum Look { case normal, primary, tool, plain, tile, link, dark }
     var look: Look = .normal { didSet { needsDisplay = true } }
     var on = false { didSet { if on != oldValue { needsDisplay = true; setAccessibilityValue(on ? "an" : "aus") } } }
+    /// Kleiner Pfeil: öffnet ein Menü. `list`: Zeile in einem Menü. `side`: Zeichnung links neben dem Titel.
+    var menuMark = false, list = false, side: ((NSRect) -> Void)?
     var badge = "", sub = "", badgeWarn = false
     var symbolName = "" { didSet { needsDisplay = true } }
     var paint: ((NSRect, NSColor) -> Void)?
@@ -100,6 +102,11 @@ final class Button: NSButton {
         case .plain: break
         }
         if look == .tile { drawTile(); return }
+        if menuMark {
+            let m = NSBezierPath(), x = bounds.width - 11, y = side == nil ? 17 : bounds.midY; m.move(to: NSPoint(x: x - 3, y: y - 1.5)); m.line(to: NSPoint(x: x, y: y + 1.5)); m.line(to: NSPoint(x: x + 3, y: y - 1.5)); m.lineWidth = 1.4; fg.setStroke(); m.stroke()
+        }
+        if let s = side { s(NSRect(x: 2, y: 0, width: 40, height: bounds.height)); text(title, .systemFont(ofSize: 13), fg, NSRect(x: 42, y: (bounds.height - 16) / 2, width: bounds.width - 58, height: 16), center: false); return }
+        if list { icon(in: NSRect(x: 9, y: (bounds.height - 18) / 2, width: 18, height: 18), 14, fg); text(title, .systemFont(ofSize: 13), fg, NSRect(x: 36, y: (bounds.height - 16) / 2, width: bounds.width - 40, height: 16), center: false); return }
         if look == .tool && !title.isEmpty && (!symbolName.isEmpty || paint != nil) {
             icon(in: NSRect(x: (bounds.width - 20) / 2, y: 7, width: 20, height: 20), 16, fg)
             text(title, NSFont.systemFont(ofSize: 11, weight: on ? .semibold : .regular), fg, NSRect(x: 0, y: 30, width: bounds.width, height: 15)); return
