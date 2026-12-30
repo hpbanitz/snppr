@@ -121,7 +121,7 @@ namespace SnpprTests
             Application.EnableVisualStyles();
             Console.WriteLine("Bildschirm " + SystemInformation.VirtualScreen);
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
-            foreach (var step in new Dictionary<string, Action> { { "ton", RealSound }, { "video", Videos }, { "app", AppTests }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
+            foreach (var step in new Dictionary<string, Action> { { "ton", RealSound }, { "video", Videos }, { "app", AppTests }, { "rahmen", Frames }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
             {
                 if (only != "" && only != step.Key) continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
@@ -172,7 +172,7 @@ namespace SnpprTests
 
             // Bereich per Kürzel und Maus
             string b0 = Newest(); Key(Keys.ControlKey, Keys.PrintScreen); Check(Wait("snppr Auswahl") != IntPtr.Zero, "Kürzel öffnet Auswahl");
-            Screenshot("2-auswahl-fenster").Dispose(); Drag(100, 200, 400, 350); Screenshot("3-auswahl-bereich").Dispose(); Up();
+            Screenshot("2-auswahl-fenster").Dispose(); Drag(100, 200, 400, 350); Screenshot("3-auswahl-bereich").Dispose(); Up(); Thread.Sleep(300); Check(Newest() == b0, "Rahmen bleibt stehen"); Key(Keys.Enter);
             var t = Taken("4-bereich", b0); if (t != null) { Check(Math.Abs(t.Width - 301) <= 1 && Math.Abs(t.Height - 151) <= 1, "Bereich hat " + t.Width + "×" + t.Height); }
             var pv = Wait("snppr – Aufnahme"); Check(pv != IntPtr.Zero, "Vorschau"); Screenshot("5-vorschau").Dispose();
             try { Clipboard.Clear(); } catch (ExternalException) { } Native.SetForegroundWindow(pv); Thread.Sleep(200); Key(Keys.ControlKey, Keys.C); Thread.Sleep(900);
@@ -194,7 +194,7 @@ namespace SnpprTests
             Key(Keys.Enter); Thread.Sleep(1200); Thread.Sleep(4500); Screenshot("11-video-laeuft-bildschirm").Dispose();
             Key(Keys.ControlKey, Keys.ShiftKey, Keys.F9);
             Check(Wait("Video gespeichert") != IntPtr.Zero, "Video gespeichert"); Screenshot("12-video-fertig").Dispose();
-            var v = Directory.GetFiles(Settings.VideoFolder, "*.mp4").OrderBy(x => x).LastOrDefault(); if (v != null) File.Copy(v, Path.Combine(outDir, "video-oberflaeche.mp4"), true); CloseWin("Video gespeichert");
+            var v = Directory.GetFiles(Settings.VideoFolder, "*.mp4").OrderBy(x => x).LastOrDefault(); Check(v != null && System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(v), @"^snppr-video_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.mp4$") && Math.Abs((History.TimeOf(v) - DateTime.Now).TotalMinutes) < 3, "Videoname " + Path.GetFileName(v)); if (v != null) File.Copy(v, Path.Combine(outDir, "video-oberflaeche.mp4"), true); CloseWin("Video gespeichert");
 
             TextReading();
             Shelf(edited);
@@ -208,10 +208,64 @@ namespace SnpprTests
             Check(!File.Exists(Path.Combine(Settings.Dir, "fehler.txt")), "keine Fehlerdatei"); if (File.Exists(Path.Combine(Settings.Dir, "fehler.txt"))) Console.WriteLine(File.ReadAllText(Path.Combine(Settings.Dir, "fehler.txt")));
         }
 
+        static void Hold(Keys k, bool down) { keybd_event((byte)k, 0, down ? 0u : 2u, IntPtr.Zero); Thread.Sleep(80); }
+        static void TypeKeys(string s) { foreach (char c in s) Key(c == 'x' ? Keys.X : Keys.D0 + (c - '0')); Thread.Sleep(200); }
+        static IntPtr OpenPick(out string before, Keys last = Keys.PrintScreen) { before = Newest(); if (last == Keys.F9) Key(Keys.ControlKey, Keys.ShiftKey, last); else Key(Keys.ControlKey, last); var o = Wait("snppr Auswahl"); Check(o != IntPtr.Zero, "Auswahl offen"); return o; }
+        static void Sized(string name, string before, int w, int h) { var t = Taken(name, before); if (t != null) { Check(t.Width == w && t.Height == h, name + ": " + t.Width + " × " + t.Height + " statt " + w + " × " + h); t.Dispose(); } Wait("snppr – Aufnahme"); CloseWin("snppr – Aufnahme"); }
+
+        /// Stehender Rahmen, Einrasten mit Alt, feste Größen und letzter Bereich.
+        static void Frames()
+        {
+            foreach (var p in Process.GetProcessesByName("snppr")) { p.Kill(); p.WaitForExit(5000); }
+            Settings.Load(); Settings.Set("LetzterBereich", ""); clock.Invoke((Action)(() => clock.Hide())); string b;
+            Process.Start(exe); Wait("snppr"); Screenshot("r0-haupt-ohne").Dispose(); CloseWin("snppr"); Thread.Sleep(300);
+
+            // Aufziehen, Ecke ziehen, Seite ziehen, verschieben, Pfeiltaste, Eingabetaste
+            OpenPick(out b); Drag(300, 300, 700, 600); Up(); Thread.Sleep(300); Screenshot("r1-stehend").Dispose();
+            Drag(700, 600, 750, 640); Up(); Drag(750, 450, 800, 450); Up(); Drag(500, 450, 540, 480); Up(); Key(Keys.Right); Key(Keys.ShiftKey, Keys.Down); Thread.Sleep(200); Screenshot("r1-geaendert").Dispose();
+            Check(Newest() == b, "noch nichts aufgenommen"); Key(Keys.Enter); Sized("r1-bild", b, 501, 341);
+            Settings.Load(); Check(Sizes.Last == new Rectangle(341, 340, 501, 341), "gemerkter Bereich " + Sizes.Last);
+
+            // Alt rastet ein; der Knopf nimmt auf
+            var o = OpenPick(out b); Move(200, 250); Native.mouse_event(2, 0, 0, 0, IntPtr.Zero); Thread.Sleep(60); Move(400, 400); Move(980, 830); Hold(Keys.Menu, true); Move(985, 835); Thread.Sleep(500); Screenshot("r2-rollen").Dispose();
+            Move(1420, 900); Thread.Sleep(60); Screenshot("r2-rollt").Dispose(); Thread.Sleep(500); Move(990, 840); Thread.Sleep(400); Up(); Hold(Keys.Menu, false); Thread.Sleep(300); Screenshot("r2-eingerastet").Dispose();
+            Push(o, "Aufnehmen"); Sized("r2-bild", b, 800, 600);
+            // Ecke mit Alt, danach ohne Alt frei
+            o = OpenPick(out b); Drag(900, 200, 1000, 300); Up(); Thread.Sleep(200); Native.mouse_event(1, 0, 0, 0, IntPtr.Zero); Move(1000, 300); Native.mouse_event(2, 0, 0, 0, IntPtr.Zero); Hold(Keys.Menu, true); Move(1200, 600); Move(1250, 840); Up(); Hold(Keys.Menu, false); Thread.Sleep(300); Screenshot("r3-ecke-hochkant").Dispose(); Key(Keys.Enter); Sized("r3-bild", b, 360, 640);
+
+            // Getipptes Maß: Rahmen folgt der Maus, Klick nimmt auf
+            o = OpenPick(out b); Move(900, 600); TypeKeys("1200x630"); Move(905, 600); Thread.Sleep(200); Screenshot("r4-getippt").Dispose(); Key(Keys.Right); Click(905, 600); Sized("r4-bild", b, 1200, 630);
+            Settings.Load(); Check(Sizes.Last.X == 306, "Pfeiltaste zählt vor dem Klick: " + Sizes.Last);
+            // W wiederholt genau diesen Bereich
+            var l = Sizes.Last; OpenPick(out b); Screenshot("r5-mit-letztem").Dispose(); Key(Keys.W); Sized("r5-bild", b, 1200, 630); Settings.Load(); Check(Sizes.Last == l, "gleicher Bereich");
+            // Zu groß, dann Menü und Tauschen
+            o = OpenPick(out b); TypeKeys("5000x100"); Screenshot("r6-zu-gross").Dispose(); Push(o, "Größe"); Thread.Sleep(300); Screenshot("r6-menue").Dispose(); Push(o, "640 × 480"); Move(900, 600); Push(o, "Breite und Höhe tauschen"); Move(960, 640); Thread.Sleep(200); Screenshot("r6-hochkant").Dispose(); Click(960, 640); Sized("r6-bild", b, 480, 640);
+            // Frei, dann Umschalt beim Loslassen: sofort
+            o = OpenPick(out b); TypeKeys("300x200"); Push(o, "Frei"); Hold(Keys.ShiftKey, true); Drag(300, 300, 499, 399); Up(); Hold(Keys.ShiftKey, false); Sized("r7-bild", b, 200, 100);
+            // stehender Rahmen bekommt ein getipptes Maß; Klick daneben verwirft ihn, Ziehen daneben beginnt neu
+            o = OpenPick(out b); Drag(300, 300, 500, 400); Up(); Thread.Sleep(200); TypeKeys("400x300"); Screenshot("r8-mass").Dispose(); Click(1200, 800); Thread.Sleep(300); Check(FindWin("snppr Auswahl") != IntPtr.Zero && Newest() == b, "Klick daneben nimmt nichts auf"); Drag(300, 300, 500, 400); Up(); Drag(900, 500, 999, 599); Up(); Key(Keys.Enter); Sized("r8-bild", b, 100, 100);
+            // ganzer Bildschirm als feste Größe, Knopf und Leiste müssen erreichbar bleiben
+            var a = SystemInformation.VirtualScreen; o = OpenPick(out b); Drag(300, 300, 500, 400); Up(); Thread.Sleep(200); TypeKeys(a.Width + "x" + a.Height); Thread.Sleep(200); Screenshot("r9-voll").Dispose(); Push(o, "Aufnehmen"); Sized("r9-bild", b, a.Width, a.Height);
+            // Eingabetaste ohne Rahmen: ganzer Bildschirm wie bisher, ändert den letzten Bereich nicht
+            OpenPick(out b); Drag(300, 300, 419, 379); Up(); Key(Keys.Enter); Sized("r10-bild", b, 120, 80); OpenPick(out b); Key(Keys.Enter); Sized("r10-voll", b, a.Width, a.Height);
+
+            // Hauptfenster: Untereintrag
+            Process.Start(exe).WaitForExit(5000); var h = Wait("snppr"); Screenshot("r11-haupt").Dispose(); b = Newest(); Push(h, "Letzten wiederholen: 120 × 80"); Sized("r11-bild", b, 120, 80);
+            // Alt gedrückt und losgelassen darf kein Fenstermenü öffnen
+            OpenPick(out b); Key(Keys.Menu); Thread.Sleep(200); Drag(300, 300, 399, 399); Up(); Key(Keys.Enter); Sized("r12-bild", b, 100, 100);
+
+            // Video mit fester Größe
+            o = OpenPick(out b, Keys.F9); TypeKeys("640x360"); Move(700, 500); Thread.Sleep(200); Screenshot("r13-video").Dispose(); Click(700, 500); Check(Wait("snppr Videoaufnahme") != IntPtr.Zero, "Videoleiste nach fester Größe"); Thread.Sleep(300); Key(Keys.Enter); Thread.Sleep(5500); Key(Keys.ControlKey, Keys.ShiftKey, Keys.F9); Check(Wait("Video gespeichert") != IntPtr.Zero, "Video mit fester Größe"); CloseWin("Video gespeichert");
+            var v = History.Videos().FirstOrDefault(); if (v != null) File.Copy(v, Path.Combine(outDir, "rahmen-video.mp4"), true);
+            string fe = Path.Combine(Settings.Dir, "fehler.txt"); Check(!File.Exists(fe), "keine Fehlerdatei nach Rahmen");
+            foreach (var p in Process.GetProcessesByName("snppr")) { p.Kill(); p.WaitForExit(5000); }
+            clock.Invoke((Action)(() => clock.Show()));
+        }
+
         static AutomationElement Find(IntPtr w, string name, int nth = 0)
         {
             var all = AutomationElement.FromHandle(w).FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, name)).Cast<AutomationElement>().Where(q => !q.Current.IsOffscreen).ToArray();
-            if (all.Length <= nth) { Check(false, "Bedienelement fehlt: " + name); Screenshot("fehler-bedienung-" + name.Replace(" ", "")).Dispose(); return null; } return all[nth];
+            if (all.Length <= nth) { Check(false, "Bedienelement fehlt: " + name); Screenshot("fehler-bedienung-" + System.Text.RegularExpressions.Regex.Replace(name, @"\W", "")).Dispose(); return null; } return all[nth];
         }
         static Point Mid(AutomationElement e) { var r = e.Current.BoundingRectangle; return new Point((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2)); }
         static void Push(IntPtr w, string name, int nth = 0) { var e = Find(w, name, nth); if (e == null) return; var p = Mid(e); Click(p.X, p.Y); Thread.Sleep(150); }
@@ -279,7 +333,7 @@ namespace SnpprTests
             CloseWin("abgelegt snppr"); CloseWin("erhalten snppr");
 
             // Bearbeitete Aufnahme wieder öffnen: Objekte müssen änderbar sein
-            var files = History.Files().Concat(Directory.GetFiles(Settings.VideoFolder, "snppr *.mp4")).OrderByDescending(History.TimeOf).ToList(); int at = files.IndexOf(edited); Check(at >= 0, "Bearbeitete Aufnahme in der Liste");
+            var files = History.Files().Concat(History.Videos()).OrderByDescending(History.TimeOf).ToList(); int at = files.IndexOf(edited); Check(at >= 0, "Bearbeitete Aufnahme in der Liste");
             if (at >= 0)
             {
                 var before = File.ReadAllLines(Path.ChangeExtension(edited, ".notizen")); Native.SetForegroundWindow(h); Point p = tile(at);
@@ -309,7 +363,7 @@ namespace SnpprTests
             {
                 foreach (var p in Process.GetProcessesByName("snppr")) { p.Kill(); p.WaitForExit(5000); }
                 app = Process.Start(exe); Wait("snppr"); CloseWin("snppr"); last = "Aufnahme";
-                Key(Keys.ControlKey, Keys.PrintScreen); if (Wait("snppr Auswahl", 4000) == IntPtr.Zero) break; Drag(100, 200, 700, 600); Up(); var pv = Wait("snppr – Aufnahme", 4000); if (pv == IntPtr.Zero) break;
+                Key(Keys.ControlKey, Keys.PrintScreen); if (Wait("snppr Auswahl", 4000) == IntPtr.Zero) break; Drag(100, 200, 700, 600); Up(); Key(Keys.Enter); var pv = Wait("snppr – Aufnahme", 4000); if (pv == IntPtr.Zero) break;
                 var w = Native.ClientBounds(pv); int cx = w.Left + w.Width / 2, cy = w.Top + w.Height / 2 + 20; Native.SetForegroundWindow(pv);
                 Push(pv, "Rahmen"); Drag(cx - 100, cy - 60, cx - 20, cy - 20); Up(); Push(pv, "Text"); Click(cx + 20, cy + 40); Key(Keys.T); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(150);
                 Click(cx + 26, cy + 50); Click(cx + 26, cy + 50); Thread.Sleep(200); Key(Keys.N); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(150); Push(pv, "Fett"); last = "Ziehen";

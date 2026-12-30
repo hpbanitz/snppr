@@ -1,4 +1,4 @@
-snppr für Windows 1.2.1
+snppr für Windows 1.3.0
 =======================
 
 Screenshots, lange Aufnahmen und Videos in jedem Programm. Für Windows 10 und 11.
@@ -28,10 +28,23 @@ Tastenkürzel (alle änderbar unter "Einstellungen")
 - Text kopieren            Strg+Umschalt+F8       Bereich aufziehen; die Schrift darin landet als Text in der
                                                   Zwischenablage
 - Letzte Aufnahmen         Strg+Umschalt+F10      Fenster mit den letzten Bildern und Videos
+- Letzten Bereich wieder    nicht vergeben
 - Ganzer Bildschirm        nicht vergeben
 - Video Pause/Weiter       nicht vergeben
 Steht im Hauptfenster "Kürzel belegt", benutzt ein anderes Programm (zum Beispiel Screenpresso) dieses Kürzel.
 Dann das andere Programm beenden oder in den Einstellungen ein anderes Kürzel wählen.
+
+Bereich genau festlegen (Bildschirmfoto und Video)
+- Nach dem Aufziehen bleibt der Rahmen stehen. Seiten und Ecken lassen sich ziehen, innen anfassen verschiebt ihn,
+  die Pfeiltasten rücken ihn um 1 Bildpunkt, mit Umschalt um 10. "Aufnehmen" oder Enter schließt ab.
+  Ein Klick daneben verwirft ihn. Umschalt beim Loslassen der Maus nimmt sofort auf, ohne diesen Schritt.
+- Alt halten beim Aufziehen oder an einer Ecke: Der Rahmen rastet auf Standardgrößen wie 1280 x 720 ein, eine
+  mitlaufende Liste zeigt die Größen davor und danach.
+- Feste Größe: oben in der Leiste unter "Größe" wählen oder einfach tippen, zum Beispiel 1200x630. Der Rahmen folgt
+  der Maus, ein Klick nimmt auf. Der Doppelpfeil tauscht Breite und Höhe, "Frei" hebt die Vorgabe auf.
+- Letzten Bereich wiederholen: Taste W in der Auswahl, der Eintrag unter "Bereich oder Fenster" oder ein eigenes
+  Kürzel (Einstellungen).
+- Alle Maße sind Bildpunkte der fertigen Datei. Videos brauchen gerade Zahlen, ungerade werden um 1 gekürzt.
 
 Nach dem Screenshot
 Im Vorschaufenster gibt es Pfeil, Rahmen, Text, Nummern, Marker, Schwärzen und Zuschneiden. Jedes Werkzeug hat
@@ -60,7 +73,7 @@ Bereich aufziehen, Fenster anklicken oder Enter für den ganzen Bildschirm. In d
 Ton: Systemton ist von Haus aus an, das Mikrofon aus. snppr merkt sich die Wahl. Dann "Aufnahme starten": snppr
 bereitet die Aufnahme vor und zählt erst danach 3 Sekunden herunter (abschaltbar). Der rote Punkt mit der
 laufenden Zeit erscheint erst, wenn das erste Bild geschrieben ist.
-Gespeichert wird als MP4 im Ordner Videos\snppr.
+Gespeichert wird als MP4 im Ordner Videos\snppr, zum Beispiel snppr-video_2026-12-30_15-04-05.mp4.
 - Blieb ein Video ohne Ton, sagt snppr das direkt nach der Aufnahme und nennt den Grund.
 - Leiste und Rahmen sind im Film nicht zu sehen (ab Windows 10 Version 2004).
 - Ein aufgenommenes Fenster wird verfolgt, wenn es verschoben wird. Liegt etwas davor, ist das im Film.

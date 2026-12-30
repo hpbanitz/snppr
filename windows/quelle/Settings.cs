@@ -72,7 +72,7 @@ namespace Snppr
         }
     }
 
-    enum Command { Region = 1, Element, Scroll, Screen, Video, VideoPause, Shelf, Text }
+    enum Command { Region = 1, Element, Scroll, Screen, Video, VideoPause, Shelf, Text, Repeat }
 
     sealed class CommandInfo
     {
@@ -80,6 +80,7 @@ namespace Snppr
         public static readonly CommandInfo[] All =
         {
             new CommandInfo { Id = Command.Region, Title = "Bereich oder Fenster", Key = "Bereich", Default = Keys.Control | Keys.PrintScreen, Glyph = "\uE7A8", Hint = "Rechteck aufziehen oder ein Fenster anklicken" },
+            new CommandInfo { Id = Command.Repeat, Title = "Letzten Bereich wiederholen", Key = "Wiederholen", Default = Keys.None, Glyph = "\uE72C", Hint = "" },
             new CommandInfo { Id = Command.Element, Title = "Element", Key = "Element", Default = Keys.Shift | Keys.PrintScreen, Glyph = "\uE8B3", Hint = "Knopf, Liste oder Fensterteil; Pfeiltasten verfeinern" },
             new CommandInfo { Id = Command.Scroll, Title = "Lange Aufnahme", Key = "Lang", Default = Keys.Control | Keys.Shift | Keys.PrintScreen, Glyph = "\uE8CB", Hint = "Scrollt den Inhalt durch und setzt ihn zusammen" },
             new CommandInfo { Id = Command.Text, Title = "Text kopieren", Key = "Text", Default = Keys.Control | Keys.Shift | Keys.F8, Glyph = "\uE8E9", Hint = "Bereich aufziehen, Schrift im Bild wird zu Text" },
@@ -89,7 +90,7 @@ namespace Snppr
             new CommandInfo { Id = Command.Shelf, Title = "Letzte Aufnahmen", Key = "Verlauf", Default = Keys.Control | Keys.Shift | Keys.F10, Glyph = "\uE81C", Hint = "" },
         };
         /// Befehle, die als Kachel und Menüpunkt für eine neue Aufnahme erscheinen.
-        public bool Starts { get { return Id != Command.VideoPause && Id != Command.Shelf; } }
+        public bool Starts { get { return Id != Command.VideoPause && Id != Command.Shelf && Id != Command.Repeat; } }
         public static CommandInfo Of(Command c) { return All.First(i => i.Id == c); }
 
         public Keys Current

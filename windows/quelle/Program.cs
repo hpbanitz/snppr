@@ -11,6 +11,8 @@ namespace Snppr
 {
     static class Program
     {
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int process);
+
         [STAThread]
         static void Main(string[] args)
         {
@@ -22,7 +24,7 @@ namespace Snppr
             using (var one = new Mutex(true, @"Local\snppr.app", out first))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\snppr.zeigen"))
             {
-                if (!first && !(!args.Contains("--leise") && Replace(one, quit))) { show.Set(); return; }
+                if (!first && !(!args.Contains("--leise") && Replace(one, quit))) { AllowSetForegroundWindow(-1); show.Set(); return; }     // das Recht auf den Vordergrund an die laufende Fassung weitergeben
                 quit.Reset();
                 Settings.Load(); if (Settings.Autostart) Settings.Autostart = true;     // nach einem Update auf den neuen Ordner zeigen lassen
                 using (var app = new App(!args.Contains("--leise")))
@@ -97,6 +99,7 @@ namespace Snppr
             {
                 if (!c.Starts) continue;
                 var id = c.Id; m.Items.Add(new ToolStripMenuItem(c.Title, null, (s, e) => Run(id, true)) { ShortcutKeyDisplayString = HotkeyText.Of(c.Current) });
+                if (id == Command.Region && !Sizes.Last.IsEmpty) m.Items.Add(new ToolStripMenuItem("      Letzten wiederholen (" + Sizes.Text(Sizes.Last.Size) + ")", null, (s, e) => Run(Command.Repeat, true)) { ShortcutKeyDisplayString = HotkeyText.Of(CommandInfo.Of(Command.Repeat).Current) });
             }
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(new ToolStripMenuItem("Letzte Aufnahmen", null, (s, e) => ShowHistory()) { ShortcutKeyDisplayString = HotkeyText.Of(CommandInfo.Of(Command.Shelf).Current) });
@@ -136,7 +139,8 @@ namespace Snppr
             if (c == Command.VideoPause) { if (rec != null) rec.TogglePause(); return; }
             if (c == Command.Shelf) { if (!busy) ShowHistory(); return; }
             if (busy) return;
-            busy = true; bool shelf = history != null && !history.IsDisposed && history.Visible;
+            if (c == Command.Repeat && Sizes.Last.IsEmpty) c = Command.Region;      // noch nichts zu wiederholen
+            var before = Sizes.Last; busy = true; bool shelf = history != null && !history.IsDisposed && history.Visible;
             bool wait = fromUi;
             foreach (Form f in new Form[] { main, settings, history }) if (f != null && !f.IsDisposed && f.Visible) { f.Hide(); wait = true; }
             if (wait) { Application.DoEvents(); Thread.Sleep(220); }     // Fenster und Menü ausblenden lassen
@@ -146,6 +150,10 @@ namespace Snppr
                 {
                     case Command.Region: case Command.Element:
                         Bitmap b; if (Overlay.Pick(c == Command.Region ? PickMode.Region : PickMode.Element, out b) != null) Taken(b, null);
+                        break;
+                    case Command.Repeat:
+                        var l = Sizes.Last; string bad = Sizes.Problem(l.Width, l.Height);
+                        if (bad != null) MessageBox.Show("Der letzte Bereich hatte " + Sizes.Text(l.Size) + " Bildpunkte. " + bad, "snppr"); else Taken(Native.CaptureScreen(Sizes.LastPlaced()), null);
                         break;
                     case Command.Text: Bitmap tb; if (Overlay.Pick(PickMode.Text, out tb) != null) Ocr.Copy(tb, Invoke); break;
                     case Command.Screen: Taken(Native.CaptureScreen(Screen.FromPoint(Cursor.Position).Bounds), null); break;
@@ -159,7 +167,7 @@ namespace Snppr
                         rec.Show(); break;
                 }
             }
-            finally { busy = false; if (shelf && rec == null && !history.IsDisposed) history.Return(); }
+            finally { busy = false; if (Sizes.Last != before) main.Reload(); if (shelf && rec == null && !history.IsDisposed) history.Return(); }
         }
 
         void Taken(Bitmap b, string note)

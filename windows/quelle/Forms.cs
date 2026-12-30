@@ -33,6 +33,9 @@ namespace Snppr
                 var b = Btn(this, c.Title, c.Glyph, FlatButton.Look.Tile, p, y, w - 2 * p, S(58), () => app.Run(id, true));
                 b.Sub = c.Hint; string k = HotkeyText.Of(c.Current); b.Badge = bad ? "Kürzel belegt" : k; b.BadgeWarn = bad;
                 y += S(64);
+                if (id != Command.Region || Sizes.Last.IsEmpty) continue;
+                var rk = HotkeyText.Of(CommandInfo.Of(Command.Repeat).Current);
+                Btn(this, "Letzten wiederholen: " + Sizes.Text(Sizes.Last.Size) + (rk == "" ? "" : "  (" + rk + ")"), "\uE72C", FlatButton.Look.Link, p + S(44), y - S(6), 0, S(30), () => app.Run(Command.Repeat, true)); y += S(28);
             }
             y += S(4); int x = p - S(6);
             x += Btn(this, "Letzte Aufnahmen", "\uE81C", FlatButton.Look.Link, x, y, 0, S(32), app.ShowHistory).Width;
@@ -42,7 +45,7 @@ namespace Snppr
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); app.HideNote(); }
+            if (e.CloseReason == CloseReason.UserClosing || e.CloseReason == CloseReason.TaskManagerClosing) { e.Cancel = true; Hide(); app.HideNote(); }     // auch, wenn ein anderes Programm das Fenster schließt
             base.OnFormClosing(e);
         }
         protected override bool ProcessCmdKey(ref Message m, Keys k) { if (k == Keys.Escape) { Close(); return true; } return base.ProcessCmdKey(ref m, k); }

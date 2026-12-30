@@ -19,6 +19,7 @@ Installation, Bedienung und bekannte Grenzen stehen in [snppr/LIESMICH.txt](snpp
 Eigenständige App für Windows 10 und 11, eine einzige EXE ohne Installation.
 
 - Bildschirmfotos von Bereich, Fenster, Element, ganzem Bildschirm oder langen Inhalten
+- Rahmen nach dem Aufziehen anpassen, mit Alt auf Standardgrößen einrasten, feste Größe wählen oder eintippen, letzten Bereich mit W wiederholen
 - Nachträglich änderbare Pfeile, Rahmen, Texte, Nummern, Marker und Schwärzungen, Zuschneiden
 - Text aus Bildern kopieren, Videoaufnahme als MP4
 - Fenster „Letzte Aufnahmen“, aus dem sich Bilder in Ordner und Webformulare ziehen lassen

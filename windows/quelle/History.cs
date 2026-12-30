@@ -46,8 +46,17 @@ namespace Snppr
         public static DateTime TimeOf(string file)
         {
             string n = Path.GetFileNameWithoutExtension(file); if (n.StartsWith("snppr ", StringComparison.Ordinal)) n = n.Substring(6);
+            else if (n.StartsWith(VideoName, StringComparison.Ordinal) && n.Length >= VideoName.Length + Stamp.Length) n = n.Substring(VideoName.Length, 10) + " " + n.Substring(VideoName.Length + 11).Replace('-', '.');
             DateTime d; if (n.Length >= Stamp.Length && DateTime.TryParseExact(n.Substring(0, Stamp.Length), Stamp, CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) return d;
             return File.Exists(file) ? File.GetLastWriteTime(file) : DateTime.Now;
+        }
+
+        /// Videos heißen seit 1.3 wie in der Browsererweiterung: snppr-video_2026-12-29_19-38-21.mp4. Ältere heißen "snppr <Zeit>.mp4".
+        public const string VideoName = "snppr-video_";
+        public static IEnumerable<string> Videos()
+        {
+            string d = Settings.VideoFolder; if (!Directory.Exists(d)) return new string[0];
+            return Directory.GetFiles(d, "snppr*.mp4").Where(f => { string n = Path.GetFileName(f); return n.StartsWith("snppr ", StringComparison.Ordinal) || n.StartsWith(VideoName, StringComparison.Ordinal); }).OrderByDescending(TimeOf);
         }
 
         static readonly HashSet<string> given = new HashSet<string>();

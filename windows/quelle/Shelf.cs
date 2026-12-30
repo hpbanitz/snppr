@@ -80,7 +80,7 @@ namespace Snppr
                 catch (IOException) { } catch (ArgumentException) { } catch (OutOfMemoryException) { } catch (UnauthorizedAccessException) { }
             };
             foreach (var f in History.Files()) add(f, false);
-            string vd = Settings.VideoFolder; if (Directory.Exists(vd)) foreach (var f in Directory.GetFiles(vd, "snppr *.mp4").OrderByDescending(History.TimeOf).Take(10)) add(f, true);
+            foreach (var f in History.Videos().Take(10)) add(f, true);
             foreach (var o in old.Values) if (o.Thumb != null) o.Thumb.Dispose();
             Items = next.OrderByDescending(i => i.Time).ThenByDescending(i => i.File, StringComparer.Ordinal).ToList();
             marked.RemoveWhere(m => !Items.Any(i => i.File == m)); hover = null; Arrange();
