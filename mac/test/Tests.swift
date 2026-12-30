@@ -135,6 +135,7 @@ func tonprobe() {
 func run() {
     if CommandLine.arguments.contains("raster") { raster(); return }
     if CommandLine.arguments.contains("rahmen") { rahmen(); return }
+    if CommandLine.arguments.contains("zeiger") { zeiger(); return }
     if CommandLine.arguments.contains("vorn") { vorn(); return }
     if CommandLine.arguments.contains("ton") { tone(); player.terminate(); tonprobe(); return }
     log("Freigaben: Aufnahme \(CGPreflightScreenCaptureAccess()), Bedienungshilfen \(AXIsProcessTrusted())")
@@ -288,6 +289,34 @@ func rahmen() {
     if let m = attr(AXUIElementCreateApplication(pid), "AXExtrasMenuBar"), let i = (attr(m as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement])?.first { let f = frame(i); click(P(f.midX, f.midY)); nap(1); shot("60-menue"); key(53); nap(0.5) }
     _ = go("Übersicht wiederholt", 800, 600, "300.0 200.0 800 600", open: false) { check(ui("Letzten Bereich wiederholen"), "Knopf in der Übersicht") }
     p.terminate()
+}
+/// Welchen Mauszeiger das System gerade wirklich zeigt, auch wenn ihn ein anderes Programm gesetzt hat.
+func cursor() -> String { DispatchQueue.main.sync {
+    guard let c = NSCursor.currentSystem else { return "unbekannt" }
+    let l: [(String, NSCursor)] = [("Pfeil", .arrow), ("Kreuz", .crosshair), ("Hand", .openHand), ("Faust", .closedHand), ("hoch/runter", .resizeUpDown), ("links/rechts", .resizeLeftRight), ("Text", .iBeam)]
+    func ink(_ c: NSCursor) -> Data { var r = NSRect(origin: .zero, size: c.image.size); return c.image.cgImage(forProposedRect: &r, context: nil, hints: nil).flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .png, properties: [:]) } ?? Data() }
+    if let h = l.first(where: { ink($0.1) == ink(c) }) { return h.0 }
+    let near = l.filter { $0.1.hotSpot == c.hotSpot && $0.1.image.size == c.image.size }.map { $0.0 }
+    return near.isEmpty ? "anderer \(c.image.size) \(c.hotSpot)" : near.joined(separator: " oder ")
+} }
+/// Zeiger beim Weg zwischen Rahmen, Leiste und Größenliste.
+func zeiger() {
+    let p = Process(); p.executableURL = URL(fileURLWithPath: appPath + "/Contents/MacOS/snppr"); try! p.run(); pid = p.processIdentifier; wait(20) { windows().contains { $0.1 == "snppr" } }; nap(3); close("snppr")
+    func P(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+    var here = P(1500, 1000)
+    func glide(_ b: CGPoint) { let n = max(6, Int(hypot(b.x - here.x, b.y - here.y) / 12)); for i in 1...n { let k = Double(i) / Double(n); let e = CGEvent(mouseEventSource: src, mouseType: .mouseMoved, mouseCursorPosition: P(here.x + (b.x - here.x) * k, here.y + (b.y - here.y) * k), mouseButton: .left)!; e.post(tap: .cghidEventTap); nap(0.012) }; here = b; nap(0.4) }
+    func want(_ s: String, _ w: String) { let c = cursor(); check(c.components(separatedBy: " oder ").contains(w), "Zeiger, \(s): \(c), erwartet \(w)") }
+    func at(_ l: String) -> CGPoint? { all(AXUIElementCreateApplication(pid)).first { (attr($0, kAXTitleAttribute) as? String) == l || (attr($0, kAXDescriptionAttribute) as? String) == l }.map(frame).map { P($0.midX, $0.midY) } }
+    func press() { mouse(.leftMouseDown, here); mouse(.leftMouseUp, here); nap(0.4) }
+    func pull(_ b: CGPoint) { mouse(.leftMouseDown, here); for i in 1...10 { let k = Double(i) / 10; mouse(.leftMouseDragged, P(here.x + (b.x - here.x) * k, here.y + (b.y - here.y) * k)) }; mouse(.leftMouseUp, b); here = b; nap(0.4) }
+    glide(P(1400, 1000)); key(digit[0], cs); nap(2.5); glide(P(1300, 950)); want("vor dem Aufziehen", "Kreuz")
+    guard let size = at("Größe ▾") else { check(false, "Leiste nicht gefunden"); return }
+    glide(size); want("Leiste ohne Rahmen", "Pfeil"); glide(P(700, 300)); want("zurück aus der Leiste", "Kreuz"); pull(P(1200, 700))
+    glide(P(950, 500)); want("im Rahmen", "Hand"); glide(P(850, 300)); want("obere Kante", "hoch/runter"); glide(size); want("von der Kante in die Leiste", "Pfeil")
+    press(); want("Liste geöffnet", "Pfeil"); if let s = at("800 × 600") { glide(s); want("in der Liste", "Pfeil") } else { check(false, "Liste nicht gefunden") }; shot("70-liste")
+    glide(P(700, 500)); want("von der Liste an die linke Kante", "links/rechts"); glide(P(850, 450)); want("wieder im Rahmen", "Hand")
+    if let s = at("800 × 600") { glide(s); want("zurück in der Liste", "Pfeil"); press(); want("nach der Wahl, Maus ruht", "Kreuz"); glide(P(1500, 600)); want("neue rechte Kante", "links/rechts"); glide(P(1400, 900)); want("neue untere Kante", "hoch/runter"); shot("71-gewaehlt") } else { check(false, "Liste beim zweiten Mal nicht gefunden") }
+    key(53); nap(0.6); want("nach Esc", "Pfeil"); p.terminate()
 }
 func vorn() {
     func order() -> [String] { (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).filter { $0[kCGWindowLayer as String] as? Int == 0 && ($0[kCGWindowBounds as String] as? [String: Double])?["Height"] ?? 0 > 100 }.map { $0[kCGWindowOwnerName as String] as? String ?? "?" } }
