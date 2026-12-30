@@ -201,7 +201,8 @@ final class Preview {
     }
     private func areaMenu() {
         let c = canvas, secret = ": Für Passwörter und Kontonummern lieber Schwarz, denn das lässt sich manchmal zurückrechnen."; var after: [() -> Void] = []
-        let kinds: [(Int?, String, String)] = [(nil, "Keine Fläche", ""), (0, "Schwarz", ": Deckt ganz ab, im gespeicherten Bild ist der Inhalt weg."), (Hidden.blur, "Verwischen", secret), (Hidden.pixel, "Verpixeln", secret)] + zip(Styles.palette, Styles.names).filter { $0.0 != 0 }.map { ($0.0, "Fläche " + $0.1, "") }
+        var kinds: [(Int?, String, String)] = [(nil, "Keine Fläche", ""), (0, "Schwarz", ": Deckt ganz ab, im gespeicherten Bild ist der Inhalt weg."), (Hidden.blur, "Verwischen", secret), (Hidden.pixel, "Verpixeln", secret)]
+        for (i, col) in Styles.palette.enumerated() where col != 0 { kinds.append((col, "Fläche " + Styles.names[i], "")) }
         let l = kinds.map { f, n, more -> Button in
             let b = Button("", "", .plain, width: 32, height: 32) { c.setFill(f) }; b.setAccessibilityLabel(n); b.toolTip = n + more
             b.paint = { r, _ in
@@ -212,8 +213,9 @@ final class Preview {
         }
         let (row, name, s, v) = levelRow(372) { c.setFillLevel($0) }
         after.append {
-            let n = c.current, on = c.context == .frame && n.fill != nil, hide = on && Note.hides(n.fill), p = Double(hide ? ((n.grid ?? 20 * c.scale) / c.scale - 12) / 0.32 : (n.fillAlpha ?? 1) * 100)
-            name.stringValue = hide ? "Stärke" : "Deckkraft"; s.setAccessibilityLabel(name.stringValue + " der Fläche"); s.minValue = hide ? 0 : 10; s.doubleValue = p; s.isEnabled = on; v.stringValue = "\(Int(max(0, p).rounded())) %"
+            let n = c.current, on = c.context == .frame && n.fill != nil, hide = on && Note.hides(n.fill); var p = Double(n.fillAlpha ?? 1) * 100
+            if hide { let g = Double((n.grid ?? 20 * c.scale) / c.scale); p = max(0, (g - 12) / 0.32) }
+            name.stringValue = hide ? "Stärke" : "Deckkraft"; s.setAccessibilityLabel(name.stringValue + " der Fläche"); s.minValue = hide ? 0 : 10; s.doubleValue = p; s.isEnabled = on; v.stringValue = "\(Int(p.rounded())) %"
         }
         swatchRow(area, l, row); menuRefresh = after; after.forEach { $0() }
     }
