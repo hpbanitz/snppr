@@ -1,6 +1,6 @@
 # snppr – Projektstand
 
-Stand: 30.12.2026, Version 1.19.0
+Stand: 30.12.2026, Version 1.20.0
 
 snppr ist eine selbst gebaute Erweiterung für Chrome, Brave und Firefox (Manifest V3). Sie ersetzt die Aufnahmefunktion von FuseBase: Screenshots von ganzen Seiten, Bereichen und einzelnen Elementen sowie Videoaufnahmen. Sie wird als entpackte Erweiterung geladen, nicht über den Web Store.
 
@@ -18,7 +18,7 @@ Der Name „snppr“ (klein geschrieben) hat Hans-Peter am 28.12.2026 festgelegt
 | Video starten/beenden | Alt+Umschalt+V | Öffnet den Aufnahme-Tab (dort Enter zum Starten) bzw. beendet die laufende Aufnahme. |
 | Video Pause/Weiter | nicht vorbelegt | |
 
-Nach einem Screenshot öffnet sich ein Tab mit Vorschau und den Ausgaben PNG, JPG, PDF als eine lange Seite, PDF auf A4-Seiten und Zwischenablage. In der Vorschau lassen sich Pfeil, Linie, Freihandlinie, Rahmen, Text, Nummern oder Buchstaben, Symbole sowie Vielecke mit Kontur und Fläche (farbig, schwarz oder unkenntlich) einzeichnen und nachträglich ändern. „Text kopieren“ erkennt den Text im Bild, kopiert ihn und zeigt ihn in einem bearbeitbaren Feld. Aufbewahrt werden die letzten 10 Aufnahmen, lokal im Browser.
+Nach einem Screenshot öffnet sich ein Tab mit Vorschau und den Ausgaben PNG, JPG, PDF als eine lange Seite, PDF auf A4-Seiten und Zwischenablage. In der Vorschau lassen sich Pfeil, Linie, Freihandlinie, Rahmen, Text, Nummern oder Buchstaben, Symbole sowie Vielecke mit Kontur und Fläche (farbig, schwarz, verwischt oder verpixelt) einzeichnen und nachträglich ändern. „Text kopieren“ erkennt den Text im Bild, kopiert ihn und zeigt ihn in einem bearbeitbaren Feld. Aufbewahrt werden die letzten 10 Aufnahmen, lokal im Browser.
 
 Video: Tab, Fenster oder ganzer Bildschirm, wahlweise mit Ton und Mikrofon, als MP4 (H.264) oder WebM, Qualität in drei Stufen. Auf Wunsch ein schwebendes Steuerfenster mit Zeit, Pause und Beenden.
 
@@ -77,7 +77,7 @@ Sonderfälle:
 - **Ein Code, zwei Pakete.** `snppr/` ist die gemeinsame Quelle und zugleich die Chrome-Fassung. Unterschiede stehen im Manifest (`paketieren.py`) oder hinter `IS_FIREFOX`. Firefox nutzt eine Hintergrundseite statt eines Service Workers.
 - **Firefox-Kennung `snppr@hpbanitz`.** Darf sich nicht mehr ändern, sonst gilt snppr dort als neue Erweiterung.
 - **Firefox-Grenzen.** Kantenlänge höchstens 32.000 px; Video nur WebM, ohne Tab- und Systemton, keine Tab-Auswahl. Dauerhafte Installation nur mit Signatur von Mozilla.
-- **Vieleck statt Rahmen, Marker und Schwärzen.** Hans-Peters Wunsch vom 30.12.2026. Alte Objekte stellt `editUpgrade` beim Öffnen um. Schwarz setzt die Deckkraft immer auf 100 %, der Knopf „Fläche“ beginnt mit Schwarz. „Unkenntlich“ speichert nur Mittelwerte eines groben Rasters (12 bis 44 CSS-Pixel) und zeichnet sie weich; das ist schwerer zurückzurechnen als ein gewöhnlicher Weichzeichner, aber nicht so sicher wie Schwarz, darauf weist die Erklärung am Knopf hin.
+- **Vieleck statt Rahmen, Marker und Schwärzen.** Hans-Peters Wunsch vom 30.12.2026. Alte Objekte stellt `editUpgrade` beim Öffnen um. Schwarz setzt die Deckkraft immer auf 100 %, der Knopf „Fläche“ beginnt mit Schwarz. „Unkenntlich“ speichert nur Mittelwerte eines groben Rasters (12 bis 44 CSS-Pixel) und zeichnet sie weich oder als Kästchen (seit 1.20.0); das ist schwerer zurückzurechnen als ein gewöhnlicher Weichzeichner, aber nicht so sicher wie Schwarz, darauf weist die Erklärung am Knopf hin.
 - **Bearbeiten.** Objekte liegen als Daten bei der Aufnahme (`marks`), das Original bleibt lokal unverändert; geschwärzt ist nur die Ausgabe (PNG, JPG, PDF, Zwischenablage, Texterkennung). Eingerechnet wird in Streifen von 4.000 px, weil Browser sehr hohe SVG-Bilder nicht zeichnen. Firefox lehnt ein gelesenes Bild beim zweiten Zurückschreiben ab, deshalb liest `sfMarks` den Datensatz jedes Mal frisch.
 - **Texterkennung im Paket statt nachgeladen.** Der Chrome Web Store verbietet nachgeladenen Programmcode, auch WebAssembly. Mit Programm und deutschem Modell wächst das Paket von 40 KB auf 2,8 MB, dafür bleibt snppr ohne Serververbindung. Das Manifest erlaubt dafür `wasm-unsafe-eval`. Bilder werden bei normaler Bildschirmauflösung doppelt vergrößert erkannt, Schnitte liegen auf einfarbigen Zeilen.
 - **Mozilla-Einreichung ab 1.9.0:** In den Anmerkungen für Überprüfer die Fremddateien aus `ocr/HERKUNFT.txt` mit Links nennen; sie sind verkleinert. Der Prüfer von Mozilla meldet dort drei Warnungen „DANGEROUS_EVAL“ (0 Fehler).
@@ -87,6 +87,7 @@ Sonderfälle:
 
 Getestet wird in der Arbeitsumgebung mit Chrome for Testing 159 und Playwright an nachgebauten Seiten mit Overlays, inneren Scrollbereichen und Shadow-DOM.
 
+- **Im Testbrowser geprüft (Version 1.20.0):** Verpixeln und Verwischen in Ansicht und Ausgabe, Wechsel zwischen beiden, Stärke, Neuladen, in Chrome 159 bei 100 und 200 %; Verpixeln in Ansicht und eingerechnetem Bild in Firefox 162.
 - **Im Testbrowser geprüft (Version 1.19.0):** Chrome 159: Ecken ziehen, mit Umschalt, hinzufügen, löschen, Fläche und Kontur mit Deckkraft, Regler als ein Schritt für Rückgängig, Schwarz Bildpunkt für Bildpunkt, Unkenntlich in der Ausgabe, Umstellen alter Objekte, Neuladen (Vielecke bei 100 und 200 %). Firefox 162: Vieleck, Schwarz und Unkenntlich in Ansicht und eingerechnetem Bild. Nicht geprüft: Brave, Windows, macOS.
 - **Im Testbrowser geprüft (Version 1.18.1):** Leiste nur mit Bildern, Namen beim Überfahren und mit der Tabulatortaste, schmales Fenster, Zeichnen und Bearbeiten in Chrome 159; Zeichnen, breiter Textmarker und Namen in Firefox 162.
 - **Im Testbrowser geprüft (Version 1.18.0):** Menüs für Form, Farbe und Strich, breite Striche und Textmarker in Chrome 159 bei 100 und 200 %, Zeichnen und Einrechnen in Firefox 162 (ohne breite Striche).
@@ -167,3 +168,4 @@ Grenzen der Testumgebung, die man kennen muss:
 | 1.18.0 | Bearbeiten: Form, Farbe und Strich in Menüs; zwei breitere Stufen (16 und 28 px) und durchscheinender Textmarker-Strich |
 | 1.18.1 | Bearbeiten: Leiste nur mit Bildern, Name und Erklärung beim Überfahren; Strich und Farbe direkt neben den Formen; neue Bilder für Strich, Symbol, Marker und Schwärzen |
 | 1.19.0 | Bearbeiten: Rahmen wird zum Vieleck mit freien Ecken, Farbe und Deckkraft für Kontur und Fläche, Fläche unkenntlich; ersetzt Marker und Schwärzen |
+| 1.20.0 | Bearbeiten: Fläche verpixeln als zweite Art neben dem Verwischen |

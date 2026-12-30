@@ -71,8 +71,8 @@ Linien und Pfeile in 45-Grad-Schritten ein. "Auswählen"
 verschiebt und ändert Eingezeichnetes, Doppelklick ändert einen Text, Entf löscht, Strg+Z macht rückgängig.
 Rahmen und Flächen sind Vielecke: Ecken lassen sich frei ziehen (mit Umschalt bleibt es ein Rechteck), die
 kleinen blauen Punkte fügen eine Ecke hinzu, Doppelklick auf eine Ecke löscht sie. Kontur und Fläche haben je
-eine eigene Farbe und Deckkraft. Die Fläche hebt farbig hervor, schwärzt oder macht unkenntlich. Für Passwörter
-und Kontonummern Schwarz mit 100 % nehmen, Verwischtes lässt sich manchmal zurückrechnen.
+eine eigene Farbe und Deckkraft. Die Fläche hebt farbig hervor, schwärzt, verwischt oder verpixelt. Für Passwörter
+und Kontonummern Schwarz mit 100 % nehmen, Verwischtes und Verpixeltes lässt sich manchmal zurückrechnen.
 Im gespeicherten oder kopierten Bild ist deckend Geschwärztes endgültig weg. Die unbearbeitete Aufnahme bleibt aber
 bei den letzten 10 im eigenen Browser erhalten.
 "Text kopieren" erkennt den Text im Bild (Deutsch, einfaches Englisch), kopiert ihn und zeigt ihn zum

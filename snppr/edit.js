@@ -12,7 +12,7 @@ const editor = {
   shape: 'arrow',  // zuletzt gewählte Form im Menü
   color: '#e24a33',
   alpha: 1,        // Deckkraft von Strich, Text, Nummer, Symbol
-  fill: null,      // Fläche neuer Vielecke: null, Farbe oder 'blur'
+  fill: null,      // Fläche neuer Vielecke: null, Farbe, 'blur' (verwischt) oder 'pixel'
   lastFill: '#000000',
   fillAlpha: 1,
   blur: 20,        // Rasterweite beim Unkenntlichmachen in CSS-Pixeln
@@ -129,22 +129,24 @@ const editPolyPath = (pts) => `M${pts.join('L')}Z`;
 
 function editFillSvg(m) {
   const d = editPolyPath(m.pts);
-  if (m.fill !== 'blur') return `<path d="${d}" fill="${m.fill}" fill-opacity="${m.fillAlpha}"/>`;
+  if (!editHidden(m.fill)) return `<path d="${d}" fill="${m.fill}" fill-opacity="${m.fillAlpha}"/>`;
   const b = editBlur(m);
   const id = `weich-${d.replace(/[^\d]+/g, '-')}`;
   // Die graue Fläche darunter verdeckt das Original auch dann, wenn das Bild einmal nicht gezeichnet würde.
   return `<path d="${d}" fill="#8a8f94"/><clipPath id="${id}"><path d="${d}"/></clipPath>` +
-    `<image href="${b.url}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="none" clip-path="url(#${id})"/>`;
+    `<image href="${b.url}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="none"${m.fill === 'pixel' ? ' image-rendering="pixelated"' : ''} clip-path="url(#${id})"/>`;
 }
 
-// Unkenntlich: Mittelwerte eines groben Rasters, danach weich vergrößert. Ins Bild kommen nur diese Mittelwerte.
+const editHidden = (fill) => fill === 'blur' || fill === 'pixel';
+
+// Unkenntlich: Mittelwerte eines groben Rasters, danach weich oder als Kästchen vergrößert. Ins Bild kommen nur diese Mittelwerte.
 const editBlurs = new Map();
 function editBlur(m) {
   const n = m.blur;
   const range = (v, max) => [Math.max(0, Math.floor(Math.min(...v) / n) - 1) * n, Math.min(max, (Math.ceil(Math.max(...v) / n) + 1) * n)];
   const [x, x2] = range(m.pts.map((p) => p[0]), editImg.naturalWidth);
   const [y, y2] = range(m.pts.map((p) => p[1]), editImg.naturalHeight);
-  const key = [n, x, y, x2, y2].join();
+  const key = [m.fill, n, x, y, x2, y2].join();
   if (editBlurs.has(key)) return editBlurs.get(key);
   const w = x2 - x;
   const h = y2 - y;
@@ -170,7 +172,7 @@ function editBlur(m) {
     k = scaled(k, box, cols * steps, rows * steps);
     box = [0, 0, k.width, k.height];
   }
-  const out = { url: scaled(k, box, cols * 4, rows * 4).toDataURL(), x, y, w, h };
+  const out = { url: (m.fill === 'pixel' ? k : scaled(k, box, cols * 4, rows * 4)).toDataURL(), x, y, w, h };
   if (editBlurs.size > 30) editBlurs.delete(editBlurs.keys().next().value);
   editBlurs.set(key, out);
   return out;
@@ -323,9 +325,9 @@ function editDraw() {
   editBar.querySelector('[data-size="0"]').disabled = !framed;
   document.querySelector('#colour i').style.background = now.color;
   const fill = now.fill || editor.lastFill;
-  document.getElementById('fillbar').setAttribute('fill', fill === 'blur' ? 'url(#mosaik)' : fill);
+  document.getElementById('fillbar').setAttribute('fill', editHidden(fill) ? `url(#${fill === 'blur' ? 'weich' : 'mosaik'})` : fill);
   editSlider('alpha', alpha * 100, now.color, 'Deckkraft');
-  const blur = now.fill === 'blur';
+  const blur = editHidden(now.fill);
   const strength = poly ? m.blur / devicePixelRatio : editor.blur;
   editSlider('fillalpha', blur ? (strength - 12) / 0.32 : now.fillAlpha * 100, blur ? '#e6e8eb' : fill, blur ? 'Stärke' : 'Deckkraft', !now.fill);
   document.getElementById('undo').disabled = !editUndo.length;
@@ -340,7 +342,7 @@ function editSlider(id, value, color, label, disabled = false) {
   input.value = value;
   input.disabled = disabled;
   input.setAttribute('aria-label', label);
-  input.style.setProperty('--c', color === 'blur' ? '#e6e8eb' : color);
+  input.style.setProperty('--c', editHidden(color) ? '#e6e8eb' : color);
   input.nextElementSibling.textContent = `${Math.round(value || 0)} %`;
 }
 
@@ -382,8 +384,8 @@ function editStyle(change, live) {
     else editor.lastFill = change.fill;
     // Schwarz verdeckt immer ganz, eine frisch gewählte Farbe hebt nur hervor.
     if (change.fill === '#000000') change.fillAlpha = 1;
-    else if (!old.fill || old.fill === '#000000' || old.fill === 'blur') change.fillAlpha = 0.4;
-    if (!('blur' in change)) change.blur = editor.blur;
+    else if (!old.fill || old.fill === '#000000' || editHidden(old.fill)) change.fillAlpha = 0.4;
+    if (!editHidden(old.fill)) change.blur = editor.blur;
   }
   if (change.size) change.bare = false;
   if (change.color && old.bare) change.bare = false;
@@ -419,7 +421,7 @@ function editTool(tool, fill = null) {
     Object.assign(editor, { fill, bare: !!fill });
     if (fill) {
       if (fill === '#000000') editor.fillAlpha = 1;
-      else if (editor.lastFill === '#000000' || editor.lastFill === 'blur') editor.fillAlpha = 0.4;
+      else if (editor.lastFill === '#000000' || editHidden(editor.lastFill)) editor.fillAlpha = 0.4;
       editor.lastFill = fill;
     }
   }
