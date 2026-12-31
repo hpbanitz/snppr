@@ -42,7 +42,7 @@ Stand 29.12.2026, Version 0.9.0. Alle Prüfungen laufen auf GitHubs Macs mit ech
 
 **Bestanden** auf macOS 15 (Intel und Apple Silicon) und macOS 26 (Intel): Bereich, Fenster mit durchsichtigen Ecken und ganzer Bildschirm (Größe und Farbe); Pfeil, Text mit Umlauten, Nummern, Schwärzen, Zuschneiden, Rückgängig; Kopieren; Text kopieren; Video mit vollständigem Anfang (erstes Bild höchstens 26 ms neben der Zeitachse), Systemton links und rechts, Mikrofon, Pause; letzte Aufnahmen und Ziehen in ein anderes Fenster; Einstellungen. Der Speichern-Dialog ist nur auf macOS 15 geprüft.
 
-**1.4.0 (31.12.2026):** alle Teile auf macOS 15 und 26 (Intel) bestanden, dazu `normal`, `ton`, `tonverzug`, `rahmen`, `vorn`, `zeiger` auf Apple Silicon; für `raster`, `werkzeuge` und `vieleck` war dort kein Testrechner frei. Ausnahmen: `tonverzug` auf macOS 26 (Systemton, siehe unten) und einmal je Lauf eine Tonlücke von 22 bis 25 ms auf dem Intel mit macOS 15, die es dort auch bei 0.9.0 und 1.3.0 gab. „Text kopieren“ lieferte dort einmal nichts, in der Wiederholung klappte es.
+**1.4.0 (31.12.2026):** alle Teile auf macOS 15 und 26 (Intel) bestanden, dazu `normal`, `ton`, `tonverzug`, `rahmen`, `vorn`, `zeiger`, `vieleck` auf Apple Silicon; für `raster` und `werkzeuge` war dort kein Testrechner frei. Ausnahmen: `tonverzug` auf macOS 26 (Systemton, siehe unten) und einmal je Lauf eine Tonlücke von 22 bis 25 ms auf dem Intel mit macOS 15, die es dort auch bei 0.9.0 und 1.3.0 gab. „Text kopieren“ lieferte dort einmal nichts, in der Wiederholung klappte es.
 
 **Ton, zwei Ursachen für stumme Videos, beide behoben:**
 - `excludesCurrentProcessAudio` macht alles stumm, was vor der Aufnahme schon spielte. Deshalb nicht verwenden.
