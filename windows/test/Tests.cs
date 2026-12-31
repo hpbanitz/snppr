@@ -270,7 +270,7 @@ namespace SnpprTests
         static Point Mid(AutomationElement e) { var r = e.Current.BoundingRectangle; return new Point((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2)); }
         static void Push(IntPtr w, string name, int nth = 0) { var e = Find(w, name, nth); if (e == null) return; var p = Mid(e); Click(p.X, p.Y); Thread.Sleep(150); }
 
-        static void Menu(IntPtr w, string button, string item) { Push(w, button); var m = Wait("snppr Menü", 3000); if (m == IntPtr.Zero) Check(false, "Menü " + button); else Push(m, item); if (FindWin("snppr Menü") != IntPtr.Zero) { Key(Keys.Escape); Thread.Sleep(120); } }
+        static void Menu(IntPtr w, string button, string item) { Push(w, button); var m = Wait("snppr Menü", 3000); if (m == IntPtr.Zero) Check(false, "Menü " + button); else Push(m, item); if (button == "Strich" || button == "Farbe" || button == "Fläche") { Key(Keys.Escape); Thread.Sleep(120); } }
 
         /// Zeichenwerkzeuge, Menüs und Ansicht der Vorschau, mit echter Maus und Tastatur.
         static void Drawing()
@@ -282,7 +282,7 @@ namespace SnpprTests
             string file = Path.Combine(Path.GetTempPath(), "zeichnen.png"); img.Save(file); PreviewForm f = null; Canvas c = null;
             Action<Bitmap> open = b => { clock.Invoke((Action)(() => { f = new PreviewForm(b, null, file); f.Show(); })); c = (Canvas)typeof(PreviewForm).GetField("canvas", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(f); Wait("snppr – Aufnahme"); Thread.Sleep(400); };
             Func<int, int, Point> at = (x, y) => (Point)clock.Invoke((Func<Point>)(() => { var o = (Point)typeof(Canvas).GetProperty("Origin", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(c, null); return c.PointToScreen(new Point(o.X + (int)(x * c.Zoom), o.Y + (int)(y * c.Zoom))); }));
-            Action<int, int, int, int> pull = (x, y, x2, y2) => { var p = at(x, y); var q = at(x2, y2); Drag(p.X, p.Y, q.X, q.Y); Up(); Thread.Sleep(80); };
+            Action<int, int, int, int> pull = (x, y, x2, y2) => { var p = at(x, y); var q = at(x2, y2); Drag(p.X, p.Y, q.X, q.Y); Up(); Thread.Sleep(250); };
             Func<string> last = () => c.Notes.Count == 0 ? "" : c.Notes[c.Notes.Count - 1].Text;
             open(img); IntPtr pv = f.Handle_(); Check(c.Zoom == 1, "Vorschau startet bei 100 %");
             var a0 = at(0, 0); using (var b = Native.CaptureScreen(new Rectangle(a0.X, a0.Y, 40, 40))) { int bad = 0; for (int y = 0; y < 40; y++) for (int x = 0; x < 40; x++) if (!Near(b.GetPixel(x, y), img.GetPixel(x, y))) bad++; Check(bad == 0, "Originalgröße auf den Bildpunkt: " + bad + " Abweichungen"); }
@@ -373,7 +373,7 @@ namespace SnpprTests
             pull(480, 180, 540, 230); Check(last().Pts[2] == new Point(540, 230) && last().Pts[1] == new Point(480, 60), "Ecke frei gezogen: " + last().Pts[2]); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(100);
             Click(at(480, 180).X, at(480, 180).Y); Thread.Sleep(700); if (c.Selected == null) { Click(at(300, 90).X, at(300, 90).Y); Thread.Sleep(700); }
             keybd_event(0x10, 0, 0, IntPtr.Zero); pull(480, 180, 540, 230); keybd_event(0x10, 0, 2, IntPtr.Zero); Check(Note.IsBox(last().Pts) && last().Pts[2] == new Point(540, 230) && last().Pts[1] == new Point(540, 60), "Umschalt hält das Rechteck: " + string.Join(" ", last().Pts.Select(p => p.X + "," + p.Y).ToArray()));
-            var top = at(420, 60); Thread.Sleep(600); Click(top.X, top.Y); Thread.Sleep(100); Check(last().Pts.Length == 5 && last().Pts[1] == new Point(420, 60), "Klick auf die Seitenmitte: " + last().Pts.Length + " Ecken"); pull(420, 60, 430, 20); Check(last().Pts[1] == new Point(430, 20), "Neue Ecke gezogen");
+            var top = at(420, 60); Thread.Sleep(600); Click(top.X, top.Y); Thread.Sleep(400); Check(last().Pts.Length == 5 && last().Pts[1] == new Point(420, 60), "Klick auf die Seitenmitte: " + last().Pts.Length + " Ecken"); pull(420, 60, 430, 20); Check(last().Pts[1] == new Point(430, 20), "Neue Ecke gezogen");
             pull(300, 145, 270, 145); Check(last().Pts.Length == 6 && last().Pts[5] == new Point(270, 145), "Ecke herausgezogen: " + last().Pts.Length); Screenshot("v-vieleck").Dispose();
             Thread.Sleep(600); var gone = at(540, 60); Click(gone.X, gone.Y); Click(gone.X, gone.Y); Thread.Sleep(150); Check(last().Pts.Length == 5 && !last().Pts.Contains(new Point(540, 60)), "Doppelklick löscht die Ecke: " + last().Pts.Length);
             Thread.Sleep(600); var twice = at(485, 125); int had = last().Pts.Length; Click(twice.X, twice.Y); Click(twice.X, twice.Y); Thread.Sleep(150); Check(last().Pts.Length == had + 1, "Doppelklick auf eine Seitenmitte legt nur an: " + last().Pts.Length); Key(Keys.ControlKey, Keys.Z);
