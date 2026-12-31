@@ -210,6 +210,7 @@
   for (const b of fuerElement.querySelectorAll('button')) b.addEventListener('click', () => { halt(); if (b.dataset.t === 'Enter') { if (el) nimm(el); } else pfeil(b.dataset.t); });
 
   // ---- Vorführung: bewegt einen gezeichneten Zeiger durch dieselben Funktionen
+  const TEMPO = 1.6;  // größer = langsamer
   let laeuft = 0, nr = 0;
   const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
   const halt = () => { if (!laeuft) return; laeuft = 0; nr++; zeiger.style.display = taste.style.display = 'none'; alt = false; start = griff = null; male(); tipp(); };
@@ -219,46 +220,47 @@
     art = i === 4 ? 'element' : 'bereich'; fuerBereich.hidden = i === 4; fuerElement.hidden = i !== 4; male();
     let c = { x: 1250, y: 900 };
     const da = () => { if (ich !== nr) throw 0; };
-    const warte = async (ms) => { await new Promise((r) => setTimeout(r, ruhig.matches ? Math.min(ms, 250) : ms)); da(); };
+    const warte = async (ms) => { await new Promise((r) => setTimeout(r, ms * TEMPO)); da(); };
     const stelle = (p) => { c = p; zeiger.style.translate = `${p.x * k()}px ${p.y * k()}px`; };
     const geh = async (x, y, ms = 700) => {
-      const v = c, t0 = performance.now(); if (ruhig.matches) ms = 1;
+      const v = c, t0 = performance.now(); if (ruhig.matches) { weiter(c); await warte(ms); ms = 1; } else ms *= TEMPO;
       for (;;) { await new Promise(requestAnimationFrame); da(); const t = Math.min(1, (performance.now() - t0) / ms), e = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2; stelle({ x: v.x + (x - v.x) * e, y: v.y + (y - v.y) * e }); weiter(c); if (t === 1) return; }
     };
     const druck = () => { zeiger.classList.add('druck'); runter(c, 12 / k()); };
     const los = (um) => { zeiger.classList.remove('druck'); hoch(c, um); };
-    const sag = (t) => { sagt.textContent = t; };
+    let lesbar = 0;  // bis dahin bleibt der vorige Satz stehen, damit man ihn lesen kann
+    const sag = async (t) => { const rest = lesbar - performance.now(); if (rest > 0) { await new Promise((r) => setTimeout(r, rest)); da(); } sagt.textContent = t; lesbar = performance.now() + 900 + t.length * 45; };
     const halte = (t) => { taste.textContent = t; taste.style.display = t ? 'block' : 'none'; };
     const knopf = async (b) => { const f = feld.getBoundingClientRect(), r = b.getBoundingClientRect(); await geh(klemm((r.left + r.width / 2 - f.left) / k(), W), klemm((r.top + r.height / 2 - f.top) / k(), H), 600); await warte(200); };
     const uhr = (t) => { seite.querySelector('.uhr').textContent = t; };
     try {
       stelle(c); zeiger.style.display = 'block'; uhr('14:30');
       if (i === 0) {
-        sag('Aufziehen und dabei Alt halten.'); await geh(120, 160); druck(); await geh(520, 420, 600);
-        halte('Alt'); alt = true; male(); sag('Der Rahmen springt auf die nächste Standardgröße. Die Liste zeigt, was davor und danach kommt.');
-        await geh(780, 560, 1300); await geh(1000, 720, 1300); await geh(1390, 860, 1500); await warte(500); await geh(640, 850, 1500); sag('Hochkant geht genauso.'); await geh(520, 900, 900); await warte(700); await geh(930, 690, 1100); await warte(500);
-        los(); halte(''); alt = false; male(); sag('Loslassen, und das Maß stimmt auf den Bildpunkt.');
+        await sag('Aufziehen und dabei Alt halten.'); await geh(120, 160); druck(); await geh(520, 420, 600);
+        halte('Alt'); alt = true; male(); await sag('Der Rahmen springt auf die nächste Standardgröße. Die Liste zeigt, was davor und danach kommt.');
+        await geh(780, 560, 1300); await geh(1000, 720, 1300); await geh(1390, 860, 1500); await warte(500); await geh(640, 850, 1500); await sag('Hochkant geht genauso.'); await geh(520, 900, 900); await warte(700); await geh(930, 690, 1100); await warte(500);
+        los(); halte(''); alt = false; male(); await sag('Loslassen, und das Maß stimmt auf den Bildpunkt.');
       } else if (i === 1) {
-        sag('Maß eintippen, zum Beispiel für ein Vorschaubild.');
+        await sag('Maß eintippen, zum Beispiel für ein Vorschaubild.');
         for (const z of '1200x630') { eingabe.value += z; setzeMass(eingabe.value, true); await warte(170); }
-        sag('Der Rahmen hängt jetzt in dieser Größe am Zeiger.'); await geh(700, 600, 900); await geh(660, 440, 700); await warte(500); sag('Ein Klick nimmt auf.'); zeiger.classList.add('druck'); await warte(160); los();
+        await sag('Der Rahmen hängt jetzt in dieser Größe am Zeiger.'); await geh(700, 600, 900); await geh(660, 440, 700); await warte(500); await sag('Ein Klick nimmt auf.'); zeiger.classList.add('druck'); await warte(160); los();
       } else if (i === 2) {
-        sag('Erst grob aufziehen.'); await geh(70, 600); druck(); await geh(480, 900, 800); los(); await warte(600);
-        sag('Der Rahmen bleibt stehen. Jetzt die Seite nachziehen …'); await geh(480, 760, 500); druck(); await geh(521, 760, 700); los(); await warte(300);
-        sag('… dann die Ecke …'); await geh(70, 600, 700); druck(); await geh(39, 589, 700); los(); await geh(280, 900, 600); druck(); await geh(280, 961, 600); los(); await warte(400);
-        sag('… oder den ganzen Rahmen verschieben.'); await geh(280, 760, 500); druck(); await geh(800, 760, 1000); los(); await warte(400);
-        sag('Passt. Aufnehmen.'); await knopf(auf); zeiger.classList.add('druck'); await warte(150); zeiger.classList.remove('druck'); nimm(steht);
+        await sag('Erst grob aufziehen.'); await geh(70, 600); druck(); await geh(480, 900, 800); los(); await warte(600);
+        await sag('Der Rahmen bleibt stehen. Jetzt die Seite nachziehen …'); await geh(480, 760, 500); druck(); await geh(521, 760, 700); los(); await warte(300);
+        await sag('… dann die Ecke …'); await geh(70, 600, 700); druck(); await geh(39, 589, 700); los(); await geh(280, 900, 600); druck(); await geh(280, 961, 600); los(); await warte(400);
+        await sag('… oder den ganzen Rahmen verschieben.'); await geh(280, 760, 500); druck(); await geh(800, 760, 1000); los(); await warte(400);
+        await sag('Passt. Aufnehmen.'); await knopf(auf); zeiger.classList.add('druck'); await warte(150); zeiger.classList.remove('druck'); nimm(steht);
       } else if (i === 3) {
-        sag('Einmal den Bereich aufnehmen. Mit Umschalt beim Loslassen geht es sofort.'); await geh(76, 276); druck(); await geh(300, 360, 500); halte('Umschalt'); await geh(484, 434, 600); await warte(300); los(true); halte('');
-        await warte(1100); sag('Später hat sich auf der Seite etwas geändert.'); uhr('15:15'); await warte(1300);
-        sag('Taste W: gleiche Stelle, gleiche Größe, ohne neu zu zielen.'); halte('W'); await warte(500); nimm(zuletzt); await warte(700); halte('');
+        await sag('Einmal den Bereich aufnehmen. Mit Umschalt beim Loslassen geht es sofort.'); await geh(76, 276); druck(); await geh(300, 360, 500); halte('Umschalt'); await geh(484, 434, 600); await warte(300); los(true); halte('');
+        await warte(1100); await sag('Später hat sich auf der Seite etwas geändert.'); uhr('15:15'); await warte(1300);
+        await sag('Taste W: gleiche Stelle, gleiche Größe, ohne neu zu zielen.'); halte('W'); await warte(500); nimm(zuletzt); await warte(700); halte('');
       } else {
-        const t = async (a, z, s) => { halte(z); pfeil(a); sag(s); await warte(1300); halte(''); };
-        sag('Auf ein Element zeigen.'); await geh(700, 700, 900); await warte(700);
+        const t = async (a, z, s) => { halte(z); pfeil(a); await sag(s); await warte(1300); halte(''); };
+        await sag('Auf ein Element zeigen.'); await geh(700, 700, 900); await warte(700);
         await t('ArrowUp', '↑', 'Pfeil hoch: das umgebende Element.'); await t('ArrowRight', '→', 'Pfeil rechts: der Nachbar.'); await t('ArrowUp', '↑', 'Noch einmal hoch: alle drei Karten.'); await t('ArrowDown', '↓', 'Pfeil runter: wieder zurück.');
-        zeiger.classList.add('druck'); await warte(150); zeiger.classList.remove('druck'); sag('Klick nimmt genau dieses Element auf.'); if (el) nimm(el);
+        zeiger.classList.add('druck'); await warte(150); zeiger.classList.remove('druck'); await sag('Klick nimmt genau dieses Element auf.'); if (el) nimm(el);
       }
-      await warte(1500); zeiger.style.display = 'none'; laeuft = 0; sagt.textContent = 'Jetzt du. ' + TIPP[art === 'element' ? 'element' : steht ? 'steht' : 'frei'];
+      await warte(Math.max(1500, lesbar - performance.now()) / TEMPO); zeiger.style.display = 'none'; laeuft = 0; sagt.textContent = 'Jetzt du. ' + TIPP[art === 'element' ? 'element' : steht ? 'steht' : 'frei'];
     } catch (e) { if (e) throw e; zeiger.classList.remove('druck'); }
   };
   const wahl = document.querySelectorAll('.probe .wahl button');

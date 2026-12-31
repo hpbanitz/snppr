@@ -37,9 +37,9 @@
 .taste{position:absolute;left:12px;bottom:12px;display:none;padding:5px 14px;border-radius:8px;background:var(--happen);color:var(--nacht);font:700 16px/1.5 Gabarito,sans-serif;pointer-events:none}
 .sagt{min-height:3.1em;margin:0;padding:10px 6px 2px;font-size:16px}
 .pfeile{display:contents}
-.fangkorb{display:flex;gap:12px;align-items:flex-end;min-height:118px;padding:8px 6px 4px;overflow:hidden}
-.fangkorb figure{flex:none;margin:0;animation:rein .35s cubic-bezier(.3,1.3,.5,1)}
-.fangkorb svg{display:block;height:84px;width:auto;border-radius:6px;background:#fffdf8}
+.fangkorb{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;align-content:flex-start;height:128px;padding:8px 6px 4px;overflow:hidden}
+.fangkorb figure{flex:none;max-width:100%;margin:0;animation:rein .35s cubic-bezier(.3,1.3,.5,1)}
+.fangkorb svg{display:block;height:84px;width:auto;max-width:100%;border-radius:6px;background:#fffdf8}
 .fangkorb figcaption{margin-top:4px;font-size:14px;white-space:nowrap}
 .fangkorb p{margin:auto 0;color:#b9d2d1;font-size:16px}
 @keyframes rein{from{transform:translateY(-24px) scale(1.1);opacity:0}}
@@ -51,5 +51,5 @@
 .probe{padding-block:clamp(28px,4vw,56px)}
 .kniffkopf p{max-width:34em;margin-top:14px;font-size:20px}
 @media(max-width:860px){.probe .innen{grid-template-columns:minmax(0,1fr)}.spielfeld{position:static;order:-1;margin-inline:-6px;scroll-margin-top:8px}.probe .wahl{margin-left:0}}
-@media(max-width:520px){.fangkorb svg{height:56px}.fangkorb{min-height:92px}.rolle{width:128px;font-size:12px}.werkzeug{font-size:14px}.werkzeug button,.werkzeug select,.werkzeug input{min-height:40px;padding-inline:10px}.werkzeug input{width:8em}}
+@media(max-width:520px){.fangkorb svg{height:56px}.fangkorb{height:100px}.rolle{width:128px;font-size:12px}.werkzeug{font-size:14px}.werkzeug button,.werkzeug select,.werkzeug input{min-height:40px;padding-inline:10px}.werkzeug input{width:8em}}
 @media(prefers-reduced-motion:reduce){.rolle>div,.rahmen.blitz{transition:none}.fangkorb figure{animation:none}}
