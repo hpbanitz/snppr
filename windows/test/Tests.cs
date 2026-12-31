@@ -121,9 +121,9 @@ namespace SnpprTests
             Application.EnableVisualStyles();
             Console.WriteLine("Bildschirm " + SystemInformation.VirtualScreen);
             StartClock(); Console.WriteLine("Skalierung Fenster: " + Native.ScaleOf(clock));
-            foreach (var step in new Dictionary<string, Action> { { "ton", RealSound }, { "video", Videos }, { "app", AppTests }, { "rahmen", Frames }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
+            foreach (var step in new Dictionary<string, Action> { { "ton", RealSound }, { "video", Videos }, { "zeichnen", Drawing }, { "app", AppTests }, { "rahmen", Frames }, { "schatten", Popups }, { "alt", Old }, { "dauer", () => Stress(only == "dauer" ? 24 : 2) }, { "groß", Big } })
             {
-                if (only != "" && only != step.Key) continue;
+                if (only != "" && !only.Split('+').Contains(step.Key)) continue;
                 try { step.Value(); } catch (Exception e) { Check(false, step.Key + ": " + e); Screenshot("fehler-" + step.Key); }
             }
             string log = Path.Combine(Settings.Dir, "fehler.txt"); if (File.Exists(log)) Console.WriteLine("PROTOKOLL " + File.ReadAllText(log));
@@ -270,6 +270,136 @@ namespace SnpprTests
         static Point Mid(AutomationElement e) { var r = e.Current.BoundingRectangle; return new Point((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2)); }
         static void Push(IntPtr w, string name, int nth = 0) { var e = Find(w, name, nth); if (e == null) return; var p = Mid(e); Click(p.X, p.Y); Thread.Sleep(150); }
 
+        static void Menu(IntPtr w, string button, string item) { Push(w, button); var m = Wait("snppr Menü", 3000); if (m == IntPtr.Zero) Check(false, "Menü " + button); else Push(m, item); if (button == "Strich" || button == "Farbe" || button == "Fläche") { Key(Keys.Escape); Thread.Sleep(120); } }
+
+        /// Zeichenwerkzeuge, Menüs und Ansicht der Vorschau, mit echter Maus und Tastatur.
+        static void Drawing()
+        {
+            Action fresh = () => { foreach (var t in new[] { "Arrow", "Line", "Pen", "Frame", "Text", "Number", "Symbol", "Area" }) Settings.Set("Stil." + t, ""); Settings.Set("Form", ""); Settings.Set("Zaehlweise", ""); };
+            Settings.Load(); fresh(); clock.Invoke((Action)(() => clock.Hide())); float s = Native.ScaleOf(clock);
+            var img = new Bitmap(1000, 560); using (var g = Graphics.FromImage(img)) { g.Clear(Color.White); using (var b = new SolidBrush(Styles.Deep)) g.FillRectangle(b, 500, 0, 500, 560); }
+            for (int y = 0; y < 40; y++) for (int x = 0; x < 40; x++) img.SetPixel(x, y, (x + y) % 2 == 0 ? Color.Black : Color.White);
+            string file = Path.Combine(Path.GetTempPath(), "zeichnen.png"); img.Save(file); PreviewForm f = null; Canvas c = null;
+            Action<Bitmap> open = b => { clock.Invoke((Action)(() => { f = new PreviewForm(b, null, file); f.Show(); })); c = (Canvas)typeof(PreviewForm).GetField("canvas", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(f); Wait("snppr – Aufnahme"); Thread.Sleep(400); };
+            Func<int, int, Point> at = (x, y) => (Point)clock.Invoke((Func<Point>)(() => { var o = (Point)typeof(Canvas).GetProperty("Origin", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(c, null); return c.PointToScreen(new Point(o.X + (int)(x * c.Zoom), o.Y + (int)(y * c.Zoom))); }));
+            Action<int, int, int, int> pull = (x, y, x2, y2) => { var p = at(x, y); var q = at(x2, y2); Drag(p.X, p.Y, q.X, q.Y); Up(); Thread.Sleep(250); };
+            Func<string> last = () => c.Notes.Count == 0 ? "" : c.Notes[c.Notes.Count - 1].Text;
+            open(img); IntPtr pv = f.Handle_(); Check(c.Zoom == 1, "Vorschau startet bei 100 %");
+            var a0 = at(0, 0); using (var b = Native.CaptureScreen(new Rectangle(a0.X, a0.Y, 40, 40))) { int bad = 0; for (int y = 0; y < 40; y++) for (int x = 0; x < 40; x++) if (!Near(b.GetPixel(x, y), img.GetPixel(x, y))) bad++; Check(bad == 0, "Originalgröße auf den Bildpunkt: " + bad + " Abweichungen"); }
+
+            // alle Formen in allen Stricharten, hell und dunkel
+            var kinds = new[] { "Linie", "Pfeil", "Freihand", "Rahmen" };
+            for (int k = 0; k < 4; k++)
+            {
+                Menu(pv, "Form", kinds[k]); Check(c.Tool == new[] { Tool.Line, Tool.Arrow, Tool.Pen, Tool.Frame }[k], "Form " + kinds[k]);
+                for (int r = 0; r < 5; r++)
+                {
+                    if (r > 0) Key(Keys.Escape); if (c.Tool == Tool.None) Check(false, "Escape hebt nur die Auswahl auf");
+                    if (k == 0 && r == 4) Menu(pv, "Strich", "Größe sehr breit"); else if (k == 0 && r == 0) Menu(pv, "Strich", "Größe groß"); Push(pv, "Strich");
+                    var m = Wait("snppr Menü", 3000); Push(m, Rough.Names[r]); if (k == 1 && r == 1) Screenshot("z-strichmenue").Dispose(); Key(Keys.Escape); Thread.Sleep(60);
+                    int x0 = 60 + k * 215, y0 = 70 + r * 62; if (k == 2) { var p = at(x0, y0 + 20); Move(p.X, p.Y); Native.mouse_event(2, 0, 0, 0, IntPtr.Zero); for (int i = 1; i <= 24; i++) { p = at(x0 + i * 7, y0 + 20 + (int)(18 * Math.Sin(i / 2.5))); Move(p.X, p.Y); } Up(); }
+                    else pull(x0, y0 + (k == 3 ? 0 : 34), x0 + 165, y0 + (k == 3 ? 38 : 6));
+                }
+            }
+            Check(c.Notes.Count == 20 && c.Notes.Where((n, i) => n.Rough != i % 5).Count() == 0, "20 Striche in fünf Arten: " + string.Join(" ", c.Notes.Select(n => n.Kind.ToString()[0] + "" + n.Rough).ToArray()));
+            Check(Math.Abs(c.Notes[4].Width - 28 * s) < 1, "Strich sehr breit: " + c.Notes[4].Width);
+            keybd_event(0x10, 0, 0, IntPtr.Zero); Menu(pv, "Form", "Linie"); pull(60, 400, 250, 410); keybd_event(0x10, 0, 2, IntPtr.Zero); var straight = c.Notes.Last(); Check(straight.Kind == Tool.Line && straight.A.Y == straight.B.Y, "Umschalt hält die Linie gerade"); Key(Keys.Delete);
+
+            // Escape schließt erst das Menü, das Werkzeug bleibt
+            Push(pv, "Form"); Thread.Sleep(200); Key(Keys.Escape); Thread.Sleep(200); Check(FindWin("snppr Menü") == IntPtr.Zero && c.Tool == Tool.Line, "Escape schließt nur das Menü");
+            Push(pv, "Form"); Thread.Sleep(400); Push(pv, "Form"); Thread.Sleep(200); Check(FindWin("snppr Menü") == IntPtr.Zero, "Zweiter Klick schließt das Menü");
+
+            // Nummern und Buchstaben: der erste Klick ins Bild zählt, auch wenn das Menü noch offen ist
+            Action<int, int> click = (x, y) => { var p = at(x, y); Click(p.X, p.Y); Thread.Sleep(80); };
+            Push(pv, "Nummer"); Thread.Sleep(300); Screenshot("z-nummernmenue").Dispose(); click(80, 460); click(130, 460); Check(last() == "2", "Nummern 1 und 2: " + last());
+            Menu(pv, "Nummer", "Große Buchstaben"); click(180, 460); click(230, 460); click(280, 460); Check(last() == "C", "Buchstaben A bis C: " + last());
+            Menu(pv, "Nummer", "Kleine Buchstaben"); click(330, 460); Check(last() == "a", "Kleiner Buchstabe: " + last());
+            Thread.Sleep(700); var dbl = at(330, 460); Click(dbl.X, dbl.Y); Click(dbl.X, dbl.Y); Thread.Sleep(250); Key(Keys.Y); Key(Keys.Enter); Thread.Sleep(150); click(380, 460); click(430, 460); Check(last() == "aa", "Zählt vom geänderten Buchstaben weiter: " + last());
+
+            // Symbole
+            Push(pv, "Symbol"); Thread.Sleep(300); Screenshot("z-symbolmenue").Dispose(); Push(Wait("snppr Menü", 3000), "Stern"); click(560, 460); var star = c.Notes.Last(); Check(star.Kind == Tool.Symbol && star.Text == "star" && Math.Abs(star.Rect.Width - 52 * s) <= 2, "Symbol per Klick: " + star.Text + " " + star.Rect.Width);
+            Menu(pv, "Symbol", "Warnung"); Check(star == c.Notes.Last(), "Symbolwahl lässt das vorige Symbol stehen"); Menu(pv, "Farbe", "Bernstein"); pull(620, 410, 700, 470); var warn = c.Notes.Last(); Check(warn.Text == "warning" && warn.Rect.Width == warn.Rect.Height && Math.Abs(warn.Rect.Width - 80) <= 2 && warn.Color.ToArgb() == Styles.Amber.ToArgb(), "Symbol aufgezogen: " + warn.Text + " " + warn.Rect.Size);
+            Push(pv, "Größe groß"); Thread.Sleep(150); Check(Math.Abs(c.Notes.Last().Rect.Width - 84 * s) <= 2, "Symbolgröße geändert: " + c.Notes.Last().Rect.Width);
+            Menu(pv, "Symbol", "Mauszeiger"); Menu(pv, "Farbe", "Creme"); click(800, 460); Screenshot("z-optionen-symbol").Dispose();
+
+            // Anzeige und fertiges Bild müssen gleich sein
+            Key(Keys.Escape); Key(Keys.Escape); Move(5, 5); Thread.Sleep(200); Screenshot("z-alles").Dispose(); Bitmap done = null; clock.Invoke((Action)(() => done = c.Render())); var z0 = at(0, 0);
+            using (var seen = Native.CaptureScreen(new Rectangle(z0.X, z0.Y, img.Width, Math.Min(img.Height, c.PointToScreen(new Point(0, c.ClientSize.Height)).Y - z0.Y)))) { int bad = 0; for (int y = 0; y < seen.Height; y++) for (int x = 0; x < seen.Width; x++) if (!Near(seen.GetPixel(x, y), done.GetPixel(x, y))) bad++; Check(bad < 40, "Anzeige und Datei gleich: " + bad + " Abweichungen"); }
+            done.Save(Path.Combine(outDir, "z-fertig.png"));
+            Thread.Sleep(1500); string notes = Path.ChangeExtension(file, ".notizen"); var back = File.Exists(notes) ? File.ReadAllLines(notes).Skip(1).Select(Note.Load).Where(n => n != null).ToList() : new List<Note>();
+            using (var again = new Bitmap(img)) { using (var g = Graphics.FromImage(again)) foreach (var n in back) n.Paint(g, img); int bad = 0; for (int y = 0; y < again.Height; y += 2) for (int x = 0; x < again.Width; x += 2) if (!Near(again.GetPixel(x, y), done.GetPixel(x, y))) bad++; Check(back.Count == c.Notes.Count && bad == 0, "Gesichert und wieder geladen: " + back.Count + " Objekte, " + bad + " Abweichungen"); }
+            clock.Invoke((Action)f.Close); Thread.Sleep(300);
+
+            fresh(); Polygons(s, open, at, pull, () => f, () => c, file);
+
+            // Ansicht: großes Bild
+            var big = new Bitmap(3000, 2000); using (var g = Graphics.FromImage(big)) { g.Clear(Color.White); using (var p = new Pen(Styles.Petrol, 6)) for (int i = 0; i < 3000; i += 100) { g.DrawLine(p, i, 0, i, 2000); g.DrawLine(p, 0, i, 3000, i); } } big.Save(file); try { File.Delete(notes); } catch (IOException) { }
+            open(big); pv = f.Handle_(); Check(c.Zoom == 1 && c.AutoScrollPosition == Point.Empty, "Großes Bild startet bei 100 % oben links"); Screenshot("z-gross-100").Dispose();
+            Push(pv, "Einpassen"); Check(c.Zoom < 0.7 && c.Fitted, "Einpassen: " + c.Zoom); Screenshot("z-gross-eingepasst").Dispose();
+            Push(pv, "Originalgröße"); Check(c.Zoom == 1, "Zurück auf 100 %"); Push(pv, "Ansicht vergrößern"); Check(c.Zoom == 1.25f, "Stufe größer: " + c.Zoom); Push(pv, "Ansicht verkleinern"); Push(pv, "Ansicht verkleinern"); Check(Math.Abs(c.Zoom - 0.8f) < 0.01, "Stufe kleiner: " + c.Zoom);
+            var sl = Mid(Find(pv, "Größe der Ansicht")); Drag(sl.X, sl.Y, sl.X - (int)(30 * s), sl.Y); Up(); Check(c.Zoom > 0.2 && c.Zoom < 0.5, "Regler links: " + c.Zoom); Drag(sl.X - (int)(30 * s), sl.Y, sl.X + (int)(3 * s), sl.Y); Up(); Check(c.Zoom == 1, "Regler rastet bei 100 % ein: " + c.Zoom);
+            Key(Keys.ControlKey, Keys.Add); Thread.Sleep(300); Check(c.Zoom == 1.25f, "Strg+Plus: " + c.Zoom); Key(Keys.ControlKey, Keys.D0); Thread.Sleep(300); Check(c.Zoom == 1, "Strg+0: " + c.Zoom);
+            clock.Invoke((Action)f.Close); Thread.Sleep(300); fresh(); clock.Invoke((Action)(() => clock.Show())); Thread.Sleep(300);
+        }
+        /// Vieleck, Fläche, Verwischen und Verpixeln.
+        static void Polygons(float s, Action<Bitmap> open, Func<int, int, Point> at, Action<int, int, int, int> pull, Func<PreviewForm> form, Func<Canvas> canvas, string file)
+        {
+            var img = new Bitmap(900, 420); using (var g = Graphics.FromImage(img)) using (var f = new Font("Segoe UI", 18, GraphicsUnit.Pixel)) { g.Clear(Color.White); g.FillRectangle(Brushes.LightSkyBlue, 640, 0, 260, 420); for (int y = 0; y < 420; y += 26) g.DrawString("Konto DE12 3456 7890 geheim 4711 Beispiel für die Prüfung der Fläche 0815 abcdef", f, Brushes.Black, 4, y); }
+            string notes = Path.ChangeExtension(file, ".notizen"); try { File.Delete(notes); } catch (IOException) { } img.Save(file); open(img); var pv = form().Handle_(); var c = canvas(); Func<Note> last = () => c.Notes.Last(); Func<Bitmap> render = () => { Bitmap b = null; clock.Invoke((Action)(() => b = c.Render())); return b; };
+            // Hinweise: Name beim Überfahren
+            var tipAt = Mid(Find(pv, "Fläche")); Move(tipAt.X, tipAt.Y); Thread.Sleep(700); Screenshot("v-hinweis").Dispose();
+            // Fläche beginnt mit deckendem Schwarz ohne Kontur
+            Push(pv, "Fläche"); Thread.Sleep(300); Screenshot("v-flaechenmenue").Dispose(); Key(Keys.Escape); Thread.Sleep(150); pull(40, 40, 240, 120);
+            Check(last().Kind == Tool.Frame && last().Fill == Fill.Color && last().Bare && last().FillAlpha == 100, "Fläche beginnt schwarz"); using (var b = render()) { int bad = 0; for (int y = 40; y < 120; y++) for (int x = 40; x < 240; x++) if ((b.GetPixel(x, y).ToArgb() & 0xFFFFFF) != 0) bad++; Check(bad == 0 && b.GetPixel(39, 80).ToArgb() == img.GetPixel(39, 80).ToArgb(), "Schwarz deckt auf den Bildpunkt: " + bad); }
+            // Verpixeln: gleiche Kästchen mit dem Mittelwert des Originals
+            Menu(pv, "Fläche", "Verpixeln"); Check(c.Notes.Count == 1 && last().Fill == Fill.Pixel && last().Blur == (int)Math.Round(20 * s), "Verpixeln am gewählten Vieleck, Raster " + last().Blur);
+            using (var b = render())
+            {
+                int n = last().Blur, bad = 0, off = 0, cells = 0;
+                for (int y = (40 + n - 1) / n * n; y + n <= 120; y += n) for (int x = (40 + n - 1) / n * n; x + n <= 240; x += n)
+                { var q = b.GetPixel(x, y); long sum = 0; for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { if (b.GetPixel(x + i, y + j) != q) bad++; sum += img.GetPixel(x + i, y + j).G; } if (Math.Abs(sum / (double)(n * n) - q.G) > 1.5) off++; cells++; }
+                Check(cells > 4 && bad == 0 && off == 0, "Kästchen: " + cells + " geprüft, " + bad + " ungleiche Bildpunkte, " + off + " falsche Mittelwerte");
+            }
+            Screenshot("v-verpixelt").Dispose();
+            Menu(pv, "Fläche", "Verwischen"); using (var b = render()) using (var r = (Bitmap)clock.Invoke((Func<Bitmap>)c.Readable)) { int dark = 0, seen = 0; for (int y = 42; y < 118; y++) for (int x = 42; x < 238; x++) { if (b.GetPixel(x, y).GetBrightness() < 0.45f) dark++; if (r.GetPixel(x, y) != b.GetPixel(x, y)) seen++; } Check(last().Fill == Fill.Blur && dark == 0 && seen == 0, "Verwischt, auch für die Texterkennung: " + dark + " dunkle, " + seen + " andere Bildpunkte"); }
+            // Regler: ein Zug ist ein Schritt für Rückgängig
+            int before = last().Blur; Push(pv, "Fläche"); var m = Wait("snppr Menü", 3000); var bar = Find(m, "Stärke").Current.BoundingRectangle; Func<double, Point> on = v => new Point((int)(bar.Left + 74 * s + v * (bar.Width - 130 * s)), (int)(bar.Top + bar.Height / 2));
+            Drag(on(.25).X, on(.25).Y, on(1).X, on(1).Y); Up(); Screenshot("v-staerke").Dispose(); Check(last().Blur == (int)Math.Round(44 * s), "Stärke 100 %: " + last().Blur); Key(Keys.Escape); Thread.Sleep(150); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(150); Check(last().Blur == before, "Ein Zug ist ein Schritt: " + last().Blur); Click(at(140, 60).X, at(140, 60).Y); Thread.Sleep(100);
+            Menu(pv, "Fläche", "Bernstein"); Check(last().FillAlpha == 40 && last().FillColor.ToArgb() == Styles.Amber.ToArgb(), "Farbe beginnt mit 40 %"); Menu(pv, "Fläche", "Schwarz"); Check(last().FillAlpha == 100, "Schwarz springt auf 100 %"); Menu(pv, "Fläche", "Verwischen"); Key(Keys.Escape);
+
+            // Rahmen: Ecken ziehen, hinzufügen, löschen
+            Menu(pv, "Form", "Rahmen"); pull(300, 60, 480, 180); Check(last().Fill == Fill.None && !last().Bare && last().Pts.Length == 4 && Note.IsBox(last().Pts), "Rahmen ohne Fläche");
+            var hover = at(480, 180); Move(hover.X, hover.Y); Move(hover.X + 1, hover.Y); Thread.Sleep(700); Screenshot("v-hinweis-ecke").Dispose();
+            pull(480, 180, 540, 230); Check(last().Pts[2] == new Point(540, 230) && last().Pts[1] == new Point(480, 60), "Ecke frei gezogen: " + last().Pts[2]); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(100);
+            Click(at(480, 180).X, at(480, 180).Y); Thread.Sleep(700); if (c.Selected == null) { Click(at(300, 90).X, at(300, 90).Y); Thread.Sleep(700); }
+            keybd_event(0x10, 0, 0, IntPtr.Zero); pull(480, 180, 540, 230); keybd_event(0x10, 0, 2, IntPtr.Zero); Check(Note.IsBox(last().Pts) && last().Pts[2] == new Point(540, 230) && last().Pts[1] == new Point(540, 60), "Umschalt hält das Rechteck: " + string.Join(" ", last().Pts.Select(p => p.X + "," + p.Y).ToArray()));
+            var top = at(420, 60); Thread.Sleep(600); Click(top.X, top.Y); Thread.Sleep(400); Check(last().Pts.Length == 5 && last().Pts[1] == new Point(420, 60), "Klick auf die Seitenmitte: " + last().Pts.Length + " Ecken"); pull(420, 60, 430, 20); Check(last().Pts[1] == new Point(430, 20), "Neue Ecke gezogen");
+            pull(300, 145, 270, 145); Check(last().Pts.Length == 6 && last().Pts[5] == new Point(270, 145), "Ecke herausgezogen: " + last().Pts.Length); Screenshot("v-vieleck").Dispose();
+            Thread.Sleep(600); var gone = at(540, 60); Click(gone.X, gone.Y); Click(gone.X, gone.Y); Thread.Sleep(150); Check(last().Pts.Length == 5 && !last().Pts.Contains(new Point(540, 60)), "Doppelklick löscht die Ecke: " + last().Pts.Length);
+            Thread.Sleep(600); var twice = at(485, 125); int had = last().Pts.Length; Click(twice.X, twice.Y); Click(twice.X, twice.Y); Thread.Sleep(150); Check(last().Pts.Length == had + 1, "Doppelklick auf eine Seitenmitte legt nur an: " + last().Pts.Length); Key(Keys.ControlKey, Keys.Z);
+            // Kontur aus und an, nie unsichtbar
+            Click(at(350, 230).X, at(350, 230).Y); Thread.Sleep(100); if (c.Selected == null) Check(false, "Kontur greifbar"); Menu(pv, "Strich", "Ohne Kontur"); Check(last().Bare && last().Fill == Fill.Color && last().FillAlpha == 40, "Ohne Kontur füllt mit der Konturfarbe"); Menu(pv, "Fläche", "Keine Fläche"); Check(!last().Bare && last().Fill == Fill.None, "Keine Fläche zeigt die Kontur");
+            Menu(pv, "Fläche", "Verpixeln"); Menu(pv, "Strich", "Größe groß"); Menu(pv, "Farbe", "Petrol"); Check(last().Fill == Fill.Pixel && last().Color.ToArgb() == Styles.Petrol.ToArgb() && Math.Abs(last().Width - 8 * s) < 0.1, "Kontur und Fläche getrennt");
+            // leerer Rahmen lässt innen zeichnen
+            Key(Keys.Escape); Menu(pv, "Form", "Rahmen"); pull(600, 40, 860, 200); Menu(pv, "Form", "Pfeil"); pull(640, 160, 800, 90); Check(last().Kind == Tool.Arrow && c.Notes.Count == 4 && last().Color.ToArgb() == Styles.Petrol.ToArgb(), "Pfeil im leeren Rahmen, Farbe gilt für alle Werkzeuge: " + c.Notes.Count);
+            // Ellipse verwischt, durchscheinende Objekte
+            Key(Keys.Escape); Push(pv, "Fläche"); Key(Keys.Escape); Thread.Sleep(150); Push(pv, "Variante", 5); pull(40, 240, 240, 380); Check(last().Shape == 2 && last().Fill == Fill.Blur, "Ellipse verwischt");
+            Key(Keys.Escape); Menu(pv, "Form", "Pfeil"); Push(pv, "Farbe"); m = Wait("snppr Menü", 3000); Screenshot("v-farbmenue").Dispose(); bar = Find(m, "Deckkraft").Current.BoundingRectangle; Click(on(.445).X, on(.445).Y); Key(Keys.Escape); Thread.Sleep(150); pull(300, 380, 560, 280); Check(last().Alpha == 50, "Pfeil halb durchscheinend: " + last().Alpha);
+            Menu(pv, "Symbol", "Stern"); var star = at(640, 330); Click(star.X, star.Y); Thread.Sleep(100); Check(last().Kind == Tool.Symbol && last().Alpha == 50, "Symbol halb durchscheinend: " + last().Alpha);
+
+            Key(Keys.Escape); Key(Keys.Escape); Move(5, 5); Thread.Sleep(300); Screenshot("v-alles").Dispose(); var o = at(0, 0);
+            using (var done = render()) using (var seen = Native.CaptureScreen(new Rectangle(o.X, o.Y, img.Width, Math.Min(img.Height, c.PointToScreen(new Point(0, c.ClientSize.Height)).Y - o.Y))))
+            {
+                int bad = 0; for (int y = 0; y < seen.Height; y++) for (int x = 0; x < seen.Width; x++) if (!Near(seen.GetPixel(x, y), done.GetPixel(x, y))) bad++; Check(bad < 40, "Vielecke: Anzeige und Datei gleich: " + bad + " Abweichungen"); done.Save(Path.Combine(outDir, "v-fertig.png"));
+                Thread.Sleep(1500); var back = File.Exists(notes) ? File.ReadAllLines(notes).Skip(1).Select(Note.Load).Where(n => n != null).ToList() : new List<Note>(); bad = 0;
+                using (var again = new Bitmap(img)) { using (var g = Graphics.FromImage(again)) foreach (var n in back) n.Paint(g, img); for (int y = 0; y < again.Height; y += 2) for (int x = 0; x < again.Width; x += 2) if (!Near(again.GetPixel(x, y), done.GetPixel(x, y))) bad++; }
+                Check(back.Count == c.Notes.Count && back.Count == 7 && bad == 0, "Vielecke gesichert und geladen: " + back.Count + " Objekte, " + bad + " Abweichungen");
+            }
+            var old = new[] { "Frame;10;20;110;80;-1754573;5;24;1;bf;;", "Marker;10;20;110;80;-19154;5;24;0;b;;", "Redact;110;80;10;20;-1754573;4;24;0;b;;" }.Select(Note.Load).ToArray(); Check(old.All(n => n != null && n.Kind == Tool.Frame && n.Pts.Length == 4) && old[0].FillAlpha == 25 && !old[0].Bare && old[1].FillAlpha == 40 && old[1].Bare && old[2].Hides && old[2].Bare, "Objekte aus 1.3 werden zu Vielecken");
+            clock.Invoke((Action)form().Close); Thread.Sleep(300); try { File.Delete(notes); } catch (IOException) { }
+        }
+        static IntPtr Handle_(this Form f) { return (IntPtr)clock.Invoke((Func<IntPtr>)(() => f.Handle)); }
+
         /// Ziel wie ein Ordner, Chat oder Formular: nimmt Dateien an.
         sealed class DropForm : Form
         {
@@ -289,18 +419,18 @@ namespace SnpprTests
         {
             var w = Native.ClientBounds(pv); Native.SetForegroundWindow(pv);
             int cx = w.Left + w.Width / 2, cy = w.Top + w.Height / 2 + 20; string entry = Newest();
-            Push(pv, "Pfeil"); Screenshot("7-editor-pfeil").Dispose(); Drag(cx - 100, cy + 60, cx, cy); Up();
+            Menu(pv, "Form", "Pfeil"); Screenshot("7-editor-pfeil").Dispose(); Drag(cx - 100, cy + 60, cx, cy); Up();
             // noch ausgewählt: Farbe und Stärke gelten für den Pfeil
-            var mid = new Rectangle(cx - 60, cy + 20, 20, 20); Check(Has(mid, Theme.Red), "Pfeil ist rot");
-            Push(pv, "Farbe", 4); Push(pv, "Strichstärke 7"); Thread.Sleep(200); Check(Has(mid, Styles.Palette[4]) && !Has(mid, Theme.Red), "Pfeil nachträglich umgefärbt");
-            Key(Keys.ControlKey, Keys.Z); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(150); Check(Has(mid, Theme.Red), "Rückgängig"); Key(Keys.ControlKey, Keys.Y); Thread.Sleep(150); Check(Has(mid, Styles.Palette[4]), "Wiederholen"); Key(Keys.ControlKey, Keys.Y);
-            Push(pv, "Rahmen"); Push(pv, "Variante", 2); Screenshot("7-editor-rahmen").Dispose(); Drag(cx - 180, cy - 90, cx - 60, cy - 40); Up(); Thread.Sleep(150); Check(Has(new Rectangle(cx - 124, cy - 94, 8, 8), Theme.Amber), "Variante Rahmen");
+            var mid = new Rectangle(cx - 60, cy + 20, 20, 20); Check(Has(mid, Styles.Coral), "Pfeil in Koralle");
+            Menu(pv, "Farbe", "Lagune"); Menu(pv, "Strich", "Größe groß"); Screenshot("7-editor-strichmenue").Dispose(); Key(Keys.Escape); Thread.Sleep(200); Check(Has(mid, Styles.Palette[4]) && !Has(mid, Styles.Coral), "Pfeil nachträglich umgefärbt");
+            Key(Keys.ControlKey, Keys.Z); Key(Keys.ControlKey, Keys.Z); Thread.Sleep(150); Check(Has(mid, Styles.Coral), "Rückgängig"); Key(Keys.ControlKey, Keys.Y); Thread.Sleep(150); Check(Has(mid, Styles.Palette[4]), "Wiederholen"); Key(Keys.ControlKey, Keys.Y);
+            Menu(pv, "Form", "Rahmen"); Push(pv, "Variante", 2); Screenshot("7-editor-rahmen").Dispose(); Drag(cx - 180, cy - 90, cx - 60, cy - 40); Up(); Thread.Sleep(150); Check(Has(new Rectangle(cx - 154, cy - 94, 8, 8), Theme.Amber), "Variante Rahmen");
             // verschieben und an der Ecke größer ziehen
-            Drag(cx - 120, cy - 65, cx - 120, cy - 45); Up(); Drag(cx - 60, cy - 20, cx - 40, cy); Up(); Thread.Sleep(150);
-            Check(Has(new Rectangle(cx - 44, cy - 40, 8, 8), Theme.Amber), "Rahmen verschoben und vergrößert"); Screenshot("7-editor-rahmen-gezogen").Dispose();
+            Drag(cx - 120, cy - 65, cx - 120, cy - 45); Up(); keybd_event(0x10, 0, 0, IntPtr.Zero); Drag(cx - 60, cy - 20, cx - 40, cy); Up(); keybd_event(0x10, 0, 2, IntPtr.Zero); Thread.Sleep(150);
+            Check(Has(new Rectangle(cx - 44, cy - 57, 8, 8), Theme.Amber), "Rahmen verschoben und vergrößert"); Screenshot("7-editor-rahmen-gezogen").Dispose();
             Push(pv, "Nummer"); Click(cx + 60, cy + 20); Click(cx + 110, cy + 20); Screenshot("7-editor-nummer").Dispose();
-            Push(pv, "Marker"); Drag(cx + 20, cy + 50, cx + 160, cy + 75); Up(); Screenshot("7-editor-marker").Dispose();
-            Push(pv, "Schwärzen"); Drag(cx - 190, cy + 90, cx - 90, cy + 110); Up();
+            Menu(pv, "Fläche", "Bernstein"); Drag(cx + 20, cy + 50, cx + 160, cy + 75); Up(); Screenshot("7-editor-marker").Dispose();
+            Key(Keys.Escape); Menu(pv, "Fläche", "Schwarz"); Drag(cx - 190, cy + 90, cx - 90, cy + 110); Up();
             Push(pv, "Text"); Push(pv, "Variante", 1); Click(cx + 20, cy + 95); foreach (var c in new[] { Keys.T, Keys.E, Keys.X, Keys.T }) Key(c); Thread.Sleep(100); Screenshot("7-editor-text").Dispose(); Key(Keys.ControlKey, Keys.Enter);
             Thread.Sleep(300); Screenshot("7-editor").Dispose();
             // Text per Doppelklick ändern
@@ -365,7 +495,7 @@ namespace SnpprTests
                 app = Process.Start(exe); Wait("snppr"); CloseWin("snppr"); last = "Aufnahme";
                 Key(Keys.ControlKey, Keys.PrintScreen); if (Wait("snppr Auswahl", 4000) == IntPtr.Zero) break; Drag(100, 200, 700, 600); Up(); Key(Keys.Enter); var pv = Wait("snppr – Aufnahme", 4000); if (pv == IntPtr.Zero) break;
                 var w = Native.ClientBounds(pv); int cx = w.Left + w.Width / 2, cy = w.Top + w.Height / 2 + 20; Native.SetForegroundWindow(pv);
-                Push(pv, "Rahmen"); Drag(cx - 100, cy - 60, cx - 20, cy - 20); Up(); Push(pv, "Text"); Click(cx + 20, cy + 40); Key(Keys.T); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(150);
+                Menu(pv, "Form", "Rahmen"); Drag(cx - 100, cy - 60, cx - 20, cy - 20); Up(); Push(pv, "Text"); Click(cx + 20, cy + 40); Key(Keys.T); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(150);
                 Click(cx + 26, cy + 50); Click(cx + 26, cy + 50); Thread.Sleep(200); Key(Keys.N); Key(Keys.ControlKey, Keys.Enter); Thread.Sleep(150); Push(pv, "Fett"); last = "Ziehen";
                 var from = Find(pv, "Ziehen"); if (from != null) DropOn(Mid(from)); Native.SetForegroundWindow(pv); last = "Zuschneiden";
                 Push(pv, "Zuschneiden"); Drag(cx - 150, cy - 90, cx + 150, cy + 90); Up(); Thread.Sleep(300 + i % 5 * 150); last = "Speichern"; Key(Keys.ControlKey, Keys.S);
