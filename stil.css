@@ -143,3 +143,6 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 .weg [open] summary::after{margin-top:5px;transform:rotate(225deg)}
 .weg ol{margin-top:6px}
 @media(min-width:861px){.weg{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;justify-items:start}.weg .knopf{align-self:start}}
+/* Mit dem Punkt Bearbeiten wird die Kopfzeile auf dem Handy eng: weniger Wichtiges weglassen */
+@media(max-width:520px){nav:has(a[href="bearbeiten.html"]) a[href$="#klartext"]{display:none}}
+@media(max-width:379px){nav:has(a[href="bearbeiten.html"]) a[href$="#arten"]{display:none}}

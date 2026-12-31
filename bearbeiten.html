@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aufnahmen bearbeiten | snppr</title>
+<meta name="description" content="Pfeile, Rahmen, Text, Nummern und Symbole, Textmarker und Kreide, Schwärzen und Verpixeln: So bearbeitest du Aufnahmen mit snppr. Zum Ausprobieren.">
+<meta property="og:title" content="Aufnahmen bearbeiten mit snppr"><meta property="og:description" content="Pfeile, Rahmen, Text, Nummern und Symbole, Textmarker und Kreide, Schwärzen und Verpixeln: So bearbeitest du Aufnahmen mit snppr. Zum Ausprobieren."><meta property="og:url" content="https://snppr.de/bearbeiten"><meta property="og:image" content="https://snppr.de/bilder/vorschau.png">
+<link rel="icon" href="bilder/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="bilder/icon-192.png">
+<link rel="stylesheet" href="schrift/gabarito.css?v=9755a322"><link rel="stylesheet" href="stil.css?v=785d5121">
+<link rel="stylesheet" href="kniffe.css?v=819d7241"><link rel="stylesheet" href="bearbeiten.css?v=b2843238">
+</head>
+<body>
+<header class="leiste dunkel"><nav aria-label="Hauptmenü"><a class="marke" href="index.html" aria-label="snppr, zur Startseite"><svg viewBox="48 56 434 354" aria-hidden="true"><path fill="#fff3dc" fill-rule="evenodd" d="M52 200C52 176 80 165 97 182L138 218C147 198 161 180 179 164C189 140 186 116 172 96C160 78 172 58 194 60C246 65 292 90 318 129C355 134 387 150 412 176C420 185 419 197 411 205L342 270L404 326C413 334 414 346 406 355C376 388 336 406 290 406C222 406 164 376 137 324L97 360C80 377 52 366 52 342ZM288 172a30 30 0 1 0 .1 0Z"/><rect x="404" y="232" width="74" height="74" rx="16" fill="#ffb52e"/></svg><span>snppr</span></a><a href="index.html#arten">Funktionen</a><a href="kniffe.html">Kniffe</a><a href="bearbeiten.html" aria-current="page">Bearbeiten</a><a href="index.html#klartext">Grenzen</a><a href="index.html#holen">Installieren</a></nav></header>
+<main>
+<section class="band kniffkopf dunkel"><div class="innen"><h1>Zeig, was wichtig ist. Verdeck den Rest.</h1><p>Nach jeder Aufnahme kannst du gleich in der Vorschau zeichnen, beschriften und schwärzen. Hier probierst du es an einem erfundenen Beispiel aus.</p></div></section>
+<section class="band probe"><div class="innen">
+<div class="wahl" role="group" aria-label="Beispiel laden"><button type="button" aria-pressed="true"><b>Auf etwas zeigen</b><span>Ein Pfeil, ein kurzer Text. Beides kannst du anklicken, verschieben und ändern.</span></button><button type="button" aria-pressed="false"><b>Schritte nummerieren</b><span>Jeder Klick setzt die nächste Nummer. snppr zählt von selbst weiter.</span></button><button type="button" aria-pressed="false"><b>Hervorheben</b><span>Der Textmarker streicht an, eine durchscheinende Fläche hebt einen ganzen Block hervor.</span></button><button type="button" aria-pressed="false"><b>Passwort und IBAN schwärzen</b><span>Zieh über die Stelle, fertig. Deckendes Schwarz lässt nichts durch.</span></button><button type="button" aria-pressed="false"><b>Rahmen in jede Form ziehen</b><span>Zieh an einer weißen Ecke. Ein kleiner blauer Punkt wird zur neuen Ecke.</span></button><button type="button" aria-pressed="false"><b>Leeres Bild</b><span>Jetzt du. Such dir oben in der Leiste ein Werkzeug aus.</span></button></div>
+<div class="spielfeld"><div id="tools" role="toolbar" aria-label="Bearbeiten" hidden>
+    <button data-tool="select" aria-label="Auswählen" data-tip="Objekt anklicken, verschieben, ändern; Entf löscht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v16l4.2-4 2.6 6 2.7-1.2-2.6-5.8H19z" fill="currentColor" stroke="none"/></svg></button>
+    <hr>
+    <div class="drop">
+      <button id="shape" aria-haspopup="true" aria-label="Formen" data-tip="Pfeil, Linie, Freihand oder Rahmen"></button>
+      <div class="menu list" hidden>
+        <button data-tool="arrow" aria-label="Pfeil" data-tip="Pfeil ziehen; mit Umschalt waagerecht, senkrecht oder schräg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M10.5 4H20v9.5"/></svg></button>
+        <button data-tool="line" aria-label="Linie" data-tip="Gerade Linie ziehen; mit Umschalt waagerecht, senkrecht oder schräg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4"/></svg></button>
+        <button data-tool="pen" aria-label="Freihand" data-tip="Freihändig zeichnen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16c3-9 6.5-11 7.5-8.5S7 17 10 17.5s4.5-7 6.5-6.5-1 5 4 4.5"/></svg></button>
+        <button data-tool="frame" aria-label="Rahmen" data-tip="Aufziehen, danach Ecken verschieben, hinzufügen oder löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/></svg></button>
+      </div>
+    </div>
+    <div class="drop">
+      <button id="stroke" aria-haspopup="true" aria-label="Strich" data-tip="Größe und Strichart wählen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17" style="stroke-width:1.5"/><path d="M4 11h16" style="stroke-width:3"/><path d="M5.2 18.5h13.6" style="stroke-width:5.5"/></svg></button>
+      <div class="menu grid" hidden>
+        <div role="group" aria-label="Größe">
+        <button data-size="0" class="icon" aria-label="Ohne Kontur" data-tip="Nur die Fläche zeigen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke-dasharray="1.5 4"/><path d="M6 19 18 5"/></svg></button>
+        <button data-size="1" class="icon" aria-label="Klein"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:2"/></svg></button>
+        <button data-size="2" class="icon" aria-label="Mittel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:4"/></svg></button>
+        <button data-size="3" class="icon" aria-label="Groß"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:7"/></svg></button>
+        <button data-size="4" class="icon" aria-label="Breit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:11"/></svg></button>
+        <button data-size="5" class="icon" aria-label="Sehr breit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" style="stroke-width:16"/></svg></button>
+        </div>
+        <div role="group" aria-label="Strichart">
+        <button data-rough="0" class="stroke" aria-label="Vollstrich"></button>
+        <button data-rough="1" class="stroke" aria-label="Strich leicht rau"></button>
+        <button data-rough="2" class="stroke" aria-label="Strich wie Wachsstift"></button>
+        <button data-rough="3" class="stroke" aria-label="Strich wie Kreide"></button>
+        <button data-rough="4" class="stroke" aria-label="Textmarker" data-tip="Durchscheinender Strich"></button>
+        </div>
+      </div>
+    </div>
+    <div class="drop">
+      <button id="colour" aria-haspopup="true" aria-label="Farbe" data-tip="Für Linien, Konturen, Text, Nummern und Symbole"><i></i></button>
+      <div class="menu grid" hidden>
+        <div>
+        <button data-color="#e24a33" class="color" aria-label="Koralle"><i style="background:#e24a33"></i></button>
+        <button data-color="#ffb52e" class="color" aria-label="Bernstein"><i style="background:#ffb52e"></i></button>
+        <button data-color="#5c9e4a" class="color" aria-label="Seegras"><i style="background:#5c9e4a"></i></button>
+        <button data-color="#0b7f86" class="color" aria-label="Petrol"><i style="background:#0b7f86"></i></button>
+        <button data-color="#9fd3d2" class="color" aria-label="Lagune"><i style="background:#9fd3d2"></i></button>
+        <button data-color="#04363b" class="color" aria-label="Tiefsee"><i style="background:#04363b"></i></button>
+        <button data-color="#fff3dc" class="color" aria-label="Creme"><i style="background:#fff3dc"></i></button>
+        <button data-color="#000000" class="color" aria-label="Schwarz"><i style="background:#000"></i></button>
+        </div>
+        <label class="slide"><input id="alpha" type="range" min="10" max="100" step="5" aria-label="Deckkraft"><output>100 %</output></label>
+      </div>
+    </div>
+    <div class="drop">
+      <button id="fill" aria-haspopup="true" aria-label="Fläche" data-tip="Schwärzen, verwischen, verpixeln oder farbig hervorheben"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="weich"><stop stop-color="#5b646d"/><stop offset=".5" stop-color="#e6e8eb"/><stop offset="1" stop-color="#5b646d"/></linearGradient><pattern id="mosaik" width="6" height="6" patternUnits="userSpaceOnUse" y="18"><path d="M0 0h6v6H0z" fill="#5b646d"/><path d="M0 0h3v3H0zM3 3h3v3H3z" fill="#c9d0d6"/></pattern></defs><path d="M9.8 1.6 16.8 8.6 10.8 14.6a1.5 1.5 0 0 1-2.1 0L3.8 9.7a1.5 1.5 0 0 1 0-2.1zM4 8.6h12.5"/><path d="M20 9.5c1.2 1.7 1.8 2.7 1.8 3.6a1.8 1.8 0 0 1-3.6 0c0-.9.6-1.9 1.8-3.6z" fill="currentColor" stroke="none"/><rect id="fillbar" x="2" y="18" width="20" height="5" style="stroke-width:1.2"/></svg></button>
+      <div class="menu grid" hidden>
+        <div>
+        <button data-fill="none" class="color" aria-label="Keine Fläche"><i class="none"></i></button>
+        <button data-fill="#000000" class="color" aria-label="Schwarz" data-tip="Deckt ganz ab, im gespeicherten Bild ist der Inhalt weg"><i style="background:#000"></i></button>
+        <button data-fill="blur" class="color" aria-label="Verwischen" data-tip="Für Passwörter und Kontonummern lieber Schwarz: Verwischtes lässt sich manchmal zurückrechnen."><i class="blur"></i></button>
+        <button data-fill="pixel" class="color" aria-label="Verpixeln" data-tip="Für Passwörter und Kontonummern lieber Schwarz: Verpixeltes lässt sich manchmal zurückrechnen."><i class="pixel"></i></button>
+        <button data-fill="#e24a33" class="color" aria-label="Koralle"><i style="background:#e24a33"></i></button>
+        <button data-fill="#ffb52e" class="color" aria-label="Bernstein"><i style="background:#ffb52e"></i></button>
+        <button data-fill="#5c9e4a" class="color" aria-label="Seegras"><i style="background:#5c9e4a"></i></button>
+        <button data-fill="#0b7f86" class="color" aria-label="Petrol"><i style="background:#0b7f86"></i></button>
+        <button data-fill="#9fd3d2" class="color" aria-label="Lagune"><i style="background:#9fd3d2"></i></button>
+        <button data-fill="#04363b" class="color" aria-label="Tiefsee"><i style="background:#04363b"></i></button>
+        <button data-fill="#fff3dc" class="color" aria-label="Creme"><i style="background:#fff3dc"></i></button>
+        </div>
+        <label class="slide"><input id="fillalpha" type="range" min="10" max="100" step="5" aria-label="Deckkraft"><output>100 %</output></label>
+      </div>
+    </div>
+    <hr>
+    <button data-tool="text" aria-label="Text" data-tip="Stelle anklicken und schreiben; Strg+Enter übernimmt, Doppelklick ändert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8V5h14v3M12 5v14M9 19h6" style="stroke-width:2.4"/></svg></button>
+    <div class="drop">
+      <button data-tool="number" aria-haspopup="true" aria-label="Nummer" data-tip="Nummer oder Buchstaben setzen, zählt von selbst weiter; Doppelklick ändert"><b>1</b></button>
+      <div class="menu" hidden>
+        <button data-count="1" aria-label="Zahlen">1 2 3</button>
+        <button data-count="A" aria-label="Große Buchstaben">A B C</button>
+        <button data-count="a" aria-label="Kleine Buchstaben">a b c</button>
+      </div>
+    </div>
+    <div class="drop">
+      <button data-tool="symbol" aria-haspopup="true" aria-label="Symbol" data-tip="Symbol setzen: anklicken oder aufziehen"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+      <div class="menu" id="symbols" hidden></div>
+    </div>
+    <hr>
+    <button id="undo" class="icon" aria-label="Rückgängig" data-tip="Strg+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button id="redo" class="icon" aria-label="Wiederholen" data-tip="Strg+Y"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg></button>
+    <button id="delete" class="icon" aria-label="Löschen" data-tip="Entf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7"/></svg></button>
+  </div>
+  <div id="tip" role="tooltip" hidden><b></b><span></span></div>
+  <div id="stage"><img id="probe" src="bilder/beispiel.png?v=ddf79495" width="1200" height="750" alt="Erfundene Webseite eines Rudervereins mit Name, Passwort und IBAN"><svg id="marks" role="img" aria-label="Zeichenfläche"></svg></div><p class="sagt">Das ist die echte Leiste aus der Erweiterung. Auf dieser Seite wird nichts gespeichert.</p></div>
+</div></section>
+<section class="band teil weiss"><div class="innen"><h2>Vier Formen, fünf Stricharten</h2><p>Alles, was du zeichnest, bleibt ein eigenes Objekt. Du kannst es später anklicken, verschieben, umfärben oder löschen.</p>
+<div class="vier"><figure><svg data-bild="pfeil" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Pfeil</b>Mit Umschalt genau waagerecht, senkrecht oder schräg.</figcaption></figure><figure><svg data-bild="linie" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Linie</b>Rastet mit Umschalt genauso ein.</figcaption></figure><figure><svg data-bild="frei" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Freihand</b>Zum Einkreisen und Unterstreichen. Wacklige Züge werden geglättet.</figcaption></figure><figure><svg data-bild="rahmen" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Rahmen</b>Aufziehen und danach in jede Form bringen.</figcaption></figure></div>
+<h3>Vom feinen Strich bis zur Kreide</h3><p>Jede Strichart gibt es in fünf Breiten. Der Textmarker scheint durch, damit die Schrift darunter lesbar bleibt.</p>
+<div class="striche"><b>Vollstrich</b><svg data-bild="s0" viewBox="0 0 600 52" role="img" aria-label="Vollstrich in fünf Breiten"></svg><b>Leicht rau</b><svg data-bild="s1" viewBox="0 0 600 52" role="img" aria-label="Leicht rau in fünf Breiten"></svg><b>Wachsstift</b><svg data-bild="s2" viewBox="0 0 600 52" role="img" aria-label="Wachsstift in fünf Breiten"></svg><b>Kreide</b><svg data-bild="s3" viewBox="0 0 600 52" role="img" aria-label="Kreide in fünf Breiten"></svg><b>Textmarker</b><svg data-bild="s4" viewBox="0 0 600 52" role="img" aria-label="Textmarker in fünf Breiten"></svg></div></div></section>
+<section class="band teil creme"><div class="innen"><h2>Ein Rahmen muss kein Rechteck bleiben</h2><p>So umrandest du auch Stellen, die schräg liegen oder um eine Ecke gehen.</p>
+<div class="vier"><figure><svg data-bild="v1" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Aufziehen</b>Der Rahmen beginnt als Rechteck mit vier Ecken.</figcaption></figure><figure><svg data-bild="v2" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Ecke ziehen</b>Jede Ecke lässt sich frei verschieben. Mit Umschalt bleibt das Rechteck erhalten.</figcaption></figure><figure><svg data-bild="v3" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Ecke hinzufügen</b>Zieh an einem kleinen blauen Punkt, und dort entsteht eine neue Ecke.</figcaption></figure><figure><svg data-bild="v4" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Ecke löschen</b>Ein Doppelklick auf die Ecke genügt. Drei Ecken bleiben immer übrig.</figcaption></figure></div>
+<h3>Kontur und Fläche einzeln einstellen</h3><p>Beide haben eine eigene Farbe und eine eigene Deckkraft. Auf eine von beiden kannst du verzichten.</p>
+<div class="vier"><figure><svg data-bild="f1" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Nur Kontur</b>Lenkt den Blick, verdeckt nichts.</figcaption></figure><figure><svg data-bild="f2" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Kontur und Fläche</b>Hier Kreide außen und 40 % Farbe innen.</figcaption></figure><figure><svg data-bild="f3" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Nur Fläche</b>Durchscheinend zum Hervorheben.</figcaption></figure><figure><svg data-bild="f4" viewBox="0 0 300 180" aria-hidden="true"></svg><figcaption><b>Schwarze Fläche</b>Beginnt immer mit 100 % Deckkraft.</figcaption></figure></div></div></section>
+<section class="band teil unlesbar"><div class="innen"><h2>Geheimes immer schwärzen</h2><p>Verwischtes und Verpixeltes lässt sich manchmal zurückrechnen. Für Passwörter, Kontonummern und Adressen nimm deshalb Schwarz mit 100 % Deckkraft.</p>
+<div class="drei"><figure><svg data-bild="u1" viewBox="100 340 400 88" aria-hidden="true"><image href="bilder/beispiel.png?v=ddf79495" width="1200" height="750"/></svg><figcaption><b>Schwarz: für alles Geheime</b>Im gespeicherten oder kopierten Bild ist die Stelle endgültig weg.</figcaption></figure><figure><svg data-bild="u2" viewBox="100 340 400 88" aria-hidden="true"><image href="bilder/beispiel.png?v=ddf79495" width="1200" height="750"/></svg><figcaption><b>Verwischt: nur fürs Auge</b>Gut für einen unruhigen Hintergrund, der ablenkt.</figcaption></figure><figure><svg data-bild="u3" viewBox="100 340 400 88" aria-hidden="true"><image href="bilder/beispiel.png?v=ddf79495" width="1200" height="750"/></svg><figcaption><b>Verpixelt: nur fürs Auge</b>Zeigt deutlich, dass hier etwas ausgeblendet ist.</figcaption></figure></div>
+<p>Die unbearbeitete Aufnahme bleibt auf deinem Rechner unter deinen letzten Aufnahmen. Gib deshalb das gespeicherte oder kopierte Bild weiter.</p></div></section>
+<section class="band teil weiss"><div class="innen"><h2>Text, Nummern und Symbole</h2><p>Text setzt du mit einem Klick an die gewünschte Stelle. Ein Doppelklick ändert ihn später.</p>
+<div class="drei"><figure><svg data-bild="zahlen" viewBox="0 0 240 80" aria-hidden="true"></svg><figcaption><b>1 2 3</b>Zählt mit jedem Klick weiter.</figcaption></figure><figure><svg data-bild="gross" viewBox="0 0 240 80" aria-hidden="true"></svg><figcaption><b>A B C</b>Für Teile oder Varianten.</figcaption></figure><figure><svg data-bild="klein" viewBox="0 0 240 80" aria-hidden="true"></svg><figcaption><b>a b c</b>Für Unterpunkte. Ein Doppelklick ändert jede Nummer.</figcaption></figure></div>
+<h3>16 Symbole</h3><p>Ein Klick setzt das Symbol, Aufziehen bestimmt die Größe.</p><ul class="zeichen"><li><svg data-zeichen="check" data-farbe="#e24a33" viewBox="0 0 24 24" aria-hidden="true"></svg>Häkchen</li><li><svg data-zeichen="cross" data-farbe="#0b7f86" viewBox="0 0 24 24" aria-hidden="true"></svg>Falsch</li><li><svg data-zeichen="exclaim" data-farbe="#ffb52e" viewBox="0 0 24 24" aria-hidden="true"></svg>Ausrufe&shy;zeichen</li><li><svg data-zeichen="question" data-farbe="#5c9e4a" viewBox="0 0 24 24" aria-hidden="true"></svg>Frage&shy;zeichen</li><li><svg data-zeichen="info" data-farbe="#e24a33" viewBox="0 0 24 24" aria-hidden="true"></svg>Info</li><li><svg data-zeichen="warning" data-farbe="#0b7f86" viewBox="0 0 24 24" aria-hidden="true"></svg>Warnung</li><li><svg data-zeichen="smile" data-farbe="#ffb52e" viewBox="0 0 24 24" aria-hidden="true"></svg>Lächeln</li><li><svg data-zeichen="sad" data-farbe="#5c9e4a" viewBox="0 0 24 24" aria-hidden="true"></svg>Traurig</li><li><svg data-zeichen="star" data-farbe="#e24a33" viewBox="0 0 24 24" aria-hidden="true"></svg>Stern</li><li><svg data-zeichen="heart" data-farbe="#0b7f86" viewBox="0 0 24 24" aria-hidden="true"></svg>Herz</li><li><svg data-zeichen="bolt" data-farbe="#ffb52e" viewBox="0 0 24 24" aria-hidden="true"></svg>Blitz</li><li><svg data-zeichen="flag" data-farbe="#5c9e4a" viewBox="0 0 24 24" aria-hidden="true"></svg>Fahne</li><li><svg data-zeichen="bulb" data-farbe="#e24a33" viewBox="0 0 24 24" aria-hidden="true"></svg>Idee</li><li><svg data-zeichen="lock" data-farbe="#0b7f86" viewBox="0 0 24 24" aria-hidden="true"></svg>Schloss</li><li><svg data-zeichen="zoom" data-farbe="#ffb52e" viewBox="0 0 24 24" aria-hidden="true"></svg>Lupe</li><li><svg data-zeichen="pointer" data-farbe="#5c9e4a" viewBox="0 0 24 24" aria-hidden="true"></svg>Mauszeiger</li></ul>
+<h3>Acht Farben</h3><p>Für Striche, Text, Nummern und Symbole. Die Deckkraft stellst du dazu ein.</p><ul class="zeichen"><li><i style="background:#e24a33"></i>Koralle</li><li><i style="background:#ffb52e"></i>Bernstein</li><li><i style="background:#5c9e4a"></i>Seegras</li><li><i style="background:#0b7f86"></i>Petrol</li><li><i style="background:#9fd3d2"></i>Lagune</li><li><i style="background:#04363b"></i>Tiefsee</li><li><i style="background:#fff3dc"></i>Creme</li><li><i style="background:#000000"></i>Schwarz</li></ul></div></section>
+<section class="band teil lupe dunkel"><div class="innen"><div><h2>Genau hinsehen</h2><p>Die Vorschau zeigt deine Aufnahme in Originalgröße. Mit dem Regler gehst du näher heran oder siehst das ganze Bild. Die gespeicherte Datei behält immer ihre volle Größe.</p></div>
+<div class="ansicht"><div id="fenster" tabindex="0" role="group" aria-label="Beispielaufnahme, verschiebbar"><img src="bilder/beispiel.png?v=ddf79495" alt="" width="1200" height="750"></div><p><input id="lupe" type="range" min="-2" max="1" step="0.05" value="0" aria-label="Größe der Ansicht"><output id="lupenwert">100 %</output><button type="button" id="lupe100">Originalgröße</button><button type="button" id="lupepasst">Einpassen</button></p></div></div></section>
+<section class="band teil weiss"><div class="innen"><h2>Schneller mit Tasten</h2>
+<dl class="tasten"><dt><kbd>Umschalt</kbd></dt><dd>Pfeile und Linien rasten gerade oder schräg ein, ein Rechteck bleibt ein Rechteck.</dd><dt><kbd>Strg + Z</kbd></dt><dd>Letzten Schritt zurücknehmen. <kbd>Strg + Y</kbd> stellt ihn wieder her.</dd><dt><kbd>Entf</kbd></dt><dd>Gewähltes Objekt löschen.</dd><dt><kbd>Strg + Enter</kbd></dt><dd>Text übernehmen. Ein Klick daneben geht auch.</dd><dt><kbd>Esc</kbd></dt><dd>Menü schließen oder zurück zum Auswählen.</dd></dl><p style="margin-top:24px">Auf dem Mac nimmst du die Befehlstaste statt Strg und die Rücktaste statt Entf.</p></div></section>
+<section class="band wo"><div class="innen"><h2>Wo es das gibt</h2><p>In den Browser-Plugins ab Version 1.20 und in den Apps für Windows und Mac ab Version 1.4. Die Leiste der Apps hat zusätzlich ein Werkzeug zum Zuschneiden.</p><p>Den passenden Ausschnitt triffst du vorher mit den <a href="kniffe.html">fünf Kniffen für die Aufnahme</a>.</p><a class="knopf" href="index.html#holen">snppr holen</a></div></section>
+</main>
+<footer class="band dunkel"><div class="innen"><span class="fussmarke"><svg viewBox="48 56 434 354" aria-hidden="true"><path fill="#fff3dc" fill-rule="evenodd" d="M52 200C52 176 80 165 97 182L138 218C147 198 161 180 179 164C189 140 186 116 172 96C160 78 172 58 194 60C246 65 292 90 318 129C355 134 387 150 412 176C420 185 419 197 411 205L342 270L404 326C413 334 414 346 406 355C376 388 336 406 290 406C222 406 164 376 137 324L97 360C80 377 52 366 52 342ZM288 172a30 30 0 1 0 .1 0Z"/><rect x="404" y="232" width="74" height="74" rx="16" fill="#ffb52e"/></svg><span>snppr © <span id="jahr">2026</span></span></span><a href="https://github.com/hpbanitz/snppr" target="_blank" rel="noopener">GitHub</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>
+<script>document.getElementById('jahr').textContent=new Date().getFullYear()</script>
+<script src="bearbeiten.js?v=1a73ee39"></script>
+</body>
+</html>
