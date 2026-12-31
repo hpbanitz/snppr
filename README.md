@@ -5,7 +5,7 @@
 Screenshot- und Video-Erweiterung für Chrome, Brave und Firefox (Manifest V3).
 
 - Screenshots der ganzen Seite, eines Bereichs, eines Seitenelements oder des sichtbaren Ausschnitts
-- Pfeile, Linien, Freihand, Rahmen, Text, Nummern, Symbole, Marker und Schwärzungen einzeichnen, Text im Bild erkennen
+- Pfeile, Linien, Freihand, Rahmen und Vielecke, Text, Nummern und Symbole einzeichnen, Stellen hervorheben, verwischen, verpixeln oder schwärzen, Text im Bild erkennen
 - Ausgabe als PNG, JPG, PDF oder in die Zwischenablage
 - Videoaufnahme von Tab, Fenster oder Bildschirm als MP4 oder WebM
 - Aufnahmen bleiben lokal im Browser

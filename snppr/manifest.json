@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "snppr: Screenshot und Bildschirmvideo",
   "short_name": "snppr",
-  "version": "1.17.1",
+  "version": "1.20.0",
   "description": "Screenshots von ganzen Webseiten, Bereichen und Seitenelementen sowie Videoaufnahmen von Tab, Fenster oder Bildschirm.",
   "minimum_chrome_version": "116",
   "permissions": [
