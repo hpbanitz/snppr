@@ -1,4 +1,4 @@
-snppr für Windows 1.3.0
+snppr für Windows 1.4.0
 =======================
 
 Screenshots, lange Aufnahmen und Videos in jedem Programm. Für Windows 10 und 11.
@@ -47,11 +47,26 @@ Bereich genau festlegen (Bildschirmfoto und Video)
 - Alle Maße sind Bildpunkte der fertigen Datei. Videos brauchen gerade Zahlen, ungerade werden um 1 gekürzt.
 
 Nach dem Screenshot
-Im Vorschaufenster gibt es Pfeil, Rahmen, Text, Nummern, Marker, Schwärzen und Zuschneiden. Jedes Werkzeug hat
-vorgefertigte Varianten; Farbe, Strichstärke, Schriftart und Größe sind frei wählbar und werden gemerkt.
-Ändern: Objekt mit "Auswählen" anklicken, dann verschieben, an den Punkten ziehen oder oben Farbe, Stärke und
-Schrift umstellen. Doppelklick auf einen Text schreibt ihn neu. Entf löscht, Strg+D verdoppelt, Strg+Z macht
-rückgängig, Strg+Y stellt wieder her. Umschalt beim Ziehen hält Pfeile gerade.
+Die Leiste oben zeigt nur Bilder, der Name erscheint beim Überfahren mit der Maus. Von links nach rechts: Auswählen,
+Form (Pfeil, Linie, Freihand, Rahmen), Strich, Farbe, Fläche, Text, Nummer, Symbol, Zuschneiden, Rückgängig,
+Wiederholen und Löschen. Darunter stehen vorgefertigte Varianten. Die letzte Wahl wird gemerkt.
+- Strich: fünf Größen und fünf Arten, vom Vollstrich über Wachsstift und Kreide bis zum durchscheinenden Textmarker.
+- Farbe: gilt für Linien, Konturen, Text, Nummern und Symbole. Der Regler bestimmt die Deckkraft.
+- Fläche: schwärzen, verwischen, verpixeln oder farbig hervorheben. Aufziehen genügt. Schwarz deckt immer ganz, andere
+  Farben beginnen mit 40 %. Beim Verwischen und Verpixeln stellt der Regler die Stärke ein.
+  Für Passwörter und Kontonummern Schwarz mit 100 % nehmen: Verwischtes und Verpixeltes lässt sich manchmal
+  zurückrechnen.
+- Rahmen und Flächen sind Vielecke. Ecken lassen sich frei ziehen, mit Umschalt bleibt es ein Rechteck. Die kleinen
+  Punkte in der Mitte der Seiten fügen eine Ecke hinzu, Doppelklick auf eine Ecke löscht sie. Kontur und Fläche haben
+  je eine eigene Farbe und Deckkraft, "Ohne Kontur" steht im Menü Strich.
+- Nummern zählen von selbst weiter, wahlweise als 1 2 3, A B C oder a b c. Doppelklick ändert eine Nummer, danach
+  geht es von dort weiter. Nach Z kommt AA.
+- Symbole: Ein Klick setzt sie, Aufziehen bestimmt die Größe.
+Ändern: Objekt mit "Auswählen" anklicken, dann verschieben, an den Punkten ziehen oder oben Farbe, Strich und
+Fläche umstellen. Doppelklick auf einen Text schreibt ihn neu. Entf löscht, Strg+D verdoppelt, Strg+Z macht
+rückgängig, Strg+Y stellt wieder her. Umschalt beim Ziehen hält Pfeile und Linien gerade.
+Ansicht: Das Bild erscheint in Originalgröße. Unten rechts verkleinert und vergrößert der Regler nur die Ansicht,
+nicht die Datei. "Einpassen" zeigt das ganze Bild. Es gehen auch Strg+Mausrad, Strg+Plus, Strg+Minus und Strg+0.
 Speichern als PNG, JPG, PDF (eine lange Seite) oder PDF auf A4-Seiten, in die Zwischenablage kopieren oder mit
 "Ziehen" direkt in einen Ordner, Chat oder ein Webformular ziehen.
 
@@ -59,7 +74,7 @@ Letzte Aufnahmen
 Das Fenster zeigt die letzten 30 Screenshots und die letzten 10 Videos. Bild festhalten und dorthin ziehen, wo es
 hin soll. Strg+Klick markiert mehrere, die dann zusammen gezogen werden. Ein Klick öffnet die Aufnahme wieder,
 Pfeile und Texte bleiben dabei änderbar.
-Achtung: Gezogen, kopiert und gespeichert wird das bearbeitete Bild, Geschwärztes ist darin wirklich schwarz.
+Achtung: Gezogen, kopiert und gespeichert wird das bearbeitete Bild, deckend Geschwärztes ist darin wirklich weg.
 Damit alles änderbar bleibt, liegt das unbearbeitete Original aber weiter auf diesem Rechner, bis die Aufnahme
 aus der Liste gelöscht wird oder herausfällt.
 
