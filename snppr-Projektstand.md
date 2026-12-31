@@ -131,7 +131,7 @@ Grenzen der Testumgebung, die man kennen muss:
 
 ## Offene Punkte
 
-- Firefox-Paket bei Mozilla signieren lassen.
+- Neue Fassungen für Firefox jeweils bei Mozilla hochladen (seit 31.12.2026 öffentlich, https://addons.mozilla.org/addon/snppr/, Stand 1.20.0).
 - Chrome Web Store: Eintrag ist vorbereitet (`store/Store-Eintrag.html`, Bilder, Paket mit `manifest.json` auf der obersten Ebene). Zuerst nur auf Deutsch und mit dem Zusatz „Screenshot“ im Namen (Entscheidung vom 29.12.2026 nach der Namensrecherche). Konto, Gebühr und Einreichen macht Hans-Peter. Datenschutzseite: https://snppr.de/datenschutz
 - Nicht gebaut: Zuschneiden im Bild (kann die Windows-App); Schneiden von Videos; Hervorhebung von Mausklicks; GIF-Export; Aufnahme mit seitlichem Scrollen.
 

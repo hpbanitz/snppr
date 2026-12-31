@@ -19,11 +19,11 @@ gespeicherte Aufnahmen und geänderte Kürzel verloren), dann unter brave://exte
 auf den Neu-laden-Pfeil klicken.
 
 Installation in Firefox
-Firefox behält nur Erweiterungen, die Mozilla signiert hat. Ohne Signatur lässt sich snppr nur zum
-Ausprobieren laden und ist nach dem Neustart von Firefox wieder weg:
-1. about:debugging#/runtime/this-firefox öffnen.
-2. "Temporäres Add-on laden" und das Firefox-ZIP auswählen (nicht entpacken).
-Dauerhaft geht es mit einer von Mozilla signierten Fassung (.xpi).
+https://addons.mozilla.org/addon/snppr/ öffnen und "Zu Firefox hinzufügen" anklicken. Neue Versionen kommen
+von dort von allein.
+Das Firefox-ZIP aus den GitHub-Releases ist nicht signiert und nur zum Ausprobieren: Unter
+about:debugging#/runtime/this-firefox über "Temporäres Add-on laden" auswählen (nicht entpacken), nach dem
+Neustart von Firefox ist es wieder weg.
 
 Unterschiede in Firefox
 - Video nur als WebM, von Fenster oder ganzem Bildschirm, ohne System- oder Tab-Ton. Mikrofon ist wählbar.
