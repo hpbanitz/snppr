@@ -338,7 +338,7 @@ namespace SnpprTests
             Push(pv, "Einpassen"); Check(c.Zoom < 0.7 && c.Fitted, "Einpassen: " + c.Zoom); Screenshot("z-gross-eingepasst").Dispose();
             Push(pv, "Originalgröße"); Check(c.Zoom == 1, "Zurück auf 100 %"); Push(pv, "Ansicht vergrößern"); Check(c.Zoom == 1.25f, "Stufe größer: " + c.Zoom); Push(pv, "Ansicht verkleinern"); Push(pv, "Ansicht verkleinern"); Check(Math.Abs(c.Zoom - 0.8f) < 0.01, "Stufe kleiner: " + c.Zoom);
             var sl = Mid(Find(pv, "Größe der Ansicht")); Drag(sl.X, sl.Y, sl.X - (int)(30 * s), sl.Y); Up(); Check(c.Zoom > 0.2 && c.Zoom < 0.5, "Regler links: " + c.Zoom); Drag(sl.X - (int)(30 * s), sl.Y, sl.X + (int)(3 * s), sl.Y); Up(); Check(c.Zoom == 1, "Regler rastet bei 100 % ein: " + c.Zoom);
-            Key(Keys.ControlKey, Keys.Add); Check(c.Zoom == 1.25f, "Strg+Plus: " + c.Zoom); Key(Keys.ControlKey, Keys.D0); Check(c.Zoom == 1, "Strg+0: " + c.Zoom);
+            Key(Keys.ControlKey, Keys.Add); Thread.Sleep(300); Check(c.Zoom == 1.25f, "Strg+Plus: " + c.Zoom); Key(Keys.ControlKey, Keys.D0); Thread.Sleep(300); Check(c.Zoom == 1, "Strg+0: " + c.Zoom);
             clock.Invoke((Action)f.Close); Thread.Sleep(300); fresh(); clock.Invoke((Action)(() => clock.Show())); Thread.Sleep(300);
         }
         /// Vieleck, Fläche, Verwischen und Verpixeln.
