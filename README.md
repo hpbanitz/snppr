@@ -32,7 +32,7 @@ Eigenständige App für macOS 13 und neuer, Intel und Apple Silicon. Sie sitzt i
 
 - Bildschirmfotos von Bereich, Fenster oder ganzem Bildschirm
 - Rahmen nach dem Aufziehen anpassen, mit der Wahltaste auf Standardgrößen einrasten, feste Größe wählen oder eintippen, letzten Bereich mit W wiederholen
-- Nachträglich änderbare Pfeile, Rahmen, Texte, Nummern, Marker und Schwärzungen, Zuschneiden
+- Pfeile, Linien, Freihand, Rahmen und Vielecke, Text, Nummern und Symbole einzeichnen und nachträglich ändern, Stellen hervorheben, verwischen, verpixeln oder schwärzen, Zuschneiden
 - Text aus Bildern kopieren, Videoaufnahme als MP4 mit Systemton und Mikrofon
 
 Download: [Releases für den Mac](https://github.com/hpbanitz/snppr/releases?q=mac). Die App ist nicht über ein Apple-Entwicklerkonto signiert, macOS blockiert deshalb den ersten Start. So geht es trotzdem: [snppr.de/mac](https://snppr.de/mac). Anleitung und Grenzen: [mac/LIESMICH.txt](mac/LIESMICH.txt), Aufbau: [Projektstand Mac](mac/Projektstand-Mac.md).
